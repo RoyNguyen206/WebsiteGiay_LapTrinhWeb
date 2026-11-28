@@ -696,6 +696,11 @@ BEGIN
 END
 GO
 
+update Promotions
+set ImageUrl = N'~/assets/img/UuDaiSinhNhat_SuKien_3.avif'
+where title = N'ƯU ĐÃI SINH NHẬT - GIẢM ĐẾN 20%'
+
+
 SELECT *
 FROM dbo.Promotions
 ORDER BY DisplayOrder;

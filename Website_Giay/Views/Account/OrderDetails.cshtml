@@ -1,0 +1,125 @@
+﻿
+@model Website_Giay.ViewModels.OrderViewModel
+
+@{
+    ViewBag.Title = "Chi tiết đơn hàng";
+}
+
+<div class="container py-5">
+
+    <h2 class="fw-bold mb-4">
+        Chi tiết đơn hàng #@Model.OrderId
+    </h2>
+
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-body">
+
+            <p>
+                <strong>Khách hàng:</strong>
+                @Model.CustomerName
+            </p>
+
+            <p>
+                <strong>Số điện thoại:</strong>
+                @Model.CustomerPhone
+            </p>
+
+            <p>
+                <strong>Địa chỉ giao hàng:</strong>
+                @Model.ShippingAddress
+            </p>
+
+            <p>
+                <strong>Thanh toán:</strong>
+                @Model.PaymentMethod
+            </p>
+
+            <p>
+                <strong>Trạng thái:</strong>
+                @Model.OrderStatus
+            </p>
+
+            <p>
+                <strong>Ngày đặt:</strong>
+                @Model.OrderDate.ToString("dd/MM/yyyy HH:mm")
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="table table-bordered table-hover">
+
+            <thead class="table-light">
+
+                <tr>
+                    <th>Sản phẩm</th>
+                    <th>Màu sắc</th>
+                    <th>Size</th>
+                    <th>Số lượng</th>
+                    <th>Đơn giá</th>
+                    <th>Thành tiền</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                @foreach (var item in Model.Details)
+                {
+                    <tr>
+
+                        <td>
+                            @item.ProductName
+                        </td>
+
+                        <td>
+                            @item.SelectedColor
+                        </td>
+
+                        <td>
+                            @item.SelectedSize
+                        </td>
+
+                        <td>
+                            @item.Quantity
+                        </td>
+
+                        <td>
+                            @item.UnitPrice.ToString("N0") đ
+                        </td>
+
+                        <td>
+                            @item.Total.ToString("N0") đ
+                        </td>
+
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <h4 class="text-end mt-4">
+
+        Tổng cộng:
+
+        <span class="text-danger">
+            @Model.TotalAmount.ToString("N0") đ
+        </span>
+
+    </h4>
+
+    <a href="@Url.Action("Profile", "Account")"
+       class="btn btn-secondary mt-3">
+
+        Quay lại hồ sơ
+
+    </a>
+
+</div>

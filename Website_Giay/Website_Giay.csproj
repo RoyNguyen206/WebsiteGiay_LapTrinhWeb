@@ -46,6 +46,12 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="BCrypt-Net-Next, Version=4.2.0.0, Culture=neutral, PublicKeyToken=1e11be04b6288443, processorArchitecture=MSIL">
+      <HintPath>..\packages\BCrypt.Net-Next.4.2.0\lib\net48\BCrypt-Net-Next.dll</HintPath>
+    </Reference>
+    <Reference Include="BouncyCastle.Crypto, Version=1.9.0.0, Culture=neutral, PublicKeyToken=0e99375e54769942, processorArchitecture=MSIL">
+      <HintPath>..\packages\Portable.BouncyCastle.1.9.0\lib\net40\BouncyCastle.Crypto.dll</HintPath>
+    </Reference>
     <Reference Include="EntityFramework, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
       <HintPath>..\packages\EntityFramework.6.5.2\lib\net45\EntityFramework.dll</HintPath>
     </Reference>
@@ -54,8 +60,21 @@
     </Reference>
     <Reference Include="Microsoft.CSharp" />
     <Reference Include="System" />
+    <Reference Include="System.Buffers, Version=4.0.5.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Buffers.4.6.1\lib\net462\System.Buffers.dll</HintPath>
+    </Reference>
     <Reference Include="System.Data" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.Memory, Version=4.0.5.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Memory.4.6.3\lib\net462\System.Memory.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Numerics" />
+    <Reference Include="System.Numerics.Vectors, Version=4.1.6.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Numerics.Vectors.4.6.1\lib\net462\System.Numerics.Vectors.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Runtime.CompilerServices.Unsafe, Version=6.0.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Runtime.CompilerServices.Unsafe.6.1.2\lib\net462\System.Runtime.CompilerServices.Unsafe.dll</HintPath>
+    </Reference>
     <Reference Include="System.Runtime.Serialization" />
     <Reference Include="System.Security" />
     <Reference Include="System.Web.DynamicData" />
@@ -180,6 +199,8 @@
     <Compile Include="Models\OrderDetail.cs">
       <DependentUpon>ShoeStoreDb.tt</DependentUpon>
     </Compile>
+    <Compile Include="Services\PasswordService.cs" />
+    <Compile Include="ViewModels\AuthViewModels.cs" />
     <Compile Include="ViewModels\ProductViewModels.cs" />
     <Compile Include="ViewModels\HomeViewModel.cs" />
     <Compile Include="ViewModels\CartViewModels.cs" />
@@ -195,6 +216,86 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="assets\css\base.css" />
+    <Content Include="assets\css\components\breadcrumb.css" />
+    <Content Include="assets\css\components\footer.css" />
+    <Content Include="assets\css\components\header.css" />
+    <Content Include="assets\css\pages\admin.css" />
+    <Content Include="assets\css\pages\cart.css" />
+    <Content Include="assets\css\pages\checkout.css" />
+    <Content Include="assets\css\pages\home.css" />
+    <Content Include="assets\css\pages\login.css" />
+    <Content Include="assets\css\pages\product-detail.css" />
+    <Content Include="assets\css\pages\products.css" />
+    <Content Include="assets\css\pages\profile.css" />
+    <Content Include="assets\css\pages\style1.css" />
+    <Content Include="assets\css\pages\style3d.css" />
+    <Content Include="assets\img\adidas.png" />
+    <Content Include="assets\img\AdidasUltraboost2026.png" />
+    <Content Include="assets\img\ADIFOM_Iinfinity_Mules_Black_KJ9516_01_00_standard.png" />
+    <Content Include="assets\img\ADIFOM_Iinfinity_Mules_Black_KJ9516_01_00_standard_2.png" />
+    <Content Include="assets\img\balance.png" />
+    <Content Include="assets\img\BoSuuTap_SuKien_2.png" />
+    <Content Include="assets\img\ConverseChuckTaylorClassic.png" />
+    <Content Include="assets\img\Dep-Nike-Sandals.jpg" />
+    <Content Include="assets\img\dep-puma.svg" />
+    <Content Include="assets\img\image %283%29.png" />
+    <Content Include="assets\img\image %284%29.png" />
+    <Content Include="assets\img\image %285%29.png" />
+    <Content Include="assets\img\image %287%29.png" />
+    <Content Include="assets\img\image %288%29.png" />
+    <Content Include="assets\img\image %289%29.png" />
+    <Content Include="assets\img\KhanPhaKhongGian_SuKien_3.png" />
+    <Content Include="assets\img\logoAdidas.png" />
+    <Content Include="assets\img\logoConverse.png" />
+    <Content Include="assets\img\logoNewBalance.png" />
+    <Content Include="assets\img\logoNike.png" />
+    <Content Include="assets\img\logoPuma.png" />
+    <Content Include="assets\img\ml574evg_nb_03_i.jpg" />
+    <Content Include="assets\img\nike-purple.png" />
+    <Content Include="assets\img\NikeAirJordan1Retro.png" />
+    <Content Include="assets\img\Nike_SuKienSale_1.png" />
+    <Content Include="assets\img\non-new-era.svg" />
+    <Content Include="assets\img\promotions\b066ce96c7ca4c9383c46342d9c759bc.png" />
+    <Content Include="assets\img\puma-white .png" />
+    <Content Include="assets\img\red-converse.png" />
+    <Content Include="assets\img\suf2xla1_nb_02_i.jpg" />
+    <Content Include="assets\img\tui-mlb.svg" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14 %283%29 %2810%29.png" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14 %283%29 %2812%29.png" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14 %283%29 %2813%29.png" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14 %283%29 %2814%29.png" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14 %283%29 %2815%29.png" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14 %283%29 %2817%29.png" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14 %283%29 %2817%29_ma2.png" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14 %283%29 %2818%29.png" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14 %283%29 %2818%29_ma2.png" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14 %283%29 %282%29.png" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14 %283%29 %283%29.png" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14 %283%29 %284%29.png" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14 %283%29 %285%29.png" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14 %283%29 %286%29.png" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14 %283%29 %287%29.png" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14 %283%29 %288%29.png" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14 %283%29 %289%29.png" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14 %283%29.png" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14 %284%29 %2816%29.png" />
+    <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14.png" />
+    <Content Include="assets\img\vo-nike.svg" />
+    <Content Include="assets\js\core\common.js" />
+    <Content Include="assets\js\data\products.js" />
+    <Content Include="assets\js\data\TrainAI.txt" />
+    <Content Include="assets\js\pages\admin.js" />
+    <Content Include="assets\js\pages\cart.js" />
+    <Content Include="assets\js\pages\checkout.js" />
+    <Content Include="assets\js\pages\create-account.js" />
+    <Content Include="assets\js\pages\home.js" />
+    <Content Include="assets\js\pages\login.js" />
+    <Content Include="assets\js\pages\loginstyle.js" />
+    <Content Include="assets\js\pages\product-detail.js" />
+    <Content Include="assets\js\pages\products.js" />
+    <Content Include="assets\js\pages\profile.js" />
+    <Content Include="assets\js\pages\vanilla-tilt.js" />
     <Content Include="Content\assets\css\base.css" />
     <Content Include="Content\assets\css\components\breadcrumb.css" />
     <Content Include="Content\assets\css\components\footer.css" />
@@ -385,6 +486,87 @@
     <Content Include="Models\ShoeStoreDb.edmx.diagram">
       <DependentUpon>ShoeStoreDb.edmx</DependentUpon>
     </Content>
+    <Content Include="assets\img\0882-CONA19128C00509H-2.webp" />
+    <Content Include="assets\img\0882-CONA20009C00W06H-2.webp" />
+    <Content Include="assets\img\0882-CONA21430C00Y010-2.webp" />
+    <Content Include="assets\img\0882-CONA21431C00G010-2.webp" />
+    <Content Include="assets\img\0882-CONA21432C12W010-2.webp" />
+    <Content Include="assets\img\0882-CONMA5712023005O_S-1_1778955309.webp" />
+    <Content Include="assets\img\0882-CONMA5712023005O_S-1_1778955309_2.webp" />
+    <Content Include="assets\img\0882-CONMA5712023005O_S-1_1778955309_3.webp" />
+    <Content Include="assets\img\0882-CONWA5874023005OSA-1.webp" />
+    <Content Include="assets\img\ac0089wsnw_nb_03_i.webp" />
+    <Content Include="assets\img\ac0089wsnw_nb_03_i_2.webp" />
+    <Content Include="assets\img\ac0089wsnw_nb_03_i_3.webp" />
+    <Content Include="assets\img\ac40718bk_nb_03_i.webp" />
+    <Content Include="assets\img\ac40718bk_nb_03_i_2.webp" />
+    <Content Include="assets\img\ac4497ktre_nb_03_i.webp" />
+    <Content Include="assets\img\ac8227ubk_nb_03_i.webp" />
+    <Content Include="assets\img\ACG+DAYMAX+BKPK.avif" />
+    <Content Include="assets\img\Adilette_Comfort_2.0_Germany_Slides_White_HQ2527_01_00_standard.avif" />
+    <Content Include="assets\img\Adilette_Comfort_Slides_Black_GY1946_01_00_standard.avif" />
+    <Content Include="assets\img\Adilette_Comfort_Slides_Black_GZ5891_01_standard.avif" />
+    <Content Include="assets\img\Adizero_EVO_SL_Shoes_Grey_JS4489_06_standard.avif" />
+    <Content Include="assets\img\Adizero_EVO_SL_Shoes_Grey_KI9542_06_standard.avif" />
+    <Content Include="assets\img\Adizero_EVO_SL_Shoes_Grey_KJ1364_06_standard.avif" />
+    <Content Include="assets\img\Adizero_EVO_SL_Shoes_White_JS4487_HM1.avif" />
+    <Content Include="assets\img\BLAZER+MID+%2777+OD+NBY %282%29.avif" />
+    <Content Include="assets\img\BLAZER+MID+%2777+OD+NBY %283%29.avif" />
+    <Content Include="assets\img\BLAZER+MID+%2777+OD+NBY %284%29.avif" />
+    <Content Include="assets\img\BLAZER+MID+%2777+OD+NBY %285%29.avif" />
+    <Content Include="assets\img\BLAZER+MID+%2777+OD+NBY %286%29.avif" />
+    <Content Include="assets\img\BLAZER+MID+%2777+OD+NBY %287%29.avif" />
+    <Content Include="assets\img\BLAZER+MID+%2777+OD+NBY %288%29.avif" />
+    <Content Include="assets\img\BLAZER+MID+%2777+OD+NBY %289%29.avif" />
+    <Content Include="assets\img\BLAZER+MID+%2777+OD+NBY.avif" />
+    <Content Include="assets\img\Cap_adidas.avif" />
+    <Content Include="assets\img\Cap_adidas2.avif" />
+    <Content Include="assets\img\Cap_adidas3.avif" />
+    <Content Include="assets\img\Classic_Cotton_Bucket_Hat_Black_HT2029_01_00_standard.avif" />
+    <Content Include="assets\img\Classic_Cotton_Bucket_Hat_Black_HT2029_01_00_standard_2.avif" />
+    <Content Include="assets\img\Classic_Cotton_Bucket_Hat_Black_HT2029_01_00_standard_3.avif" />
+    <Content Include="assets\img\Dép-Quai-Ngang-McLAREN-RACING-Leadcat-2 %281%29.0-Unisex" />
+    <Content Include="assets\img\Dép-Quai-Ngang-McLAREN-RACING-Leadcat-2.0-Unisex" />
+    <Content Include="assets\img\Dép-sandal-quai-hậu.avif" />
+    <Content Include="assets\img\Giay_Chay_Bo_Runfalcon_5_Mau_xanh_da_troi_JR5521_06_standard.avif" />
+    <Content Include="assets\img\Giày-bóng-đá-ULTRA-6-MATCH-TT-Unisex.avif" />
+    <Content Include="assets\img\Giày-bóng-đá-ULTRA-6-MATCH-TT-Unisex_2.avif" />
+    <Content Include="assets\img\JORDAN+FRANCHISE+SLIDE.avif" />
+    <Content Include="assets\img\JORDAN+FRANCHISE+SLIDE_2.avif" />
+    <Content Include="assets\img\JORDAN+FRANCHISE+SLIDE_3.avif" />
+    <Content Include="assets\img\MANCHESTER_UNITED_BASEBALL_CAP_Red_KT0648_01_00_standard.avif" />
+    <Content Include="assets\img\mfcx2pp_nb_03_i.webp" />
+    <Content Include="assets\img\mfcx2pp_nb_03_i_2.webp" />
+    <Content Include="assets\img\mfcx2pp_nb_03_i_3.webp" />
+    <Content Include="assets\img\mfcx2pp_nb_03_i_4.webp" />
+    <Content Include="assets\img\mr530asm_nb_03_i.webp" />
+    <Content Include="assets\img\mr530ema_nb_03_i.webp" />
+    <Content Include="assets\img\Mũ-Lưỡi-Trai-Replica-Đội-Đua-Scuderia-Ferrari-HP.avif" />
+    <Content Include="assets\img\NIKE+P-6000 %281%29.avif" />
+    <Content Include="assets\img\NIKE+P-6000 %282%29.avif" />
+    <Content Include="assets\img\NIKE+REACTX+REJUVEN8.avif" />
+    <Content Include="assets\img\NIKE+REACTX+REJUVEN8_2.avif" />
+    <Content Include="assets\img\NIKE+REACTX+REJUVEN8_3.avif" />
+    <Content Include="assets\img\NK+BRSLA+M+BKPK+-+X+AOP+SU26.avif" />
+    <Content Include="assets\img\rcvryegy_nb_03_i.webp" />
+    <Content Include="assets\img\rcvryegy_nb_03_i_2.webp" />
+    <Content Include="assets\img\rcvryegy_nb_03_i_3.webp" />
+    <Content Include="assets\img\REAL_MADRID_BASEBALL_CAP_Black_KQ9575_01_00_standard.avif" />
+    <Content Include="assets\img\SABRINA+3+EP %281%29.avif" />
+    <Content Include="assets\img\SABRINA+3+EP.avif" />
+    <Content Include="assets\img\tui_adidas1.avif" />
+    <Content Include="assets\img\tui_adidas2.avif" />
+    <Content Include="assets\img\tui_adidas3.avif" />
+    <Content Include="assets\img\tui_adidas4.avif" />
+    <Content Include="assets\img\Tui_CV.webp" />
+    <Content Include="assets\img\Tui_Puma.avif" />
+    <Content Include="assets\img\U+NK+APEX+BUCKET+SQ+FUT+WSH+L.avif" />
+    <Content Include="assets\img\U+NK+DF+CLUB+CAP+S+CB+P %281%29.avif" />
+    <Content Include="assets\img\U+NK+DF+CLUB+CAP+S+CB+P.avif" />
+    <Content Include="assets\img\u5309tn_nb_03_i.webp" />
+    <Content Include="assets\img\Unwind-NITROcat™-Unisex %281%29_2.avif" />
+    <Content Include="assets\img\Unwind-NITROcat™-Unisex.avif" />
+    <Content Include="assets\img\UuDaiSinhNhat_SuKien_3.avif" />
     <None Include="Scripts\jquery-3.7.0.intellisense.js" />
     <Content Include="Scripts\jquery-3.7.0.js" />
     <Content Include="Scripts\jquery-3.7.0.min.js" />
@@ -423,6 +605,10 @@
     <Content Include="App_Data\ShoeStoreDB.sql" />
     <Content Include="Views\Promotion\_PromotionGallery.cshtml" />
     <Content Include="Views\AdminPromotion\Index.cshtml" />
+    <Content Include="Views\Account\ChangePassword.cshtml" />
+    <Content Include="Views\Account\EditProfile.cshtml" />
+    <Content Include="Views\Account\OrderDetails.cshtml" />
+    <Content Include="Views\Account\Auth.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Service Include="{508349B6-6B84-4DF5-91F0-309BEEBAD82D}" />

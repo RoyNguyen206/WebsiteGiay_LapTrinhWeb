@@ -1,0 +1,199 @@
+﻿
+@model Website_Giay.ViewModels.EditProfileViewModel
+
+@{
+    ViewBag.Title = "Chỉnh sửa hồ sơ";
+    ViewBag.PageName = "profile";
+    ViewBag.IsSubPage = true;
+}
+
+@section styles {
+    <link rel="stylesheet"
+          href="@Url.Content("~/assets/css/pages/profile.css")" />
+}
+
+<div class="container py-5">
+
+    <div class="row justify-content-center">
+
+        <div class="col-lg-7 col-md-9">
+
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+
+                <!-- HEADER -->
+
+                <div class="card-header bg-dark text-white p-4">
+
+                    <h3 class="fw-bold mb-2">
+
+                        <i class="bi bi-person-gear me-2"></i>
+                        Chỉnh sửa hồ sơ
+
+                    </h3>
+
+                    <p class="mb-0 text-white-50">
+
+                        Cập nhật thông tin cá nhân của bạn.
+
+                    </p>
+
+                </div>
+
+                <!-- FORM -->
+
+                <div class="card-body p-4">
+
+                    @using (Html.BeginForm(
+                        "EditProfile",
+                        "Account",
+                        FormMethod.Post,
+                        new { autocomplete = "on" }
+                    ))
+                    {
+                        @Html.AntiForgeryToken()
+
+                        @Html.ValidationSummary(
+                                 false,
+                                 "",
+                                 new
+                                 {
+                                     @class = "text-danger mb-3"
+                                 }
+                             )
+
+                        <!-- HO VA TEN -->
+
+                        <div class="mb-4">
+
+                            <label class="form-label fw-semibold">
+
+                                <i class="bi bi-person me-2"></i>
+                                Họ và tên
+
+                            </label>
+
+                            @Html.TextBoxFor(
+                                     m => m.FullName,
+                                     new
+                                     {
+                                         @class = "form-control form-control-lg",
+                                         placeholder = "Nhập họ và tên",
+                                         maxlength = "100",
+                                         required = "required",
+                                         autocomplete = "name"
+                                     }
+                                 )
+
+                            @Html.ValidationMessageFor(
+                                     m => m.FullName,
+                                     "",
+                                     new { @class = "text-danger small" }
+                                 )
+
+                        </div>
+
+                        <!-- SO DIEN THOAI -->
+
+                        <div class="mb-4">
+
+                            <label class="form-label fw-semibold">
+
+                                <i class="bi bi-telephone me-2"></i>
+                                Số điện thoại
+
+                            </label>
+
+                            @Html.TextBoxFor(
+                                     m => m.PhoneNumber,
+                                     new
+                                     {
+                                         @class = "form-control form-control-lg",
+                                         placeholder = "Nhập số điện thoại",
+                                         type = "tel",
+                                         maxlength = "20",
+                                         autocomplete = "tel"
+                                     }
+                                 )
+
+                            @Html.ValidationMessageFor(
+                                     m => m.PhoneNumber,
+                                     "",
+                                     new { @class = "text-danger small" }
+                                 )
+
+                        </div>
+
+                        <!-- DIA CHI -->
+
+                        <div class="mb-4">
+
+                            <label class="form-label fw-semibold">
+
+                                <i class="bi bi-geo-alt me-2"></i>
+                                Địa chỉ
+
+                            </label>
+
+                            @Html.TextAreaFor(
+                                     m => m.Address,
+                                     new
+                                     {
+                                         @class = "form-control",
+                                         rows = "3",
+                                         placeholder = "Nhập địa chỉ của bạn",
+                                         maxlength = "255",
+                                         autocomplete = "street-address"
+                                     }
+                                 )
+
+                            @Html.ValidationMessageFor(
+                                     m => m.Address,
+                                     "",
+                                     new { @class = "text-danger small" }
+                                 )
+
+                        </div>
+
+                        <!-- GHI CHU -->
+
+                        <div class="alert alert-light border rounded-3">
+
+                            <i class="bi bi-info-circle me-2"></i>
+
+                            Thông tin sau khi cập nhật sẽ được
+                            lưu vào tài khoản của bạn.
+
+                        </div>
+
+                        <!-- NUT CHUC NANG -->
+
+                        <div class="d-flex gap-3 mt-4">
+
+                            <a href="@Url.Action("Profile", "Account")"
+                               class="btn btn-outline-secondary btn-lg flex-fill">
+
+                                <i class="bi bi-arrow-left me-2"></i>
+                                Quay lại
+
+                            </a>
+
+                            <button type="submit"
+                                    class="btn btn-dark btn-lg flex-fill">
+
+                                <i class="bi bi-check-circle me-2"></i>
+                                Lưu thay đổi
+
+                            </button>
+
+                        </div>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

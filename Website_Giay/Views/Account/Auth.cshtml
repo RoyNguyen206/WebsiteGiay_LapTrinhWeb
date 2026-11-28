@@ -1,0 +1,175 @@
+﻿
+@model Website_Giay.ViewModels.AuthViewModels
+@{
+    Layout = null;
+    bool dangKy = Model != null && Model.ActiveForm == "register";
+    Func<string, string> loi = key => ViewData.ModelState.ContainsKey(key)
+        ? ViewData.ModelState[key].Errors.Select(e => e.ErrorMessage).FirstOrDefault()
+        : null;
+    string loiChung = loi("");
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tài khoản | SoleStyle</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="@Url.Content("~/assets/css/pages/style1.css?v=20261124-3")" />
+</head>
+<body>
+    <main class="container @(dangKy ? "right-panel-active" : "")" id="container">
+        <div class="form-container register-container">
+            @using (Html.BeginForm("Register", "Account", FormMethod.Post, new { id = "bieu-mau-dang-ky", novalidate = "novalidate" }))
+            {
+                @Html.AntiForgeryToken()
+                <div class="form-content">
+                    <div class="form-heading">
+                        <span class="eyebrow">THÀNH VIÊN SOLESTYLE</span>
+                        <h1>Tạo tài khoản</h1>
+                        <p>Gia nhập cộng đồng sneaker và khám phá ưu đãi dành riêng cho bạn.</p>
+                    </div>
+                    @if (dangKy && !string.IsNullOrEmpty(loiChung))
+                    {
+                        <div class="form-alert"><i class="bi bi-exclamation-circle"></i> @loiChung</div>
+                    }
+                    <div class="form-group">
+                        <label for="ho-ten-dang-ky">Họ và tên</label>
+                        <div class="input-wrapper">
+                            <i class="bi bi-person"></i>
+                            @Html.TextBoxFor(m => m.Register.FullName, new { id = "ho-ten-dang-ky", placeholder = "Nguyễn Văn A", minlength = "2", required = "required", @class = "form-control" })
+                        </div>
+                        @Html.ValidationMessageFor(m => m.Register.FullName, "", new { @class = "field-error" })
+                        <span class="client-error" id="ho-ten-feedback">Vui lòng nhập họ tên tối thiểu 2 ký tự.</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="email-dang-ky">Email</label>
+                        <div class="input-wrapper">
+                            <i class="bi bi-envelope"></i>
+                            @Html.TextBoxFor(m => m.Register.Email, new { id = "email-dang-ky", type = "email", placeholder = "you@example.com", required = "required", @class = "form-control" })
+                        </div>
+                        @Html.ValidationMessageFor(m => m.Register.Email, "", new { @class = "field-error" })
+                        <span class="client-error" id="email-register-feedback">Vui lòng nhập email hợp lệ.</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="dien-thoai-dang-ky">Số điện thoại</label>
+                        <div class="input-wrapper">
+                            <i class="bi bi-telephone"></i>
+                            @Html.TextBoxFor(m => m.Register.PhoneNumber, new { id = "dien-thoai-dang-ky", type = "tel", placeholder = "0901234567", pattern = "[0-9]{9,11}", required = "required", @class = "form-control" })
+                        </div>
+                        @Html.ValidationMessageFor(m => m.Register.PhoneNumber, "", new { @class = "field-error" })
+                        <span class="client-error" id="dien-thoai-feedback">Số điện thoại gồm 9–11 chữ số.</span>
+                    </div>
+                    <div class="password-row">
+                        <div class="form-group">
+                            <label for="mat-khau-dang-ky">Mật khẩu</label>
+                            <div class="input-wrapper">
+                                <i class="bi bi-lock"></i>
+                                @Html.PasswordFor(m => m.Register.Password, new { id = "mat-khau-dang-ky", placeholder = "••••••••", minlength = "6", required = "required", @class = "form-control" })
+                                <button type="button" class="toggle-password" data-target="mat-khau-dang-ky" aria-label="Hiện mật khẩu"><i class="bi bi-eye"></i></button>
+                            </div>
+                            @Html.ValidationMessageFor(m => m.Register.Password, "", new { @class = "field-error" })
+                            <span class="client-error" id="password-register-feedback">Mật khẩu tối thiểu 6 ký tự.</span>
+                        </div>
+                        <div class="form-group">
+                            <label for="nhap-lai-mat-khau">Xác nhận mật khẩu</label>
+                            <div class="input-wrapper">
+                                <i class="bi bi-shield-check"></i>
+                                @Html.PasswordFor(m => m.Register.ConfirmPassword, new { id = "nhap-lai-mat-khau", placeholder = "••••••••", minlength = "6", required = "required", @class = "form-control" })
+                                <button type="button" class="toggle-password" data-target="nhap-lai-mat-khau" aria-label="Hiện mật khẩu"><i class="bi bi-eye"></i></button>
+                            </div>
+                            @Html.ValidationMessageFor(m => m.Register.ConfirmPassword, "", new { @class = "field-error" })
+                            <span class="client-error" id="confirm-feedback">Mật khẩu xác nhận chưa khớp.</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="dia-chi-dang-ky">Địa chỉ</label>
+                        <div class="input-wrapper">
+                            <i class="bi bi-geo-alt"></i>
+                            @Html.TextBoxFor(m => m.Register.Address, new { id = "dia-chi-dang-ky", placeholder = "Địa chỉ nhận hàng", @class = "form-control" })
+                        </div>
+                        @Html.ValidationMessageFor(m => m.Register.Address, "", new { @class = "field-error" })
+                    </div>
+                    <button class="submit-btn" type="submit" id="btnDangKy">
+                        <span class="btn-text">Đăng ký tài khoản</span>
+                        <span class="spinner"></span>
+                    </button>
+                    <p class="switch-mobile">Đã có tài khoản? <a href="@Url.Action("Login", "Account")" data-auth-switch="login">Đăng nhập</a></p>
+                </div>
+            }
+        </div>
+
+        <div class="form-container login-container">
+            @using (Html.BeginForm("Login", "Account", FormMethod.Post, new { id = "bieu-mau-dang-nhap", novalidate = "novalidate" }))
+            {
+                @Html.AntiForgeryToken()
+                @Html.HiddenFor(m => m.Login.ReturnUrl)
+                <div class="form-content">
+                    <div class="form-heading">
+                        <span class="eyebrow">WELCOME BACK</span>
+                        <h1>Đăng nhập</h1>
+                        <p>Tiếp tục hành trình khám phá phong cách cùng SoleStyle.</p>
+                    </div>
+                    @if (!dangKy && !string.IsNullOrEmpty(loiChung))
+                    {
+                        <div class="form-alert"><i class="bi bi-exclamation-circle"></i> @loiChung</div>
+                    }
+                    <div class="form-group">
+                        <label for="email-dang-nhap">Email</label>
+                        <div class="input-wrapper">
+                            <i class="bi bi-envelope"></i>
+                            @Html.TextBoxFor(m => m.Login.Email, new { id = "email-dang-nhap", type = "email", placeholder = "you@example.com", required = "required", @class = "form-control" })
+                        </div>
+                        @Html.ValidationMessageFor(m => m.Login.Email, "", new { @class = "field-error" })
+                        <span class="client-error" id="email-login-feedback">Vui lòng nhập email hợp lệ.</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="mat-khau-dang-nhap">Mật khẩu</label>
+                        <div class="input-wrapper">
+                            <i class="bi bi-lock"></i>
+                            @Html.PasswordFor(m => m.Login.Password, new { id = "mat-khau-dang-nhap", placeholder = "••••••••", minlength = "5", required = "required", @class = "form-control" })
+                            <button type="button" class="toggle-password" data-target="mat-khau-dang-nhap" aria-label="Hiện mật khẩu"><i class="bi bi-eye"></i></button>
+                        </div>
+                        @Html.ValidationMessageFor(m => m.Login.Password, "", new { @class = "field-error" })
+                        <span class="client-error" id="password-login-feedback">Mật khẩu tối thiểu 5 ký tự.</span>
+                    </div>
+                    <button class="submit-btn" type="submit" id="btnDangNhap">
+                        <span class="btn-text">Đăng nhập</span>
+                        <span class="spinner"></span>
+                    </button>
+                    <div class="divider"><span>HOẶC</span></div>
+                    <div class="social-login">
+                        <a href="#" class="social-btn" aria-label="Google" title="Google"><i class="bi bi-google"></i></a>
+                        <a href="#" class="social-btn" aria-label="Facebook" title="Facebook"><i class="bi bi-facebook"></i></a>
+                        <a href="#" class="social-btn" aria-label="Apple" title="Apple"><i class="bi bi-apple"></i></a>
+                    </div>
+                    <p class="switch-mobile">Chưa có tài khoản? <a href="@Url.Action("Register", "Account")" data-auth-switch="register">Đăng ký</a></p>
+                </div>
+            }
+        </div>
+
+        <div class="overlay-container">
+            <div class="overlay" style="--auth-background: url('@Url.Content("~/Content/assets/img/giphy.gif")');">
+                <div class="overlay-panel overlay-left">
+                    <span class="overlay-tag">SOLESTYLE</span>
+                    <h2>Chào mừng<br />trở lại!</h2>
+                    <p>Đã có tài khoản? Đăng nhập để tiếp tục mua sắm và khám phá những đôi giày yêu thích.</p>
+                    <button class="ghost" type="button" id="login">Đăng nhập <i class="bi bi-arrow-left"></i></button>
+                </div>
+                <div class="overlay-panel overlay-right">
+                    <span class="overlay-tag">SOLESTYLE</span>
+                    <h2>Find Your<br />SoleStyle.</h2>
+                    <p>Mỗi bước chân là một dấu ấn. Tạo tài khoản để khám phá bộ sưu tập sneaker dành cho bạn.</p>
+                    <button class="ghost" type="button" id="register">Đăng ký <i class="bi bi-arrow-right"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="auth-topbar">
+            <a href="@Url.Action("Index", "Home")" class="back-home"><i class="bi bi-arrow-left"></i> Trang chủ</a>
+            <a href="@Url.Action("Index", "Home")" class="brand-icon"><i class="bi bi-bag-heart"></i> SoleStyle</a>
+        </div>
+    </main>
+    <script src="@Url.Content("~/assets/js/pages/loginstyle.js?v=20261124-3")"></script>
+</body>
+</html>

@@ -1,266 +1,822 @@
+
 using System;
 using System.Collections.Generic;
 using System.Data.Entity;
+using System.Data.Entity.Infrastructure;
 using System.Linq;
 using System.Web.Mvc;
+using System.Web.UI.WebControls;
 using Website_Giay.Models;
+using Website_Giay.Services;
 using Website_Giay.ViewModels;
 
 namespace Website_Giay.Controllers
 {
     public class AccountController : Controller
     {
-        private ShoeStoreDBEntities db = new ShoeStoreDBEntities();
+        private readonly ShoeStoreDBEntities  db =
+            new ShoeStoreDBEntities();
 
-        public ActionResult Login(string returnUrl)
+        // =========================================
+        // HAM HO TRO - LAY TAI KHOAN DANG DANG NHAP
+        // =========================================
+
+        private User LayNguoiDungHienTai()
         {
-            if (Session["User"] != null)
+            if (Session["UserId"] == null)
             {
-                return RedirectToAction("Index", "Home");
+                return null;
             }
-            return View(new LoginViewModel { ReturnUrl = returnUrl });
+
+            int userId;
+
+            if (!int.TryParse(
+                Session["UserId"].ToString(),
+                out userId
+            ))
+            {
+                return null;
+            }
+
+            // Luon xac minh tai khoan tu SQL Server
+
+            User user = db.Users
+                .FirstOrDefault(u => u.UserId == userId);
+
+            if (user == null)
+            {
+                Session.Clear();
+                return null;
+            }
+
+            return user;
         }
 
+        // =========================================
+        // HAM HO TRO - LUU SESSION
+        // =========================================
+
+        private void LuuSession(User user)
+        {
+            Session["User"] = new User
+            {
+                UserId = user.UserId,
+                FullName = user.FullName,
+                Email = user.Email,
+                Role = user.Role,
+                PhoneNumber = user.PhoneNumber,
+                Address = user.Address,
+                CreatedDate = user.CreatedDate
+            };
+
+            Session["UserId"] = user.UserId;
+            Session["UserName"] = user.FullName;
+            Session["UserEmail"] = user.Email;
+            Session["UserRole"] = user.Role;
+        }
+
+        //// =========================================
+        //// DANG NHAP - GET
+        //// =========================================
+
+        //[HttpGet]
+        //public ActionResult Login(string returnUrl)
+        //{
+        //    if (Session["UserId"] != null)
+        //    {
+        //        User user = LayNguoiDungHienTai();
+
+        //        if (user != null)
+        //        {
+        //            if (user.Role == "Admin")
+        //            {
+        //                return RedirectToAction(
+        //                    "Index",
+        //                    "Admin"
+        //                );
+        //            }
+
+        //            return RedirectToAction(
+        //                "Index",
+        //                "Home"
+        //            );
+        //        }
+        //    }
+
+        //    return View(
+        //        new LoginViewModel
+        //        {
+        //            ReturnUrl = returnUrl
+        //        }
+        //    );
+        //}
+
+        //// =========================================
+        //// DANG NHAP - POST
+        //// =========================================
+
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public ActionResult Login(LoginViewModel model)
+        //{
+        //    if (!ModelState.IsValid)
+        //    {
+        //        return View(model);
+        //    }
+
+        //    try
+        //    {
+        //        string email = model.Email
+        //            .Trim()
+        //            .ToLowerInvariant();
+
+        //        User user = db.Users
+        //            .FirstOrDefault(u => u.Email == email);
+
+        //        bool hopLe = user != null
+        //            && user.Password == model.Password;
+
+        //        if (!hopLe)
+        //        {
+        //            ModelState.AddModelError(
+        //                "",
+        //                "Email hoặc mật khẩu không chính xác."
+        //            );
+
+        //            return View(model);
+        //        }
+
+        //        Session.Clear();
+
+        //        LuuSession(user);
+
+        //        if (user.Role == "Admin")
+        //        {
+        //            return RedirectToAction(
+        //                "Index",
+        //                "Admin"
+        //            );
+        //        }
+
+        //        if (
+        //            !string.IsNullOrWhiteSpace(model.ReturnUrl)
+        //            && Url.IsLocalUrl(model.ReturnUrl)
+        //        )
+        //        {
+        //            return Redirect(model.ReturnUrl);
+        //        }
+
+        //        return RedirectToAction(
+        //            "Index",
+        //            "Home"
+        //        );
+        //    }
+        //    catch (Exception)
+        //    {
+        //        ModelState.AddModelError(
+        //            "",
+        //            "Không thể xác thực tài khoản lúc này. "
+        //            + "Vui lòng thử lại sau."
+        //        );
+
+        //        return View(model);
+        //    }
+        //}
+
+        //// =========================================
+        //// DANG KY - GET
+        //// =========================================
+
+        //[HttpGet]
+        //public ActionResult Register()
+        //{
+        //    if (Session["UserId"] != null)
+        //    {
+        //        User user = LayNguoiDungHienTai();
+
+        //        if (user != null)
+        //        {
+        //            return RedirectToAction(
+        //                "Index",
+        //                "Home"
+        //            );
+        //        }
+        //    }
+
+        //    return View(new RegisterViewModel());
+        //}
+
+        //// =========================================
+        //// DANG KY - POST
+        //// =========================================
+
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public ActionResult Register(RegisterViewModel model)
+        //{
+        //    if (!ModelState.IsValid)
+        //    {
+        //        return View(model);
+        //    }
+
+        //    try
+        //    {
+        //        string email = model.Email
+        //            .Trim()
+        //            .ToLowerInvariant();
+
+        //        bool trungEmail = db.Users
+        //            .Any(u => u.Email == email);
+
+        //        if (trungEmail)
+        //        {
+        //            ModelState.AddModelError(
+        //                "Email",
+        //                "Email này đã được sử dụng."
+        //            );
+
+        //            return View(model);
+        //        }
+
+        //        User newUser = new User
+        //        {
+        //            FullName = model.FullName.Trim(),
+        //            Email = email,
+        //            Password = PasswordService.HashPassword(
+        //                model.Password
+        //            ),
+        //            PhoneNumber = model.PhoneNumber.Trim(),
+        //            Address = model.Address,
+        //            Role = "Customer",
+        //            CreatedDate = DateTime.Now
+        //        };
+
+        //        db.Users.Add(newUser);
+        //        db.SaveChanges();
+
+        //        Session.Clear();
+        //        LuuSession(newUser);
+
+        //        return RedirectToAction(
+        //            "Index",
+        //            "Home"
+        //        );
+        //    }
+        //    catch (DbUpdateException)
+        //    {
+        //        ModelState.AddModelError(
+        //            "",
+        //            "Không thể tạo tài khoản. "
+        //            + "Email có thể đã được sử dụng."
+        //        );
+        //    }
+        //    catch (Exception)
+        //    {
+        //        ModelState.AddModelError(
+        //            "",
+        //            "Không thể đăng ký tài khoản lúc này."
+        //        );
+        //    }
+
+        //    return View(model);
+        //}
+
+
+        // Đăng nhập - GET
+        [HttpGet]
+        public ActionResult Login(string returnUrl)
+        {
+            if (Session["UserId"] != null)
+            {
+                User user = LayNguoiDungHienTai();
+                if (user != null)
+                {
+                    if (user.Role == "Admin")
+                        return RedirectToAction("Index", "Admin");
+                    return RedirectToAction("Index", "Home");
+                }
+            }
+            var model = new AuthViewModels
+            {
+                Login = new LoginViewModel
+                {
+                    ReturnUrl = returnUrl
+                },
+                ActiveForm = "login"
+            };
+            return View("Auth", model);
+        }
+
+        // Đăng nhập - POST
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Login(LoginViewModel model)
+        public ActionResult Login(
+            [Bind(Prefix = "Login")] LoginViewModel model)
         {
             if (!ModelState.IsValid)
             {
-                return View(model);
+                return View("Auth", new AuthViewModels
+                {
+                    Login = model,
+                    ActiveForm = "login"
+                });
             }
-
             try
             {
-                var user = db.Users.FirstOrDefault(u => u.Email == model.Email && u.Password == model.Password);
-
-                if (user != null)
+                string email = model.Email.Trim().ToLowerInvariant();
+                User user = db.Users.FirstOrDefault(
+                    u => u.Email == email
+                );
+                bool hopLe = user != null
+                    && user.Password == model.Password;
+                if (!hopLe)
                 {
-                    Session["User"] = user;
-                    Session["UserId"] = user.UserId;
-                    Session["UserName"] = user.FullName;
-                    Session["UserEmail"] = user.Email;
-                    Session["UserRole"] = user.Role;
-
-                    if (user.Role == "Admin")
+                    ModelState.AddModelError(
+                        "",
+                        "Email hoặc mật khẩu không chính xác."
+                    );
+                    return View("Auth", new AuthViewModels  
                     {
-                        return RedirectToAction("Index", "Admin");
-                    }
-
-                    if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
-                    {
-                        return Redirect(model.ReturnUrl);
-                    }
-                    return RedirectToAction("Index", "Home");
+                        Login = model,
+                        ActiveForm = "login"
+                    });
                 }
-
-                // Fallback demo login
-                if (model.Email == "admin@solestyle.vn" && model.Password == "admin")
-                {
-                    var admin = new User { UserId = 1, FullName = "Quản trị viên", Email = "admin@solestyle.vn", Role = "Admin" };
-                    Session["User"] = admin;
-                    Session["UserId"] = admin.UserId;
-                    Session["UserName"] = admin.FullName;
-                    Session["UserEmail"] = admin.Email;
-                    Session["UserRole"] = admin.Role;
+                Session.Clear();
+                LuuSession(user);
+                if (user.Role == "Admin")
                     return RedirectToAction("Index", "Admin");
+                if (!string.IsNullOrWhiteSpace(model.ReturnUrl)
+                    && Url.IsLocalUrl(model.ReturnUrl))
+                {
+                    return Redirect(model.ReturnUrl);
                 }
-
-                ModelState.AddModelError("", "Email hoặc mật khẩu không chính xác.");
+                return RedirectToAction("Index", "Home");
             }
             catch (Exception)
             {
-                // Fallback check
-                if (model.Email.Contains("@") && model.Password.Length >= 3)
+                ModelState.AddModelError(
+                    "",
+                    "Không thể xác thực tài khoản lúc này."
+                );
+                return View("Auth", new AuthViewModels
                 {
-                    var dummyUser = new User { UserId = 2, FullName = model.Email.Split('@')[0], Email = model.Email, Role = "Customer" };
-                    Session["User"] = dummyUser;
-                    Session["UserId"] = dummyUser.UserId;
-                    Session["UserName"] = dummyUser.FullName;
-                    Session["UserEmail"] = dummyUser.Email;
-                    Session["UserRole"] = dummyUser.Role;
-                    return RedirectToAction("Index", "Home");
-                }
-                ModelState.AddModelError("", "Không thể kết nối đến máy chủ. Vui lòng thử lại.");
+                    Login = model,
+                    ActiveForm = "login"
+                });
             }
-
-            return View(model);
         }
 
+        // Đăng ký - GET
+        [HttpGet]
         public ActionResult Register()
         {
-            if (Session["User"] != null)
+            if (Session["UserId"] != null)
             {
-                return RedirectToAction("Index", "Home");
+                User user = LayNguoiDungHienTai();
+                if (user != null)
+                    return RedirectToAction("Index", "Home");
             }
-            return View(new RegisterViewModel());
+            var model = new AuthViewModels
+            {
+                ActiveForm = "register"
+            };
+            return View("Auth", model);
         }
 
+        // Đăng ký - POST
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Register(RegisterViewModel model)
+        public ActionResult Register(
+            [Bind(Prefix = "Register")] RegisterViewModel model)
         {
             if (!ModelState.IsValid)
             {
-                return View(model);
+                return View("Auth", new AuthViewModels
+                {
+                    Register = model,
+                    ActiveForm = "register"
+                });
             }
-
             try
             {
-                if (db.Users.Any(u => u.Email == model.Email))
+                string email = model.Email.Trim().ToLowerInvariant();
+                bool trungEmail = db.Users.Any(
+                    u => u.Email == email
+                );
+                if (trungEmail)
                 {
-                    ModelState.AddModelError("Email", "Email này đã được sử dụng.");
-                    return View(model);
+                    ModelState.AddModelError(
+                        "Register.Email",
+                        "Email này đã được sử dụng."
+                    );
+                    return View("Auth", new AuthViewModels
+                    {
+                        Register = model,
+                        ActiveForm = "register"
+                    });
                 }
-
-                var newUser = new User
+                User newUser = new User
                 {
-                    FullName = model.FullName,
-                    Email = model.Email,
+                    FullName = model.FullName.Trim(),
+                    Email = email,
                     Password = model.Password,
-                    PhoneNumber = model.PhoneNumber,
+                    PhoneNumber = model.PhoneNumber.Trim(),
                     Address = model.Address,
                     Role = "Customer",
                     CreatedDate = DateTime.Now
                 };
-
                 db.Users.Add(newUser);
                 db.SaveChanges();
-
-                Session["User"] = newUser;
-                Session["UserId"] = newUser.UserId;
-                Session["UserName"] = newUser.FullName;
-                Session["UserEmail"] = newUser.Email;
-                Session["UserRole"] = newUser.Role;
-
+                Session.Clear();
+                LuuSession(newUser);
                 return RedirectToAction("Index", "Home");
+            }
+            catch (DbUpdateException)
+            {
+                ModelState.AddModelError(
+                    "",
+                    "Không thể tạo tài khoản. Email có thể đã được sử dụng."
+                );
             }
             catch (Exception)
             {
-                var dummyUser = new User { UserId = 3, FullName = model.FullName, Email = model.Email, Role = "Customer" };
-                Session["User"] = dummyUser;
-                Session["UserId"] = dummyUser.UserId;
-                Session["UserName"] = dummyUser.FullName;
-                Session["UserEmail"] = dummyUser.Email;
-                Session["UserRole"] = dummyUser.Role;
-                return RedirectToAction("Index", "Home");
+                ModelState.AddModelError(
+                    "",
+                    "Không thể đăng ký tài khoản lúc này."
+                );
             }
+            return View("Auth", new AuthViewModels
+            {
+                Register = model,
+                ActiveForm = "register"
+            });
         }
 
+
+        // =========================================
+        // DANG XUAT
+        // =========================================
+
+        [HttpGet]
         public ActionResult Logout()
         {
             Session.Clear();
-            return RedirectToAction("Index", "Home");
+            Session.Abandon();
+
+            return RedirectToAction(
+                "Index",
+                "Home"
+            );
         }
 
+        // =========================================
+        // HO SO CA NHAN
+        // =========================================
+
+        [HttpGet]
         public new ActionResult Profile()
         {
-            var user = Session["User"] as User;
-            int? userId = Session["UserId"] as int?;
-
-            var model = new ProfileViewModel();
-
-            try
+            if (Session["UserId"] == null)
             {
-                if (userId.HasValue)
+                return RedirectToAction(
+                    "Login",
+                    "Account"
+                );
+            }
+
+            User user = LayNguoiDungHienTai();
+
+            if (user == null)
+            {
+                return RedirectToAction(
+                    "Login",
+                    "Account"
+                );
+            }
+
+            ProfileViewModel model =
+                new ProfileViewModel();
+
+            model.User = new UserViewModel
+            {
+                UserId = user.UserId,
+                FullName = user.FullName,
+                Email = user.Email,
+                PhoneNumber = user.PhoneNumber,
+                Address = user.Address,
+                Role = user.Role,
+                CreatedDate = user.CreatedDate
+            };
+
+            var orders = db.Orders
+                .Include(
+                    o => o.OrderDetails.Select(
+                        d => d.Product
+                    )
+                )
+                .Where(o => o.UserId == user.UserId)
+                .OrderByDescending(o => o.OrderDate)
+                .ToList();
+
+            model.OrderHistory = orders
+                .Select(o => new OrderViewModel
                 {
-                    var dbUser = db.Users.Find(userId.Value);
-                    if (dbUser != null)
-                    {
-                        model.User = new UserViewModel
-                        {
-                            UserId = dbUser.UserId,
-                            FullName = dbUser.FullName,
-                            Email = dbUser.Email,
-                            PhoneNumber = dbUser.PhoneNumber,
-                            Address = dbUser.Address,
-                            Role = dbUser.Role,
-                            CreatedDate = dbUser.CreatedDate
-                        };
-                    }
+                    OrderId = o.OrderId,
+                    OrderDate = o.OrderDate,
+                    CustomerName = o.CustomerName,
+                    CustomerPhone = o.CustomerPhone,
+                    ShippingAddress = o.ShippingAddress,
+                    PaymentMethod = o.PaymentMethod,
+                    OrderStatus = o.OrderStatus,
+                    TotalAmount = o.TotalAmount,
 
-                    var orders = db.Orders.Include(o => o.OrderDetails.Select(d => d.Product))
-                        .Where(o => o.UserId == userId.Value)
-                        .OrderByDescending(o => o.OrderDate)
-                        .ToList();
-
-                    model.OrderHistory = orders.Select(o => new OrderViewModel
-                    {
-                        OrderId = o.OrderId,
-                        OrderDate = o.OrderDate,
-                        CustomerName = o.CustomerName,
-                        CustomerPhone = o.CustomerPhone,
-                        ShippingAddress = o.ShippingAddress,
-                        PaymentMethod = o.PaymentMethod,
-                        OrderStatus = o.OrderStatus,
-                        TotalAmount = o.TotalAmount,
-                        Details = o.OrderDetails.Select(d => new OrderDetailItemViewModel
+                    Details = o.OrderDetails
+                        .Select(d => new OrderDetailItemViewModel
                         {
                             ProductId = d.ProductId,
-                            ProductName = d.Product != null ? d.Product.ProductName : "Sản phẩm",
-                            ImageUrl = d.Product != null ? d.Product.ImageUrl : "",
+
+                            ProductName = d.Product != null
+                                ? d.Product.ProductName
+                                : "Sản phẩm",
+
+                            ImageUrl = d.Product != null
+                                ? d.Product.ImageUrl
+                                : "",
+
                             SelectedColor = d.SelectedColor,
                             SelectedSize = d.SelectedSize,
                             Quantity = d.Quantity,
                             UnitPrice = d.UnitPrice
-                        }).ToList()
-                    }).ToList();
-                }
-                else
-                {
-                    // Guest / demo profile
-                    model.User = new UserViewModel
-                    {
-                        UserId = 2,
-                        FullName = "Nguyễn Văn An",
-                        Email = "an.nguyen@example.com",
-                        PhoneNumber = "0901234567",
-                        Address = "123 CMT8, Quận 3, TP.HCM",
-                        Role = "Customer",
-                        CreatedDate = DateTime.Now.AddDays(-30)
-                    };
-
-                    model.OrderHistory = new List<OrderViewModel>
-                    {
-                        new OrderViewModel
-                        {
-                            OrderId = 1001,
-                            OrderDate = DateTime.Now.AddDays(-2),
-                            CustomerName = "Nguyễn Văn An",
-                            CustomerPhone = "0901234567",
-                            ShippingAddress = "123 CMT8, Quận 3, TP.HCM",
-                            PaymentMethod = "COD",
-                            OrderStatus = "Đang giao",
-                            TotalAmount = 3990000,
-                            Details = new List<OrderDetailItemViewModel>
-                            {
-                                new OrderDetailItemViewModel
-                                {
-                                    ProductId = 1,
-                                    ProductName = "Giày Nike Air Jordan 1 Retro High OG",
-                                    ImageUrl = "~/assets/img/Untitled - June 20, 2026 at 02.06.14 (4) (16).png",
-                                    SelectedColor = "Hồng phấn",
-                                    SelectedSize = "41",
-                                    Quantity = 1,
-                                    UnitPrice = 3990000
-                                }
-                            }
-                        }
-                    };
-                }
-            }
-            catch (Exception)
-            {
-                // Fallback profile
-                model.User = new UserViewModel { FullName = "Khách hàng thân thiết", Email = "khachhang@solestyle.vn" };
-            }
+                        })
+                        .ToList()
+                })
+                .ToList();
 
             return View(model);
         }
 
+        // =========================================
+        // CHINH SUA HO SO - GET
+        // =========================================
+
+        [HttpGet]
+        public ActionResult EditProfile()
+        {
+            if (Session["UserId"] == null)
+            {
+                return RedirectToAction(
+                    "Login",
+                    "Account"
+                );
+            }
+
+            User user = LayNguoiDungHienTai();
+
+            if (user == null)
+            {
+                return RedirectToAction(
+                    "Login",
+                    "Account"
+                );
+            }
+
+            EditProfileViewModel model =
+                new EditProfileViewModel
+                {
+                    FullName = user.FullName,
+                    PhoneNumber = user.PhoneNumber,
+                    Address = user.Address
+                };
+
+            return View(model);
+        }
+
+        // =========================================
+        // CHINH SUA HO SO - POST
+        // =========================================
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult EditProfile(
+            EditProfileViewModel model
+        )
+        {
+            if (Session["UserId"] == null)
+            {
+                return new HttpStatusCodeResult(401);
+            }
+
+            User user = LayNguoiDungHienTai();
+
+            if (user == null)
+            {
+                return new HttpStatusCodeResult(401);
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            user.FullName = model.FullName.Trim();
+            user.PhoneNumber = model.PhoneNumber.Trim();
+            user.Address = model.Address;
+
+            db.SaveChanges();
+
+            LuuSession(user);
+
+            TempData["Success"] =
+                "Cập nhật hồ sơ thành công!";
+
+            return RedirectToAction("Profile");
+        }
+
+        // =========================================
+        // DOI MAT KHAU - GET
+        // =========================================
+
+        [HttpGet]
+        public ActionResult ChangePassword()
+        {
+            if (Session["UserId"] == null)
+            {
+                return RedirectToAction("Login");
+            }
+
+            User user = LayNguoiDungHienTai();
+
+            if (user == null)
+            {
+                return RedirectToAction("Login");
+            }
+
+            return View(new ChangePassword());
+        }
+
+        // =========================================
+        // DOI MAT KHAU - POST
+        // =========================================
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult ChangePassword(
+            ChangePasswordViewModel model
+        )
+        {
+            if (Session["UserId"] == null)
+            {
+                return new HttpStatusCodeResult(401);
+            }
+
+            User user = LayNguoiDungHienTai();
+
+            if (user == null)
+            {
+                return new HttpStatusCodeResult(401);
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            bool matKhauCuDung =
+                PasswordService.VerifyPassword(
+                    model.OldPassword,
+                    user.Password
+                );
+
+            if (!matKhauCuDung)
+            {
+                ModelState.AddModelError(
+                    "OldPassword",
+                    "Mật khẩu hiện tại không chính xác."
+                );
+
+                return View(model);
+            }
+
+            if (model.OldPassword == model.NewPassword)
+            {
+                ModelState.AddModelError(
+                    "NewPassword",
+                    "Mật khẩu mới phải khác mật khẩu cũ."
+                );
+
+                return View(model);
+            }
+
+            user.Password = PasswordService.HashPassword(
+                model.NewPassword
+            );
+
+            db.SaveChanges();
+
+            Session.Clear();
+            Session.Abandon();
+
+            TempData["Success"] =
+                "Đổi mật khẩu thành công. "
+                + "Vui lòng đăng nhập lại.";
+
+            return RedirectToAction("Login");
+        }
+
+        // =========================================
+        // LICH SU MUA HANG
+        // =========================================
+
+        [HttpGet]
+        public ActionResult OrderHistory()
+        {
+            // Profile da co san danh sach OrderHistory.
+            // Su dung lai Profile de tranh trung logic.
+
+            return RedirectToAction("Profile");
+        }
+
+        // =========================================
+        // CHI TIET DON HANG
+        // =========================================
+
+        [HttpGet]
+        public ActionResult OrderDetails(int id)
+        {
+            if (Session["UserId"] == null)
+            {
+                return RedirectToAction("Login");
+            }
+
+            User user = LayNguoiDungHienTai();
+
+            if (user == null)
+            {
+                return RedirectToAction("Login");
+            }
+
+            Order order = db.Orders
+                .Include(
+                    o => o.OrderDetails.Select(
+                        d => d.Product
+                    )
+                )
+                .FirstOrDefault(
+                    o => o.OrderId == id
+                    && o.UserId == user.UserId
+                );
+
+            if (order == null)
+            {
+                return HttpNotFound();
+            }
+
+            OrderViewModel model = new OrderViewModel
+            {
+                OrderId = order.OrderId,
+                OrderDate = order.OrderDate,
+                CustomerName = order.CustomerName,
+                CustomerPhone = order.CustomerPhone,
+                ShippingAddress = order.ShippingAddress,
+                PaymentMethod = order.PaymentMethod,
+                OrderStatus = order.OrderStatus,
+                TotalAmount = order.TotalAmount,
+
+                Details = order.OrderDetails
+                    .Select(d => new OrderDetailItemViewModel
+                    {
+                        ProductId = d.ProductId,
+
+                        ProductName = d.Product != null
+                            ? d.Product.ProductName
+                            : "Sản phẩm",
+
+                        ImageUrl = d.Product != null
+                            ? d.Product.ImageUrl
+                            : "",
+
+                        SelectedColor = d.SelectedColor,
+                        SelectedSize = d.SelectedSize,
+                        Quantity = d.Quantity,
+                        UnitPrice = d.UnitPrice
+                    })
+                    .ToList()
+            };
+
+            return View(model);
+        }
+
+        // =========================================
+        // GIAI PHONG DB
+        // =========================================
+
         protected override void Dispose(bool disposing)
         {
-            if (disposing) db.Dispose();
+            if (disposing)
+            {
+                db.Dispose();
+            }
+
             base.Dispose(disposing);
         }
     }

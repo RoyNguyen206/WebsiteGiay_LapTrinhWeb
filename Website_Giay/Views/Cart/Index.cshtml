@@ -1,4 +1,4 @@
-@model Website_Giay.ViewModels.CartViewModel
+@model Website_Giay.Models.Cart
 @{
     ViewBag.Title = "Giỏ hàng";
     ViewBag.PageName = "cart";
@@ -23,60 +23,95 @@
 <!-- MAIN CART CONTENT -->
 <main class="cart-page py-4">
     <div class="container">
+        @if (TempData["CartMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show rounded-3 mb-3" role="alert">
+                <i class="bi bi-check-circle me-2"></i>@TempData["CartMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            </div>
+        }
+        @if (TempData["CartError"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show rounded-3 mb-3" role="alert">
+                <i class="bi bi-exclamation-triangle me-2"></i>@TempData["CartError"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            </div>
+        }
+
         <div class="row gx-4 gy-4">
             <!-- Danh sách sản phẩm trong giỏ -->
             <section class="col-lg-8">
                 <div class="checkout-card p-4 rounded-4 bg-white shadow-sm">
                     <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
-                        <h2 class="fs-4 fw-bold mb-0">Giỏ hàng của bạn</h2>
-                        <span class="text-secondary">(@Model.TotalQuantity sản phẩm)</span>
+                        <div>
+                            <h2 class="fs-4 fw-bold mb-0 d-inline">Giỏ hàng của bạn</h2>
+                            <span class="text-secondary ms-2">(@Model.TongSoLuong() sản phẩm)</span>
+                        </div>
+                        @if (Model.List != null && Model.List.Any())
+                        {
+                            <a href="@Url.Action("XoaTatCa", "Cart")"
+                               class="btn btn-outline-danger btn-sm"
+                               onclick="return confirm('Bạn có chắc muốn xóa toàn bộ giỏ hàng?');">
+                                <i class="bi bi-trash me-1"></i>Xóa tất cả
+                            </a>
+                        }
                     </div>
 
-                    @if (Model.Items != null && Model.Items.Any())
+                    @if (Model.List != null && Model.List.Any())
                     {
                         <div class="d-flex flex-column gap-3">
-                            @foreach (var item in Model.Items)
+                            @foreach (var item in Model.List)
                             {
                                 <div class="item-gio-hang-row p-3 border rounded-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
                                     <div class="d-flex align-items-center gap-3">
-                                        <a href="@Url.Action("Detail", "Product", new { id = item.ProductId })">
-                                            <img src="@Url.Content(item.ImageUrl ?? "~/assets/img/default.png")" alt="@item.ProductName" class="rounded-3" style="width: 85px; height: 85px; object-fit: cover;">
+                                        <a href="@Url.Action("Detail", "Product", new { id = item.MaSP })">
+                                            <img src="@Url.Content(!string.IsNullOrWhiteSpace(item.AnhBia) ? item.AnhBia : "~/assets/img/default.png")"
+                                                 alt="@item.TenSP"
+                                                 class="rounded-3"
+                                                 style="width: 85px; height: 85px; object-fit: cover;">
                                         </a>
                                         <div>
                                             <h5 class="fs-6 fw-bold mb-1">
-                                                <a href="@Url.Action("Detail", "Product", new { id = item.ProductId })" class="text-decoration-none text-dark">
-                                                    @item.ProductName
+                                                <a href="@Url.Action("Detail", "Product", new { id = item.MaSP })" class="text-decoration-none text-dark">
+                                                    @item.TenSP
                                                 </a>
                                             </h5>
                                             <div class="small text-secondary mb-1">
-                                                <span>Màu: <strong class="text-dark">@item.SelectedColor</strong></span> | 
-                                                <span>Size: <strong class="text-dark">@item.SelectedSize</strong></span>
+                                                <span>Màu: <strong class="text-dark">@item.MauSac</strong></span> |
+                                                <span>Size: <strong class="text-dark">@item.KichThuoc</strong></span>
                                             </div>
-                                            <span class="text-danger fw-bold fs-6">@item.Price.ToString("N0")đ</span>
+                                            <span class="text-danger fw-bold fs-6">@item.Gia.ToString("N0")đ</span>
                                         </div>
                                     </div>
 
                                     <div class="d-flex align-items-center gap-3">
-                                        <!-- Số lượng -->
-                                        <div class="chon-so-luong d-inline-flex border rounded-3 overflow-hidden">
-                                            <button class="btn btn-light btn-sm px-2 py-1" type="button" onclick="capNhatSoLuong(@item.ProductId, '@item.SelectedColor', '@item.SelectedSize', @(item.Quantity - 1))">
+                                        <!-- Số lượng theo style MVC ActionLink -->
+                                        <div class="chon-so-luong d-inline-flex align-items-center border rounded-3 overflow-hidden">
+                                            <a href="@Url.Action("Giam", "Cart", new { masp = item.MaSP, color = item.MauSac, size = item.KichThuoc })"
+                                               class="btn btn-light btn-sm px-2 py-1 text-dark"
+                                               title="Giảm số lượng">
                                                 <i class="bi bi-dash"></i>
-                                            </button>
-                                            <input class="form-control form-control-sm text-center border-0 fw-bold bg-white" style="width: 45px;" type="number" value="@item.Quantity" readonly>
-                                            <button class="btn btn-light btn-sm px-2 py-1" type="button" onclick="capNhatSoLuong(@item.ProductId, '@item.SelectedColor', '@item.SelectedSize', @(item.Quantity + 1))">
+                                            </a>
+                                            <span class="px-3 fw-bold bg-white">@item.SoLuong</span>
+                                            <a href="@Url.Action("Tang", "Cart", new { masp = item.MaSP, color = item.MauSac, size = item.KichThuoc })"
+                                               class="btn btn-light btn-sm px-2 py-1 text-dark"
+                                               title="Tăng số lượng">
                                                 <i class="bi bi-plus"></i>
-                                            </button>
+                                            </a>
                                         </div>
 
                                         <!-- Thành tiền -->
                                         <div class="text-end" style="min-width: 110px;">
-                                            <strong class="fs-6 text-dark d-block">@item.Total.ToString("N0")đ</strong>
+                                            <strong class="fs-6 text-dark d-block">@item.ThanhTien.ToString("N0")đ</strong>
                                         </div>
 
                                         <!-- Nút xóa -->
-                                        <button class="btn btn-outline-danger btn-sm rounded-circle p-2" type="button" onclick="xoaKhoiGio(@item.ProductId, '@item.SelectedColor', '@item.SelectedSize')" title="Xóa khỏi giỏ hàng">
+                                        <a href="@Url.Action("Xoa", "Cart", new { masp = item.MaSP, color = item.MauSac, size = item.KichThuoc })"
+                                           class="btn btn-outline-danger btn-sm rounded-circle p-2"
+                                           title="Xóa khỏi giỏ hàng"
+                                           onclick="return confirm('Bạn có chắc muốn xóa sản phẩm này khỏi giỏ hàng?');">
                                             <i class="bi bi-trash"></i>
-                                        </button>
+                                        </a>
                                     </div>
                                 </div>
                             }
@@ -100,25 +135,36 @@
             <aside class="col-lg-4">
                 <div class="checkout-summary-card p-4 rounded-4 bg-white shadow-sm sticky-top" style="top: 90px;">
                     <h2 class="fs-5 fw-bold mb-3 pb-2 border-bottom">Tóm tắt đơn hàng</h2>
-                    
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-secondary">Số dòng sản phẩm:</span>
+                        <strong class="text-dark">@Model.SLDon()</strong>
+                    </div>
+
                     <div class="d-flex justify-content-between mb-2">
                         <span class="text-secondary">Tạm tính:</span>
-                        <strong class="text-dark">@Model.SubTotal.ToString("N0")đ</strong>
+                        <strong class="text-dark">@Model.TongThanhTien().ToString("N0")đ</strong>
                     </div>
 
                     <div class="d-flex justify-content-between mb-3">
                         <span class="text-secondary">Phí vận chuyển:</span>
-                        <strong class="@(Model.ShippingFee == 0 ? "text-success" : "text-dark")">
-                            @(Model.ShippingFee == 0 ? "Miễn phí toàn quốc" : Model.ShippingFee.ToString("N0") + "đ")
+                        <strong class="@(Model.PhiVanChuyen() == 0 ? "text-success" : "text-dark")">
+                            @(Model.PhiVanChuyen() == 0 ? "Miễn phí toàn quốc" : Model.PhiVanChuyen().ToString("N0") + "đ")
                         </strong>
                     </div>
+                    @if (Model.TongThanhTien() > 0 && Model.TongThanhTien() < 2000000m)
+                    {
+                        <p class="small text-secondary mb-3">
+                            Mua thêm <strong>@((2000000m - Model.TongThanhTien()).ToString("N0"))đ</strong> để được miễn phí vận chuyển.
+                        </p>
+                    }
 
                     <div class="summary-row mb-4 pt-3 border-top d-flex justify-content-between align-items-center">
                         <span class="fs-5 fw-bold text-dark">Tổng cộng:</span>
-                        <strong class="fs-4 text-danger fw-bolder">@Model.TotalAmount.ToString("N0")đ</strong>
+                        <strong class="fs-4 text-danger fw-bolder">@Model.TongThanhToan().ToString("N0")đ</strong>
                     </div>
 
-                    @if (Model.Items != null && Model.Items.Any())
+                    @if (Model.List != null && Model.List.Any())
                     {
                         <a href="@Url.Action("Checkout", "Cart")" class="btn btn-dark w-100 py-3 fw-bold rounded-3 mb-2">
                             Tiến hành thanh toán
@@ -139,36 +185,3 @@
         </div>
     </div>
 </main>
-
-@section scripts {
-    <script>
-        function capNhatSoLuong(id, color, size, qty) {
-            fetch("@Url.Action("UpdateQuantity", "Cart")", {
-                method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: `productId=${id}&color=${encodeURIComponent(color)}&size=${encodeURIComponent(size)}&quantity=${qty}`
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    window.location.reload();
-                }
-            });
-        }
-
-        function xoaKhoiGio(id, color, size) {
-            if (!confirm("Bạn có chắc muốn xóa sản phẩm này khỏi giỏ hàng?")) return;
-            fetch("@Url.Action("RemoveItem", "Cart")", {
-                method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: `productId=${id}&color=${encodeURIComponent(color)}&size=${encodeURIComponent(size)}`
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    window.location.reload();
-                }
-            });
-        }
-    </script>
-}

@@ -1,1150 +1,690 @@
-﻿
 @model IEnumerable<Website_Giay.Models.Promotion>
 @using System.Linq
-
 @{
     Layout = null;
-    ViewBag.Title = "Quản lý sự kiện";
+    ViewBag.Title = "Quản lý sự kiện - SoleStyle Admin";
+    string adminUrl = Url.Action("Index", "Admin");
+
+    var listPromo = (Model ?? Enumerable.Empty<Website_Giay.Models.Promotion>()).ToList();
+    int tongSuKien = listPromo.Count;
+    int dangHienThi = listPromo.Count(p => p.IsActive && (!p.StartDate.HasValue || p.StartDate.Value <= DateTime.Now) && (!p.EndDate.HasValue || p.EndDate.Value >= DateTime.Now));
+    int sapDienRa = listPromo.Count(p => p.IsActive && p.StartDate.HasValue && p.StartDate.Value > DateTime.Now);
+    int daKetThucHoacAn = tongSuKien - dangHienThi - sapDienRa;
 }
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
-
 <head>
     <meta charset="utf-8" />
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1" />
-
-    <title>Quản lý sự kiện | SoleStyle Admin</title>
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          rel="stylesheet" />
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-          rel="stylesheet" />
-
-    <link rel="stylesheet"
-          href="@Url.Content("~/assets/css/base.css")" />
-
-    <link rel="stylesheet"
-          href="@Url.Content("~/assets/css/pages/admin.css")" />
-
-    <style>
-
-        /* =====================================
-           GIAO DIEN QUAN LY SU KIEN
-        ===================================== */
-
-        .promotion-thumbnail {
-            width: 80px;
-            height: 65px;
-            object-fit: cover;
-            border-radius: 10px;
-        }
-
-        .promotion-preview {
-            display: block;
-            width: auto;
-            max-width: 100%;
-            max-height: 180px;
-            object-fit: contain;
-            border-radius: 10px;
-        }
-
-        .promotion-table td {
-            vertical-align: middle;
-        }
-
-        .promotion-table th {
-            white-space: nowrap;
-        }
-
-        .promotion-table td {
-            padding: 14px 12px;
-        }
-
-        .promotion-table .btn {
-            white-space: nowrap;
-        }
-
-        /* =====================================
-           MODAL THEM VA SUA SU KIEN
-        ===================================== */
-
-        .shoe-promotion-modal .modal-dialog {
-            max-width: 850px;
-            width: calc(100% - 32px);
-            height: calc(100vh - 40px);
-            height: calc(100dvh - 40px);
-            margin: 20px auto;
-        }
-
-        .shoe-promotion-modal .modal-content {
-            display: flex;
-            flex-direction: column;
-            height: 100%;
-            max-height: 100%;
-            overflow: hidden;
-            border: none;
-            border-radius: 18px;
-            box-shadow: 0 15px 50px rgba(0,0,0,0.18);
-        }
-
-        /* FORM PHAI CO FLEX DE CUON */
-
-        .shoe-promotion-modal .promotion-form {
-            display: flex;
-            flex-direction: column;
-            flex: 1 1 auto;
-            min-height: 0;
-            overflow: hidden;
-        }
-
-        /* HEADER CO DINH */
-
-        .shoe-promotion-modal .modal-header {
-            flex: 0 0 auto;
-            background-color: #fff;
-            border-bottom: 1px solid #e9ecef;
-            padding: 20px 25px;
-            z-index: 2;
-        }
-
-        .shoe-promotion-modal .modal-title {
-            font-size: 22px;
-            font-weight: 700;
-        }
-
-        /* CHI NOI DUNG GIUA DUOC CUON */
-
-        .shoe-promotion-modal .modal-body {
-            flex: 1 1 auto;
-            min-height: 0;
-            overflow-y: auto !important;
-            overflow-x: hidden;
-            overscroll-behavior: contain;
-            padding: 25px;
-            scrollbar-width: thin;
-            scrollbar-color: #adb5bd #f4f4f4;
-        }
-
-        /* FOOTER CO DINH */
-
-        .shoe-promotion-modal .modal-footer {
-            flex: 0 0 auto;
-            background-color: #fff;
-            border-top: 1px solid #e9ecef;
-            padding: 15px 25px;
-            z-index: 2;
-        }
-
-        /* THANH CUON */
-
-        .shoe-promotion-modal .modal-body::-webkit-scrollbar {
-            width: 7px;
-        }
-
-        .shoe-promotion-modal .modal-body::-webkit-scrollbar-track {
-            background: #f4f4f4;
-            border-radius: 10px;
-        }
-
-        .shoe-promotion-modal .modal-body::-webkit-scrollbar-thumb {
-            background: #b0b0b0;
-            border-radius: 10px;
-        }
-
-            .shoe-promotion-modal .modal-body::-webkit-scrollbar-thumb:hover {
-                background: #888;
-            }
-
-        /* INPUT VA LABEL */
-
-        .shoe-promotion-modal .form-label {
-            font-weight: 600;
-            margin-bottom: 8px;
-            color: #222;
-        }
-
-        .shoe-promotion-modal .form-control {
-            border-radius: 10px;
-            padding: 11px 14px;
-            border: 1px solid #d8dee5;
-        }
-
-            .shoe-promotion-modal .form-control:focus {
-                border-color: #0d6efd;
-                box-shadow: 0 0 0 3px rgba(13,110,253,0.12);
-            }
-
-        .shoe-promotion-modal textarea {
-            resize: vertical;
-            min-height: 100px;
-        }
-
-        /* KHUNG ANH HIEN TAI */
-
-        .promotion-image-box {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 130px;
-            max-height: 210px;
-            padding: 12px;
-            background-color: #f8f9fa;
-            border: 1px dashed #ddd;
-            border-radius: 12px;
-            overflow: hidden;
-        }
-
-        /* NUT */
-
-        .shoe-promotion-modal .modal-footer .btn {
-            min-width: 110px;
-            padding: 10px 18px;
-            border-radius: 10px;
-            font-weight: 600;
-        }
-
-        /* =====================================
-           RESPONSIVE DIEN THOAI
-        ===================================== */
-
-        @@media (max-width: 768px) {
-
-            .shoe-promotion-modal .modal-dialog {
-                max-width: none;
-                width: calc(100% - 20px);
-                height: calc(100vh - 20px);
-                height: calc(100dvh - 20px);
-                margin: 10px auto;
-            }
-
-            .shoe-promotion-modal .modal-header {
-                padding: 15px;
-            }
-
-            .shoe-promotion-modal .modal-body {
-                padding: 15px;
-            }
-
-            .shoe-promotion-modal .modal-footer {
-                padding: 12px 15px;
-            }
-
-            .shoe-promotion-modal .modal-title {
-                font-size: 18px;
-            }
-
-            .promotion-preview {
-                max-height: 140px;
-            }
-
-            .promotion-table {
-                font-size: 13px;
-            }
-        }
-    </style>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="@Url.Content("~/assets/css/pages/admin.css")?v=20261207_adminfull" />
 </head>
+<body class="admin-shell" data-page="admin-promotion">
+    <!-- SIDEBAR TOI CO DINH DONG BO PHONG CACH PHP -->
+    <aside class="admin-sidebar" id="adminSidebar">
+        <a href="@adminUrl" class="admin-sidebar-brand">
+            <div class="admin-brand-logo-badge">S</div>
+            <div>
+                <div class="admin-brand-main">SoleStyle</div>
+                <div class="admin-brand-sub">Only Real</div>
+            </div>
+        </a>
 
-<body data-page="admin">
+        <div class="admin-sidebar-scroll">
+            <div class="admin-sidebar-heading">Tổng quan</div>
+            <a href="@(adminUrl)#overview-section" class="admin-nav-link">
+                <i class="fa-solid fa-gauge-high"></i>
+                <span>Bảng điều khiển</span>
+            </a>
 
-    <div class="container-fluid">
+            <div class="admin-sidebar-heading">Bán hàng &amp; Dịch vụ</div>
+            <a href="@(adminUrl)#orders-section" class="admin-nav-link">
+                <i class="fa-solid fa-file-invoice-dollar"></i>
+                <span>Đơn hàng</span>
+            </a>
+            <a href="@Url.Action("Index", "AdminSpa")" class="admin-nav-link">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>Đặt lịch Spa giày</span>
+            </a>
+            <a href="@(adminUrl)#users-section" class="admin-nav-link">
+                <i class="fa-solid fa-users"></i>
+                <span>Tài khoản &amp; Khách hàng</span>
+            </a>
+            <a href="@(adminUrl)#reviews-section" class="admin-nav-link">
+                <i class="fa-solid fa-star"></i>
+                <span>Đánh giá sản phẩm</span>
+            </a>
 
-        <div class="row">
+            <div class="admin-sidebar-heading">Kho &amp; Sản phẩm</div>
+            <a href="@(adminUrl)#products-section" class="admin-nav-link">
+                <i class="fa-solid fa-box"></i>
+                <span>Sản phẩm</span>
+            </a>
+            <a href="@(adminUrl)#inventory-section" class="admin-nav-link">
+                <i class="fa-solid fa-warehouse"></i>
+                <span>Quản lý kho hàng</span>
+            </a>
+            <a href="@(adminUrl)#categories-brands-section" class="admin-nav-link">
+                <i class="fa-solid fa-tags"></i>
+                <span>Danh mục &amp; Thương hiệu</span>
+            </a>
 
-            <!-- =====================================
-                 SIDEBAR ADMIN
-            ===================================== -->
+            <div class="admin-sidebar-heading">Khuyến mãi &amp; Marketing</div>
+            <a href="@Url.Action("Index", "AdminPromotion")" class="admin-nav-link active">
+                <i class="fa-solid fa-calendar-days"></i>
+                <span>Quản lý sự kiện</span>
+            </a>
+            <a href="@(adminUrl)#discounts-section" class="admin-nav-link">
+                <i class="fa-solid fa-ticket"></i>
+                <span>Mã giảm giá</span>
+            </a>
+            <a href="@(adminUrl)#banners-section" class="admin-nav-link">
+                <i class="fa-solid fa-images"></i>
+                <span>Banner trang chủ</span>
+            </a>
 
-            <nav class="col-md-2 d-none d-md-block sidebar py-4">
+            <div class="admin-sidebar-heading">Hệ thống &amp; Báo cáo</div>
+            <a href="@(adminUrl)#revenue-section" class="admin-nav-link">
+                <i class="fa-solid fa-chart-line"></i>
+                <span>Thống kê doanh thu</span>
+            </a>
+            <a href="@(adminUrl)#contacts-section" class="admin-nav-link">
+                <i class="fa-solid fa-envelope"></i>
+                <span>Quản lý liên hệ</span>
+            </a>
+            <a href="@(adminUrl)#settings-section" class="admin-nav-link">
+                <i class="fa-solid fa-gear"></i>
+                <span>Cài đặt website</span>
+            </a>
 
-                <div class="text-center mb-4">
+            <hr class="border-secondary opacity-25 my-3" />
+            <a href="@Url.Action("Index", "Home")" class="admin-nav-link">
+                <i class="fa-solid fa-store"></i>
+                <span>Về trang chủ shop</span>
+            </a>
+            <a href="@Url.Action("Logout", "Account")" class="admin-nav-link text-danger">
+                <i class="fa-solid fa-right-from-bracket text-danger"></i>
+                <span>Đăng xuất</span>
+            </a>
+        </div>
+    </aside>
 
-                    <h4 class="fw-bold">
-                        SoleStyle Admin
-                    </h4>
+    <!-- OVERLAY MOBILE -->
+    <div class="admin-sidebar-overlay" id="adminSidebarOverlay"></div>
 
-                    <span class="badge bg-danger">
-                        Hệ thống MVC
-                    </span>
+    <!-- MAIN WRAPPER -->
+    <div class="admin-main-wrapper" id="adminMainWrapper">
+        <!-- STICKY TOPBAR -->
+        <header class="admin-topbar">
+            <div class="d-flex align-items-center gap-3 flex-grow-1">
+                <button type="button" id="sidebarToggleBtn" class="admin-topbar-toggle d-none d-md-inline-flex" title="Thu gọn / Mở rộng menu">
+                    <i class="fa-solid fa-bars fs-5"></i>
+                </button>
+                <button type="button" id="mobileSidebarBtn" class="admin-topbar-toggle d-md-none" title="Mở menu">
+                    <i class="fa-solid fa-bars fs-5"></i>
+                </button>
 
+                <div class="admin-topbar-search d-none d-md-block">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="promoTopSearch" placeholder="Tìm nhanh tên sự kiện, mô tả ưu đãi..." oninput="dongBoTimKiemSuKien(this.value)" />
                 </div>
+            </div>
 
-                <div class="d-flex flex-column gap-2">
+            <div class="d-flex align-items-center gap-2 gap-sm-3">
+                <a href="@Url.Action("Index", "Home")" target="_blank" class="btn btn-sm btn-outline-secondary d-none d-sm-inline-flex align-items-center gap-2 rounded-3 fw-semibold px-3 py-2">
+                    <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 11px;"></i>
+                    <span>Xem Website</span>
+                </a>
 
-                    <a href="@Url.Action("Index", "Admin")"
-                       class="admin-nav-link">
-
-                        <i class="bi bi-speedometer2 me-2"></i>
-                        Tổng quan
-
-                    </a>
-
-                    <a href="@Url.Action("Index", "Admin")"
-                       class="admin-nav-link">
-
-                        <i class="bi bi-box-seam me-2"></i>
-                        Quản lý sản phẩm
-
-                    </a>
-
-                    <a href="@Url.Action("Index", "AdminPromotion")"
-                       class="admin-nav-link active">
-
-                        <i class="bi bi-calendar-event me-2"></i>
-                        Quản lý sự kiện
-
-                    </a>
-
-                    <a href="@Url.Action("Index", "Home")"
-                       class="admin-nav-link text-info">
-
-                        <i class="bi bi-house me-2"></i>
-                        Về trang chủ shop
-
-                    </a>
-
-                    <hr class="text-secondary" />
-
-                    <a href="@Url.Action("Logout", "Account")"
-                       class="text-danger ps-3">
-
-                        <i class="bi bi-box-arrow-right me-2"></i>
-                        Đăng xuất
-
-                    </a>
-
-                </div>
-
-            </nav>
-
-            <!-- =====================================
-                 NOI DUNG QUAN LY SU KIEN
-            ===================================== -->
-
-            <main class="col-md-10 ms-sm-auto col-lg-10 main-content p-4">
-
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-
-                    <div>
-
-                        <h2 class="fw-bold mb-1">
-                            Quản lý sự kiện
-                        </h2>
-
-                        <p class="text-muted mb-0">
-                            Danh sách ưu đãi và sự kiện của cửa hàng
-                        </p>
-
-                    </div>
-
-                    <button type="button"
-                            class="btn btn-primary"
-                            data-bs-toggle="modal"
-                            data-bs-target="#createPromotionModal">
-
-                        <i class="bi bi-plus-lg me-1"></i>
-                        Thêm sự kiện
-
+                <div class="dropdown">
+                    <button type="button" class="admin-user-btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        <div class="admin-avatar-box">
+                            SS
+                            <span class="admin-online-dot"></span>
+                        </div>
+                        <div class="text-start d-none d-md-block">
+                            <div class="fw-bold text-dark" style="font-size: 12px; line-height: 1.2;">Quản trị viên</div>
+                            <div class="text-muted" style="font-size: 11px;">SoleStyle Admin</div>
+                        </div>
                     </button>
-
+                    <ul class="dropdown-menu dropdown-menu-end admin-profile-dropdown">
+                        <li class="px-3 py-2 border-bottom mb-1">
+                            <div class="fw-bold text-dark small">Quản trị viên SoleStyle</div>
+                            <div class="text-muted" style="font-size: 11px;">admin@solestyle.vn</div>
+                        </li>
+                        <li>
+                            <a class="dropdown-item rounded-2 small py-2" href="@adminUrl">
+                                <i class="fa-solid fa-gauge-high me-2 text-primary"></i>Bảng điều khiển
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item rounded-2 small py-2" href="@Url.Action("Index", "AdminSpa")">
+                                <i class="fa-solid fa-wand-magic-sparkles me-2 text-success"></i>Quản lý Spa giày
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider my-1" /></li>
+                        <li>
+                            <a class="dropdown-item rounded-2 small py-2 text-danger fw-semibold" href="@Url.Action("Logout", "Account")">
+                                <i class="fa-solid fa-right-from-bracket me-2"></i>Đăng xuất
+                            </a>
+                        </li>
+                    </ul>
                 </div>
+            </div>
+        </header>
 
-                <!-- THONG BAO THANH CONG -->
-
-                @if (TempData["Success"] != null)
-                {
-                    <div class="alert alert-success alert-dismissible fade show">
-
-                        @TempData["Success"]
-
-                        <button type="button"
-                                class="btn-close"
-                                data-bs-dismiss="alert">
-                        </button>
-
-                    </div>
-                }
-
-                <!-- THONG BAO LOI -->
-
-                @if (TempData["Error"] != null)
-                {
-                    <div class="alert alert-danger alert-dismissible fade show">
-
-                        @TempData["Error"]
-
-                        <button type="button"
-                                class="btn-close"
-                                data-bs-dismiss="alert">
-                        </button>
-
-                    </div>
-                }
-
-                <!-- BANG DANH SACH SU KIEN -->
-
-                <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-
-                    <div class="card-body p-0">
-
-                        <div class="table-responsive">
-
-                            <table class="table table-hover promotion-table mb-0">
-
-                                <thead class="table-light">
-
-                                    <tr>
-                                        <th>ID</th>
-                                        <th>Hình ảnh</th>
-                                        <th>Tên sự kiện</th>
-                                        <th>Bắt đầu</th>
-                                        <th>Kết thúc</th>
-                                        <th>Thứ tự</th>
-                                        <th>Trạng thái</th>
-                                        <th>Thao tác</th>
-                                    </tr>
-
-                                </thead>
-
-                                <tbody>
-
-                                    @foreach (var item in Model)
-                                    {
-                                        <tr>
-
-                                            <td>
-                                                #@item.PromotionId
-                                            </td>
-
-                                            <td>
-
-                                                <img class="promotion-thumbnail"
-                                                     src="@Url.Content(item.ImageUrl)"
-                                                     alt="@item.Title" />
-
-                                            </td>
-
-                                            <td>
-
-                                                <strong>
-                                                    @item.Title
-                                                </strong>
-
-                                                <div class="small text-muted">
-                                                    @item.Description
-                                                </div>
-
-                                            </td>
-
-                                            <td>
-
-                                                @(item.StartDate.HasValue
-                                                    ? item.StartDate.Value.ToString("dd/MM/yyyy")
-                                                    : "Không giới hạn")
-
-                                            </td>
-
-                                            <td>
-
-                                                @(item.EndDate.HasValue
-                                                    ? item.EndDate.Value.ToString("dd/MM/yyyy")
-                                                    : "Không giới hạn")
-
-                                            </td>
-
-                                            <td>
-                                                @item.DisplayOrder
-                                            </td>
-
-                                            <td>
-
-                                                @if (!item.IsActive)
-                                                {
-                                                    <span class="badge bg-secondary">
-                                                        Đã ẩn
-                                                    </span>
-                                                }
-                                                else if (
-                                                    item.StartDate.HasValue &&
-                                                    item.StartDate.Value > DateTime.Now
-                                                )
-                                                {
-                                                    <span class="badge bg-info text-dark">
-                                                        Sắp diễn ra
-                                                    </span>
-                                                }
-                                                else if (
-                                                    item.EndDate.HasValue &&
-                                                    item.EndDate.Value < DateTime.Now
-                                                )
-                                                {
-                                                    <span class="badge bg-warning text-dark">
-                                                        Đã kết thúc
-                                                    </span>
-                                                }
-                                                else
-                                                {
-                                                    <span class="badge bg-success">
-                                                        Đang hiển thị
-                                                    </span>
-                                                }
-
-                                            </td>
-
-                                            <td>
-
-                                                <div class="d-flex gap-2">
-
-                                                    <!-- NUT SUA -->
-
-                                                    <button type="button"
-                                                            class="btn btn-sm btn-outline-primary edit-promotion-btn"
-                                                            data-bs-toggle="modal"
-                                                            data-bs-target="#editPromotionModal"
-                                                            data-id="@item.PromotionId"
-                                                            data-title="@item.Title"
-                                                            data-description="@item.Description"
-                                                            data-start="@(item.StartDate.HasValue ? item.StartDate.Value.ToString("yyyy-MM-ddTHH:mm") : "")"
-                                                            data-end="@(item.EndDate.HasValue ? item.EndDate.Value.ToString("yyyy-MM-ddTHH:mm") : "")"
-                                                            data-order="@item.DisplayOrder"
-                                                            data-active="@item.IsActive.ToString().ToLowerInvariant()"
-                                                            data-image="@Url.Content(item.ImageUrl)">
-
-                                                        <i class="bi bi-pencil"></i>
-                                                        Sửa
-
-                                                    </button>
-
-                                                    <!-- NUT XOA -->
-
-                                                    @using (Html.BeginForm(
-                                                        "Delete",
-                                                        "AdminPromotion",
-                                                        FormMethod.Post,
-                                                        new
-                                                        {
-                                                            onsubmit = "return confirm('Bạn có chắc muốn xóa sự kiện này?');"
-                                                        }))
-                                                    {
-                                                        @Html.AntiForgeryToken()
-
-                                                        <input type="hidden"
-                                                               name="id"
-                                                               value="@item.PromotionId" />
-
-                                                        <button type="submit"
-                                                                class="btn btn-sm btn-outline-danger">
-
-                                                            <i class="bi bi-trash"></i>
-                                                            Xóa
-
-                                                        </button>
-                                                    }
-
-                                                </div>
-
-                                            </td>
-
-                                        </tr>
-                                    }
-
-                                </tbody>
-
-                            </table>
-
-                        </div>
-
-                    </div>
-
+        <!-- MAIN CONTENT -->
+        <main class="admin-content">
+            <!-- PAGE HEADER -->
+            <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+                <div>
+                    <h2 class="fs-4 fw-bold text-dark mb-1">Quản lý sự kiện &amp; Ưu đãi (@tongSuKien)</h2>
+                    <p class="text-muted small mb-0">Thiết lập banner sự kiện, thời gian diễn ra và thứ tự hiển thị trên cửa hàng</p>
                 </div>
-
-                @if (!Model.Any())
-                {
-                    <p class="text-center text-muted mt-4">
-
-                        Chưa có sự kiện nào.
-                        Hãy chọn Thêm sự kiện.
-
-                    </p>
-                }
-
-            </main>
-
-        </div>
-
-    </div>
-
-    <!-- =====================================
-         MODAL THEM SU KIEN
-    ===================================== -->
-
-    <div class="modal fade shoe-promotion-modal"
-         id="createPromotionModal"
-         tabindex="-1"
-         aria-hidden="true">
-
-        <div class="modal-dialog modal-lg modal-dialog-scrollable">
-
-            <div class="modal-content">
-
-                @using (Html.BeginForm(
-                    "Create",
-                    "AdminPromotion",
-                    FormMethod.Post,
-                    new
-                    {
-                        enctype = "multipart/form-data",
-                        @class = "promotion-form"
-                    }))
-                {
-                    @Html.AntiForgeryToken()
-
-                    <!-- HEADER CO DINH -->
-
-                    <div class="modal-header">
-
-                        <h5 class="modal-title">
-                            Thêm sự kiện mới
-                        </h5>
-
-                        <button type="button"
-                                class="btn-close"
-                                data-bs-dismiss="modal"
-                                aria-label="Đóng">
-                        </button>
-
-                    </div>
-
-                    <!-- NOI DUNG CUON -->
-
-                    <div class="modal-body">
-
-                        <!-- TEN SU KIEN -->
-
-                        <div class="mb-3">
-
-                            <label class="form-label">
-                                Tên sự kiện
-                            </label>
-
-                            <input type="text"
-                                   name="Title"
-                                   class="form-control"
-                                   maxlength="200"
-                                   placeholder="Nhập tên sự kiện..."
-                                   required />
-
-                        </div>
-
-                        <!-- MO TA -->
-
-                        <div class="mb-3">
-
-                            <label class="form-label">
-                                Mô tả
-                            </label>
-
-                            <textarea name="Description"
-                                      class="form-control"
-                                      rows="3"
-                                      maxlength="1000"
-                                      placeholder="Nhập mô tả sự kiện..."></textarea>
-
-                        </div>
-
-                        <!-- HINH ANH -->
-
-                        <div class="mb-3">
-
-                            <label class="form-label">
-                                Hình ảnh sự kiện
-                            </label>
-
-                            <input type="file"
-                                   name="ImageFile"
-                                   id="createImageFile"
-                                   class="form-control"
-                                   accept=".jpg,.jpeg,.png,.webp"
-                                   required />
-
-                            <small class="text-muted">
-                                JPG, PNG, WEBP. Tối đa 5MB.
-                            </small>
-
-                        </div>
-
-                        <!-- XEM TRUOC ANH -->
-
-                        <div class="promotion-image-box mb-3"
-                             id="createImageBox"
-                             style="display:none;">
-
-                            <img id="createImagePreview"
-                                 class="promotion-preview"
-                                 alt="Ảnh xem trước" />
-
-                        </div>
-
-                        <!-- NGAY BAT DAU KET THUC -->
-
-                        <div class="row">
-
-                            <div class="col-md-6 mb-3">
-
-                                <label class="form-label">
-                                    Ngày bắt đầu
-                                </label>
-
-                                <input type="datetime-local"
-                                       name="StartDate"
-                                       class="form-control" />
-
-                            </div>
-
-                            <div class="col-md-6 mb-3">
-
-                                <label class="form-label">
-                                    Ngày kết thúc
-                                </label>
-
-                                <input type="datetime-local"
-                                       name="EndDate"
-                                       class="form-control" />
-
-                            </div>
-
-                        </div>
-
-                        <!-- THU TU HIEN THI -->
-
-                        <div class="mb-3">
-
-                            <label class="form-label">
-                                Thứ tự hiển thị
-                            </label>
-
-                            <input type="number"
-                                   name="DisplayOrder"
-                                   class="form-control"
-                                   value="1" />
-
-                        </div>
-
-                        <!-- TRANG THAI -->
-
-                        <div class="form-check mb-3">
-
-                            <input type="checkbox"
-                                   class="form-check-input"
-                                   name="IsActive"
-                                   value="true"
-                                   id="createIsActive"
-                                   checked />
-
-                            <label class="form-check-label"
-                                   for="createIsActive">
-
-                                Hiển thị sự kiện
-
-                            </label>
-
-                        </div>
-
-                    </div>
-
-                    <!-- FOOTER CO DINH -->
-
-                    <div class="modal-footer">
-
-                        <button type="button"
-                                class="btn btn-secondary"
-                                data-bs-dismiss="modal">
-
-                            Hủy
-
-                        </button>
-
-                        <button type="submit"
-                                class="btn btn-primary">
-
-                            <i class="bi bi-save me-1"></i>
-                            Lưu sự kiện
-
-                        </button>
-
-                    </div>
-                }
-
+                <div class="d-flex align-items-center gap-2">
+                    <a href="@adminUrl" class="btn btn-sm btn-outline-secondary rounded-3 px-3 py-2 d-inline-flex align-items-center gap-2">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <button type="button" class="btn btn-sm btn-indigo rounded-3 px-4 py-2 d-inline-flex align-items-center gap-2 shadow-sm"
+                            data-bs-toggle="modal" data-bs-target="#createPromotionModal">
+                        <i class="fa-solid fa-plus" style="font-size: 12px;"></i>
+                        <span>Thêm sự kiện</span>
+                    </button>
+                </div>
             </div>
 
-        </div>
+            <!-- THONG BAO THANH CONG / LOI -->
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 shadow-sm mb-4">
+                    <i class="fa-solid fa-circle-check me-2"></i>@TempData["Success"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0 shadow-sm mb-4">
+                    <i class="fa-solid fa-circle-exclamation me-2"></i>@TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
 
+            <!-- 4 THE KPI SU KIEN -->
+            <div class="row g-4 mb-4">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="admin-kpi-card kpi-indigo">
+                        <div class="admin-kpi-deco"></div>
+                        <div class="position-relative d-flex align-items-center justify-content-between gap-2">
+                            <div>
+                                <div class="text-uppercase text-muted fw-semibold" style="font-size: 11px; letter-spacing: 0.05em;">Tổng sự kiện</div>
+                                <h3 class="fw-bold text-dark mt-1 mb-1 fs-3">@tongSuKien</h3>
+                                <span class="small text-primary fw-semibold"><i class="fa-solid fa-calendar-days me-1"></i>Chiến dịch khuyến mãi</span>
+                            </div>
+                            <div class="admin-kpi-icon"><i class="fa-solid fa-calendar-days"></i></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="admin-kpi-card kpi-emerald">
+                        <div class="admin-kpi-deco"></div>
+                        <div class="position-relative d-flex align-items-center justify-content-between gap-2">
+                            <div>
+                                <div class="text-uppercase text-muted fw-semibold" style="font-size: 11px; letter-spacing: 0.05em;">Đang hiển thị</div>
+                                <h3 class="fw-bold text-dark mt-1 mb-1 fs-3">@dangHienThi</h3>
+                                <span class="small text-success fw-semibold"><i class="fa-solid fa-eye me-1"></i>Đang chạy trên shop</span>
+                            </div>
+                            <div class="admin-kpi-icon"><i class="fa-solid fa-bullhorn"></i></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="admin-kpi-card kpi-blue">
+                        <div class="admin-kpi-deco"></div>
+                        <div class="position-relative d-flex align-items-center justify-content-between gap-2">
+                            <div>
+                                <div class="text-uppercase text-muted fw-semibold" style="font-size: 11px; letter-spacing: 0.05em;">Sắp diễn ra</div>
+                                <h3 class="fw-bold text-dark mt-1 mb-1 fs-3">@sapDienRa</h3>
+                                <span class="small text-primary fw-semibold"><i class="fa-solid fa-clock me-1"></i>Đã lên lịch trước</span>
+                            </div>
+                            <div class="admin-kpi-icon"><i class="fa-solid fa-hourglass-start"></i></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="admin-kpi-card kpi-amber">
+                        <div class="admin-kpi-deco"></div>
+                        <div class="position-relative d-flex align-items-center justify-content-between gap-2">
+                            <div>
+                                <div class="text-uppercase text-muted fw-semibold" style="font-size: 11px; letter-spacing: 0.05em;">Đã kết thúc / Ẩn</div>
+                                <h3 class="fw-bold text-dark mt-1 mb-1 fs-3">@daKetThucHoacAn</h3>
+                                <span class="small text-warning-emphasis fw-semibold"><i class="fa-solid fa-eye-slash me-1"></i>Không hiển thị</span>
+                            </div>
+                            <div class="admin-kpi-icon"><i class="fa-solid fa-box-archive"></i></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BO LOC SU KIEN -->
+            <div class="spa-filter-box mb-4">
+                <div class="row g-2 align-items-center">
+                    <div class="col-md-7">
+                        <div class="spa-input-icon-wrap">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="promoSearchInput" class="form-control" placeholder="Tìm theo tiêu đề sự kiện, mô tả chi tiết..." oninput="locBangSuKien()" />
+                        </div>
+                    </div>
+                    <div class="col-sm-8 col-md-4">
+                        <div class="spa-input-icon-wrap">
+                            <i class="fa-solid fa-circle-dot"></i>
+                            <select id="promoStatusFilter" class="form-select" onchange="locBangSuKien()">
+                                <option value="all">Tất cả trạng thái</option>
+                                <option value="active">Đang hiển thị</option>
+                                <option value="upcoming">Sắp diễn ra</option>
+                                <option value="ended">Đã kết thúc</option>
+                                <option value="hidden">Đã ẩn</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-sm-4 col-md-1">
+                        <button type="button" class="btn btn-light border w-100 rounded-3 text-secondary" title="Đặt lại bộ lọc" onclick="resetLocSuKien()">
+                            <i class="fa-solid fa-rotate-left"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BANG DANH SACH SU KIEN -->
+            <div class="card table-card overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" style="min-width: 960px;">
+                        <thead>
+                            <tr>
+                                <th class="ps-4 text-nowrap">Mã</th>
+                                <th class="text-nowrap">Hình ảnh</th>
+                                <th class="text-nowrap">Tên sự kiện &amp; Mô tả</th>
+                                <th class="text-nowrap">Bắt đầu</th>
+                                <th class="text-nowrap">Kết thúc</th>
+                                <th class="text-center text-nowrap">Thứ tự</th>
+                                <th class="text-center text-nowrap">Trạng thái</th>
+                                <th class="text-center pe-4 text-nowrap">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="promo-table-body">
+                            @foreach (var item in listPromo)
+                            {
+                                string stKey = "active";
+                                string stPill = "status-emerald";
+                                string stText = "Đang hiển thị";
+                                if (!item.IsActive)
+                                {
+                                    stKey = "hidden";
+                                    stPill = "status-gray";
+                                    stText = "Đã ẩn";
+                                }
+                                else if (item.StartDate.HasValue && item.StartDate.Value > DateTime.Now)
+                                {
+                                    stKey = "upcoming";
+                                    stPill = "status-blue";
+                                    stText = "Sắp diễn ra";
+                                }
+                                else if (item.EndDate.HasValue && item.EndDate.Value < DateTime.Now)
+                                {
+                                    stKey = "ended";
+                                    stPill = "status-amber";
+                                    stText = "Đã kết thúc";
+                                }
+
+                                <tr class="promo-row" data-status="@stKey">
+                                    <td class="ps-4 text-nowrap"><span class="admin-code-chip">#@item.PromotionId</span></td>
+                                    <td>
+                                        <img class="promotion-thumbnail" src="@Url.Content(item.ImageUrl)" alt="@item.Title" />
+                                    </td>
+                                    <td style="max-width: 300px;">
+                                        <div class="fw-bold text-dark">@item.Title</div>
+                                        <div class="small text-muted text-truncate" title="@item.Description">@item.Description</div>
+                                    </td>
+                                    <td class="text-nowrap small text-secondary">
+                                        @(item.StartDate.HasValue ? item.StartDate.Value.ToString("dd/MM/yyyy HH:mm") : "Không giới hạn")
+                                    </td>
+                                    <td class="text-nowrap small text-secondary">
+                                        @(item.EndDate.HasValue ? item.EndDate.Value.ToString("dd/MM/yyyy HH:mm") : "Không giới hạn")
+                                    </td>
+                                    <td class="text-center fw-bold text-dark">@item.DisplayOrder</td>
+                                    <td class="text-center text-nowrap">
+                                        <span class="status-pill @stPill"><span class="status-dot"></span>@stText</span>
+                                    </td>
+                                    <td class="text-center pe-4 text-nowrap">
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            <button type="button"
+                                                    class="btn btn-outline-primary btn-action-square edit-promotion-btn"
+                                                    title="Chỉnh sửa sự kiện"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#editPromotionModal"
+                                                    data-id="@item.PromotionId"
+                                                    data-title="@item.Title"
+                                                    data-description="@item.Description"
+                                                    data-start="@(item.StartDate.HasValue ? item.StartDate.Value.ToString("yyyy-MM-ddTHH:mm") : "")"
+                                                    data-end="@(item.EndDate.HasValue ? item.EndDate.Value.ToString("yyyy-MM-ddTHH:mm") : "")"
+                                                    data-order="@item.DisplayOrder"
+                                                    data-active="@item.IsActive.ToString().ToLowerInvariant()"
+                                                    data-image="@Url.Content(item.ImageUrl)">
+                                                <i class="fa-solid fa-pen-to-square"></i>
+                                            </button>
+
+                                            @using (Html.BeginForm(
+                                                "Delete",
+                                                "AdminPromotion",
+                                                FormMethod.Post,
+                                                new
+                                                {
+                                                    @class = "d-inline",
+                                                    onsubmit = "return confirm('Bạn có chắc muốn xóa sự kiện này?');"
+                                                }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@item.PromotionId" />
+                                                <button type="submit" class="btn btn-outline-danger btn-action-square" title="Xóa sự kiện">
+                                                    <i class="fa-solid fa-trash-can"></i>
+                                                </button>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @if (!listPromo.Any())
+                {
+                    <div class="text-center py-5 text-muted">
+                        <i class="fa-solid fa-calendar-xmark fs-2 d-block mb-2 opacity-50"></i>
+                        <div class="fw-semibold">Chưa có sự kiện nào. Hãy bấm Thêm sự kiện để tạo mới.</div>
+                    </div>
+                }
+                <div id="promo-empty-filter" class="d-none text-center py-5 text-muted">
+                    <i class="fa-solid fa-magnifying-glass fs-2 d-block mb-2 opacity-50"></i>
+                    <div class="fw-semibold">Không tìm thấy sự kiện phù hợp bộ lọc</div>
+                </div>
+            </div>
+        </main>
     </div>
 
-    <!-- =====================================
-         MODAL CHINH SUA SU KIEN
-    ===================================== -->
-
-    <div class="modal fade shoe-promotion-modal"
-         id="editPromotionModal"
-         tabindex="-1"
-         aria-hidden="true">
-
+    <!-- MODAL THEM SU KIEN -->
+    <div class="modal fade shoe-promotion-modal" id="createPromotionModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-scrollable">
-
             <div class="modal-content">
+                <div class="modal-header border-bottom px-4 py-3">
+                    <h5 class="modal-title fw-bold fs-6 text-dark">
+                        <i class="fa-solid fa-calendar-plus text-primary me-2"></i>Thêm sự kiện mới
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
 
-                @using (Html.BeginForm(
-                    "Edit",
-                    "AdminPromotion",
-                    FormMethod.Post,
-                    new
+                <div class="modal-body px-4 py-3">
+                    @using (Html.BeginForm(
+                        "Create",
+                        "AdminPromotion",
+                        FormMethod.Post,
+                        new
+                        {
+                            id = "createPromotionForm",
+                            enctype = "multipart/form-data"
+                        }))
                     {
-                        enctype = "multipart/form-data",
-                        @class = "promotion-form"
-                    }))
-                {
-                    @Html.AntiForgeryToken()
-
-                    <input type="hidden"
-                           name="PromotionId"
-                           id="editPromotionId" />
-
-                    <!-- HEADER CO DINH -->
-
-                    <div class="modal-header">
-
-                        <h5 class="modal-title">
-                            Chỉnh sửa sự kiện
-                        </h5>
-
-                        <button type="button"
-                                class="btn-close"
-                                data-bs-dismiss="modal"
-                                aria-label="Đóng">
-                        </button>
-
-                    </div>
-
-                    <!-- NOI DUNG CUON -->
-
-                    <div class="modal-body">
-
-                        <!-- TEN SU KIEN -->
+                        @Html.AntiForgeryToken()
 
                         <div class="mb-3">
-
-                            <label class="form-label">
-                                Tên sự kiện
-                            </label>
-
-                            <input type="text"
-                                   name="Title"
-                                   id="editTitle"
-                                   maxlength="200"
-                                   class="form-control"
-                                   required />
-
+                            <label class="form-label fw-bold text-uppercase" style="font-size: 11px;">Tên sự kiện <span class="text-danger">*</span></label>
+                            <input type="text" name="Title" class="form-control rounded-3" maxlength="200" placeholder="Nhập tên sự kiện..." required />
                         </div>
 
-                        <!-- MO TA -->
-
                         <div class="mb-3">
-
-                            <label class="form-label">
-                                Mô tả
-                            </label>
-
-                            <textarea name="Description"
-                                      id="editDescription"
-                                      maxlength="1000"
-                                      class="form-control"
-                                      rows="3"></textarea>
-
+                            <label class="form-label fw-bold text-uppercase" style="font-size: 11px;">Mô tả</label>
+                            <textarea name="Description" class="form-control rounded-3" rows="3" maxlength="1000" placeholder="Nhập mô tả sự kiện..."></textarea>
                         </div>
 
-                        <!-- ANH HIEN TAI -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-uppercase" style="font-size: 11px;">Hình ảnh sự kiện <span class="text-danger">*</span></label>
+                            <input type="file" name="ImageFile" id="createImageFile" class="form-control rounded-3" accept=".jpg,.jpeg,.png,.webp" required />
+                            <small class="text-muted">Hỗ trợ JPG, PNG, WEBP. Dung lượng tối đa 5MB.</small>
+                        </div>
+
+                        <div class="promotion-image-box mb-3" id="createImageBox" style="display:none;">
+                            <img id="createImagePreview" class="promotion-preview" alt="Ảnh xem trước" />
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-uppercase" style="font-size: 11px;">Ngày bắt đầu</label>
+                                <input type="datetime-local" name="StartDate" class="form-control rounded-3" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-uppercase" style="font-size: 11px;">Ngày kết thúc</label>
+                                <input type="datetime-local" name="EndDate" class="form-control rounded-3" />
+                            </div>
+                        </div>
+
+                        <div class="row g-3 align-items-center">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-uppercase" style="font-size: 11px;">Thứ tự hiển thị</label>
+                                <input type="number" name="DisplayOrder" class="form-control rounded-3" value="1" />
+                            </div>
+                            <div class="col-md-6 pt-md-4">
+                                <div class="form-check">
+                                    <input type="checkbox" class="form-check-input" name="IsActive" value="true" id="createIsActive" checked />
+                                    <label class="form-check-label fw-semibold small" for="createIsActive">Hiển thị sự kiện trên cửa hàng</label>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="modal-footer border-top px-4 py-3">
+                    <button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" form="createPromotionForm" class="btn btn-indigo rounded-3 px-4">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>Lưu sự kiện
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CHINH SUA SU KIEN -->
+    <div class="modal fade shoe-promotion-modal" id="editPromotionModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header border-bottom px-4 py-3">
+                    <h5 class="modal-title fw-bold fs-6 text-dark">
+                        <i class="fa-solid fa-pen-to-square text-primary me-2"></i>Chỉnh sửa sự kiện
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+
+                <div class="modal-body px-4 py-3">
+                    @using (Html.BeginForm(
+                        "Edit",
+                        "AdminPromotion",
+                        FormMethod.Post,
+                        new
+                        {
+                            id = "editPromotionForm",
+                            enctype = "multipart/form-data"
+                        }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="PromotionId" id="editPromotionId" />
 
                         <div class="mb-3">
+                            <label class="form-label fw-bold text-uppercase" style="font-size: 11px;">Tên sự kiện <span class="text-danger">*</span></label>
+                            <input type="text" name="Title" id="editTitle" maxlength="200" class="form-control rounded-3" required />
+                        </div>
 
-                            <label class="form-label">
-                                Ảnh hiện tại
-                            </label>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-uppercase" style="font-size: 11px;">Mô tả</label>
+                            <textarea name="Description" id="editDescription" maxlength="1000" class="form-control rounded-3" rows="3"></textarea>
+                        </div>
 
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-uppercase" style="font-size: 11px;">Ảnh hiện tại</label>
                             <div class="promotion-image-box">
-
-                                <img id="editImagePreview"
-                                     class="promotion-preview"
-                                     alt="Ảnh sự kiện hiện tại" />
-
+                                <img id="editImagePreview" class="promotion-preview" alt="Ảnh sự kiện hiện tại" />
                             </div>
-
                         </div>
-
-                        <!-- THAY ANH MOI -->
 
                         <div class="mb-3">
-
-                            <label class="form-label">
-                                Thay ảnh mới (không bắt buộc)
-                            </label>
-
-                            <input type="file"
-                                   name="ImageFile"
-                                   id="editImageFile"
-                                   class="form-control"
-                                   accept=".jpg,.jpeg,.png,.webp" />
-
-                            <small class="text-muted">
-                                Để trống nếu muốn giữ ảnh cũ.
-                            </small>
-
+                            <label class="form-label fw-bold text-uppercase" style="font-size: 11px;">Thay ảnh mới (không bắt buộc)</label>
+                            <input type="file" name="ImageFile" id="editImageFile" class="form-control rounded-3" accept=".jpg,.jpeg,.png,.webp" />
+                            <small class="text-muted">Để trống nếu muốn giữ nguyên ảnh hiện tại.</small>
                         </div>
 
-                        <!-- NGAY BAT DAU VA KET THUC -->
-
-                        <div class="row">
-
-                            <div class="col-md-6 mb-3">
-
-                                <label class="form-label">
-                                    Ngày bắt đầu
-                                </label>
-
-                                <input type="datetime-local"
-                                       name="StartDate"
-                                       id="editStartDate"
-                                       class="form-control" />
-
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-uppercase" style="font-size: 11px;">Ngày bắt đầu</label>
+                                <input type="datetime-local" name="StartDate" id="editStartDate" class="form-control rounded-3" />
                             </div>
-
-                            <div class="col-md-6 mb-3">
-
-                                <label class="form-label">
-                                    Ngày kết thúc
-                                </label>
-
-                                <input type="datetime-local"
-                                       name="EndDate"
-                                       id="editEndDate"
-                                       class="form-control" />
-
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-uppercase" style="font-size: 11px;">Ngày kết thúc</label>
+                                <input type="datetime-local" name="EndDate" id="editEndDate" class="form-control rounded-3" />
                             </div>
-
                         </div>
 
-                        <!-- THU TU -->
-
-                        <div class="mb-3">
-
-                            <label class="form-label">
-                                Thứ tự hiển thị
-                            </label>
-
-                            <input type="number"
-                                   name="DisplayOrder"
-                                   id="editDisplayOrder"
-                                   class="form-control" />
-
+                        <div class="row g-3 align-items-center">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-uppercase" style="font-size: 11px;">Thứ tự hiển thị</label>
+                                <input type="number" name="DisplayOrder" id="editDisplayOrder" class="form-control rounded-3" />
+                            </div>
+                            <div class="col-md-6 pt-md-4">
+                                <div class="form-check">
+                                    <input type="checkbox" name="IsActive" value="true" id="editIsActive" class="form-check-input" />
+                                    <label class="form-check-label fw-semibold small" for="editIsActive">Hiển thị sự kiện trên cửa hàng</label>
+                                </div>
+                            </div>
                         </div>
+                    }
+                </div>
 
-                        <!-- HIEN THI SU KIEN -->
-
-                        <div class="form-check mb-3">
-
-                            <input type="checkbox"
-                                   name="IsActive"
-                                   value="true"
-                                   id="editIsActive"
-                                   class="form-check-input" />
-
-                            <label class="form-check-label"
-                                   for="editIsActive">
-
-                                Hiển thị sự kiện
-
-                            </label>
-
-                        </div>
-
-                    </div>
-
-                    <!-- FOOTER CO DINH -->
-
-                    <div class="modal-footer">
-
-                        <button type="button"
-                                class="btn btn-secondary"
-                                data-bs-dismiss="modal">
-
-                            Hủy
-
-                        </button>
-
-                        <button type="submit"
-                                class="btn btn-primary">
-
-                            <i class="bi bi-check-lg me-1"></i>
-                            Lưu thay đổi
-
-                        </button>
-
-                    </div>
-                }
-
+                <div class="modal-footer border-top px-4 py-3">
+                    <button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" form="editPromotionForm" class="btn btn-indigo rounded-3 px-4">
+                        <i class="fa-solid fa-check me-1"></i>Lưu thay đổi
+                    </button>
+                </div>
             </div>
-
         </div>
-
     </div>
-
-    <!-- =====================================
-         BOOTSTRAP JAVASCRIPT
-    ===================================== -->
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
     <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const sidebar = document.getElementById("adminSidebar");
+            const overlay = document.getElementById("adminSidebarOverlay");
 
-        // =====================================
-        // TU DONG DIEN DU LIEU KHI BAM SUA
-        // =====================================
-
-        document.querySelectorAll(".edit-promotion-btn")
-            .forEach(function (button) {
-
-                button.addEventListener("click", function () {
-
-                    const data = this.dataset;
-
-                    document.getElementById("editPromotionId").value =
-                        data.id;
-
-                    document.getElementById("editTitle").value =
-                        data.title;
-
-                    document.getElementById("editDescription").value =
-                        data.description;
-
-                    document.getElementById("editStartDate").value =
-                        data.start;
-
-                    document.getElementById("editEndDate").value =
-                        data.end;
-
-                    document.getElementById("editDisplayOrder").value =
-                        data.order;
-
-                    document.getElementById("editIsActive").checked =
-                        data.active === "true";
-
-                    document.getElementById("editImagePreview").src =
-                        data.image;
-
-                    // Xoa file da chon truoc do
-
-                    document.getElementById("editImageFile").value = "";
-
-                    // Dua thanh cuon ve dau
-
-                    const modalBody =
-                        document.querySelector(
-                            "#editPromotionModal .modal-body"
-                        );
-
-                    if (modalBody) {
-                        modalBody.scrollTop = 0;
-                    }
-
-                });
-
+            document.getElementById("sidebarToggleBtn")?.addEventListener("click", function () {
+                document.body.classList.toggle("sidebar-collapsed");
             });
 
-
-        // =====================================
-        // XEM TRUOC ANH KHI THEM SU KIEN
-        // =====================================
-
-        document.getElementById("createImageFile")
-            .addEventListener("change", function () {
-
-                const file = this.files[0];
-
-                const box =
-                    document.getElementById("createImageBox");
-
-                const img =
-                    document.getElementById("createImagePreview");
-
-                if (!file) {
-                    box.style.display = "none";
-                    img.removeAttribute("src");
-                    return;
-                }
-
-                const url = URL.createObjectURL(file);
-
-                img.onload = function () {
-                    URL.revokeObjectURL(url);
-                };
-
-                img.src = url;
-                box.style.display = "flex";
-
+            document.getElementById("mobileSidebarBtn")?.addEventListener("click", function () {
+                sidebar?.classList.toggle("open");
+                overlay?.classList.toggle("show");
             });
 
+            overlay?.addEventListener("click", function () {
+                sidebar?.classList.remove("open");
+                overlay?.classList.remove("show");
+            });
+        });
 
-        // =====================================
-        // XEM TRUOC ANH KHI SUA SU KIEN
-        // =====================================
+        function dongBoTimKiemSuKien(val) {
+            const inp = document.getElementById("promoSearchInput");
+            if (inp) inp.value = val;
+            locBangSuKien();
+        }
 
-        document.getElementById("editImageFile")
-            .addEventListener("change", function () {
+        function locBangSuKien() {
+            const kw = (document.getElementById("promoSearchInput")?.value || "").trim().toLowerCase();
+            const st = document.getElementById("promoStatusFilter")?.value || "all";
+            let count = 0;
 
-                const file = this.files[0];
-
-                if (!file) {
-                    return;
-                }
-
-                const img =
-                    document.getElementById("editImagePreview");
-
-                const url = URL.createObjectURL(file);
-
-                img.onload = function () {
-                    URL.revokeObjectURL(url);
-                };
-
-                img.src = url;
-
+            document.querySelectorAll("#promo-table-body .promo-row").forEach(function (row) {
+                const ok = (!kw || row.textContent.toLowerCase().includes(kw)) && (st === "all" || row.dataset.status === st);
+                row.style.display = ok ? "" : "none";
+                if (ok) count++;
             });
 
+            const emptyEl = document.getElementById("promo-empty-filter");
+            if (emptyEl) {
+                const totalRows = document.querySelectorAll("#promo-table-body .promo-row").length;
+                emptyEl.classList.toggle("d-none", count > 0 || totalRows === 0);
+            }
+        }
 
-        // =====================================
-        // DAT THANH CUON VE DAU KHI MO MODAL
-        // =====================================
+        function resetLocSuKien() {
+            const inp = document.getElementById("promoSearchInput"); if (inp) inp.value = "";
+            const top = document.getElementById("promoTopSearch"); if (top) top.value = "";
+            const st = document.getElementById("promoStatusFilter"); if (st) st.value = "all";
+            locBangSuKien();
+        }
 
-        document.querySelectorAll(".shoe-promotion-modal")
-            .forEach(function (modal) {
+        document.querySelectorAll(".edit-promotion-btn").forEach(function (button) {
+            button.addEventListener("click", function () {
+                const data = this.dataset;
+                document.getElementById("editPromotionId").value = data.id;
+                document.getElementById("editTitle").value = data.title;
+                document.getElementById("editDescription").value = data.description;
+                document.getElementById("editStartDate").value = data.start;
+                document.getElementById("editEndDate").value = data.end;
+                document.getElementById("editDisplayOrder").value = data.order;
+                document.getElementById("editIsActive").checked = data.active === "true";
+                document.getElementById("editImagePreview").src = data.image;
+                document.getElementById("editImageFile").value = "";
 
-                modal.addEventListener("shown.bs.modal", function () {
-
-                    const body = modal.querySelector(".modal-body");
-
-                    if (body) {
-                        body.scrollTop = 0;
-                    }
-
-                });
-
+                const modalBody = document.querySelector("#editPromotionModal .modal-body");
+                if (modalBody) modalBody.scrollTop = 0;
             });
+        });
 
+        document.getElementById("createImageFile").addEventListener("change", function () {
+            const file = this.files[0];
+            const box = document.getElementById("createImageBox");
+            const img = document.getElementById("createImagePreview");
+
+            if (!file) {
+                box.style.display = "none";
+                img.removeAttribute("src");
+                return;
+            }
+
+            const url = URL.createObjectURL(file);
+            img.onload = function () { URL.revokeObjectURL(url); };
+            img.src = url;
+            box.style.display = "flex";
+        });
+
+        document.getElementById("editImageFile").addEventListener("change", function () {
+            const file = this.files[0];
+            if (!file) return;
+
+            const img = document.getElementById("editImagePreview");
+            const url = URL.createObjectURL(file);
+            img.onload = function () { URL.revokeObjectURL(url); };
+            img.src = url;
+        });
+
+        document.querySelectorAll(".shoe-promotion-modal").forEach(function (modal) {
+            modal.addEventListener("shown.bs.modal", function () {
+                const body = modal.querySelector(".modal-body");
+                if (body) body.scrollTop = 0;
+            });
+        });
     </script>
-
 </body>
 </html>

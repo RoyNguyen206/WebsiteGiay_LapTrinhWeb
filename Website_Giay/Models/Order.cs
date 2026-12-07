@@ -18,6 +18,7 @@ namespace Website_Giay.Models
         public Order()
         {
             this.OrderDetails = new HashSet<OrderDetail>();
+            this.Payments = new HashSet<Payment>();
         }
     
         public int OrderId { get; set; }
@@ -30,10 +31,16 @@ namespace Website_Giay.Models
         public decimal TotalAmount { get; set; }
         public string PaymentMethod { get; set; }
         public string OrderStatus { get; set; }
-        public System.DateTime OrderDate { get; set; }
+        public Nullable<System.DateTime> OrderDate { get; set; }
+        public Nullable<int> VoucherId { get; set; }
+        public string VoucherCode { get; set; }
+        public decimal DiscountAmount { get; set; }
     
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<OrderDetail> OrderDetails { get; set; }
         public virtual User User { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<Payment> Payments { get; set; }
+        public virtual Voucher Voucher { get; set; }
     }
 }

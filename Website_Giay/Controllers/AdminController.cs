@@ -14,7 +14,6 @@ namespace Website_Giay.Controllers
 
         // Dữ liệu mẫu lưu trữ trong bộ nhớ cho các chức năng mở rộng
         private static List<AdminReviewViewModel> staticReviews = null;
-        private static List<AdminDiscountViewModel> staticDiscounts = null;
         private static List<AdminBannerViewModel> staticBanners = null;
         private static List<AdminContactViewModel> staticContacts = null;
         private static AdminWebsiteSettingsViewModel staticSettings = null;
@@ -30,16 +29,6 @@ namespace Website_Giay.Controllers
                     new AdminReviewViewModel { ReviewId = 2, CustomerName = "Trần Thị Bình", ProductName = "Adidas Ultraboost Light", Rating = 5, Comment = "Đế boost êm ái thích hợp chạy bộ và tập gym.", CreatedDate = DateTime.Now.AddDays(-4), IsApproved = true },
                     new AdminReviewViewModel { ReviewId = 3, CustomerName = "Lê Hoàng Nam", ProductName = "Puma Suede Classic", Rating = 4, Comment = "Màu sắc đúng như hình chụp, chất da lộn đẹp.", CreatedDate = DateTime.Now.AddDays(-6), IsApproved = true },
                     new AdminReviewViewModel { ReviewId = 4, CustomerName = "Phạm Quốc Tuấn", ProductName = "New Balance 530", Rating = 3, Comment = "Hộp hơi móp khi vận chuyển nhưng giày bên trong vẫn ổn.", CreatedDate = DateTime.Now.AddDays(-8), IsApproved = false }
-                };
-            }
-
-            if (staticDiscounts == null)
-            {
-                staticDiscounts = new List<AdminDiscountViewModel>
-                {
-                    new AdminDiscountViewModel { DiscountId = 1, Code = "SOLESTYLE10", DiscountPercent = 10, DiscountAmount = 0, UsageLimit = 100, UsedCount = 28, ExpiryDate = DateTime.Now.AddMonths(1), IsActive = true },
-                    new AdminDiscountViewModel { DiscountId = 2, Code = "GIAM50K", DiscountPercent = 0, DiscountAmount = 50000, UsageLimit = 200, UsedCount = 89, ExpiryDate = DateTime.Now.AddMonths(2), IsActive = true },
-                    new AdminDiscountViewModel { DiscountId = 3, Code = "BLACKFRIDAY", DiscountPercent = 20, DiscountAmount = 0, UsageLimit = 50, UsedCount = 50, ExpiryDate = DateTime.Now.AddDays(-5), IsActive = false }
                 };
             }
 
@@ -86,8 +75,9 @@ namespace Website_Giay.Controllers
                 model.TotalUsers = users.Count;
                 model.TotalOrders = orders.Count;
                 model.TotalRevenue = orders.Where(o => o.OrderStatus != "Đã hủy").Sum(o => (decimal?)o.TotalAmount) ?? 0m;
-                model.LowStockCount = products.Count(p => p.Stock <= 10);
+                model.LowStockCount = products.Count(p => (p.Stock ?? 0) <= 10);
                 model.PendingOrdersCount = orders.Count(o => o.OrderStatus == "Đang xử lý");
+                model.PendingSpaCount = db.ServiceBookings.Count(b => b.Status == "Chờ liên hệ");
 
                 // Danh sách người dùng
                 model.Users = users.Select(u => new UserViewModel
@@ -98,7 +88,7 @@ namespace Website_Giay.Controllers
                     PhoneNumber = u.PhoneNumber,
                     Address = u.Address,
                     Role = u.Role,
-                    CreatedDate = u.CreatedDate
+                    CreatedDate = u.CreatedDate ?? DateTime.Now
                 }).ToList();
 
                 // Danh sách sản phẩm
@@ -112,9 +102,9 @@ namespace Website_Giay.Controllers
                     ProductType = p.ProductType,
                     Price = p.Price,
                     OldPrice = p.OldPrice,
-                    Rating = p.Rating,
-                    ReviewCount = p.ReviewCount,
-                    Stock = p.Stock,
+                    Rating = p.Rating ?? 0,
+                    ReviewCount = p.ReviewCount ?? 0,
+                    Stock = p.Stock ?? 0,
                     Badge = p.Badge,
                     ImageUrl = p.ImageUrl
                 }).ToList();
@@ -123,7 +113,7 @@ namespace Website_Giay.Controllers
                 model.Orders = orders.Select(o => new OrderViewModel
                 {
                     OrderId = o.OrderId,
-                    OrderDate = o.OrderDate,
+                    OrderDate = o.OrderDate ?? DateTime.Now,
                     CustomerName = o.CustomerName,
                     CustomerPhone = o.CustomerPhone,
                     ShippingAddress = o.ShippingAddress,
@@ -168,8 +158,8 @@ namespace Website_Giay.Controllers
                     CategoryName = p.Category != null ? p.Category.CategoryName : "",
                     ImageUrl = p.ImageUrl,
                     Price = p.Price,
-                    Stock = p.Stock,
-                    IsLowStock = p.Stock <= 10
+                    Stock = p.Stock ?? 0,
+                    IsLowStock = (p.Stock ?? 0) <= 10
                 }).OrderBy(x => x.Stock).ToList();
 
                 // Top sản phẩm bán chạy (dựa vào số lượng tồn kho thấp hoặc lượt mua)
@@ -180,9 +170,28 @@ namespace Website_Giay.Controllers
                     ImageUrl = p.ImageUrl,
                     BrandName = p.Brand != null ? p.Brand.BrandName : "",
                     Price = p.Price,
-                    TotalSold = Math.Max(5, 50 - p.Stock),
-                    TotalRevenue = Math.Max(5, 50 - p.Stock) * p.Price
+                    TotalSold = Math.Max(5, 50 - (p.Stock ?? 0)),
+                    TotalRevenue = Math.Max(5, 50 - (p.Stock ?? 0)) * p.Price
                 }).OrderByDescending(x => x.TotalSold).ToList();
+
+                // Danh sách mã giảm giá từ CSDL (Vouchers)
+                model.Discounts = db.Vouchers
+                    .OrderByDescending(v => v.VoucherId)
+                    .Select(v => new AdminDiscountViewModel
+                    {
+                        DiscountId = v.VoucherId,
+                        Code = v.Code,
+                        Scope = v.Scope,
+                        Description = v.Description,
+                        DiscountPercent = v.DiscountPercent,
+                        DiscountAmount = v.DiscountAmount,
+                        MinOrderAmount = v.MinOrderAmount,
+                        MaxDiscountAmount = v.MaxDiscountAmount,
+                        UsageLimit = v.UsageLimit,
+                        UsedCount = v.UsedCount,
+                        ExpiryDate = v.ExpiryDate,
+                        IsActive = v.IsActive
+                    }).ToList();
             }
             catch (Exception)
             {
@@ -193,9 +202,8 @@ namespace Website_Giay.Controllers
                 model.TotalRevenue = 0;
             }
 
-            // Gán dữ liệu đánh giá, khuyến mãi, banner, liên hệ, cài đặt
+            // Gán dữ liệu đánh giá, banner, liên hệ, cài đặt
             model.Reviews = staticReviews.OrderByDescending(r => r.ReviewId).ToList();
-            model.Discounts = staticDiscounts.OrderByDescending(d => d.DiscountId).ToList();
             model.Banners = staticBanners.OrderBy(b => b.DisplayOrder).ToList();
             model.Contacts = staticContacts.OrderByDescending(c => c.ContactId).ToList();
             model.WebsiteSettings = staticSettings;
@@ -506,40 +514,92 @@ namespace Website_Giay.Controllers
             }
         }
 
-        // ==========================================
-        // 7. QUẢN LÝ MÃ GIẢM GIÁ (STT 5)
-        // ==========================================
+        // Quản lý mã giảm giá đọc và lưu từ bảng Vouchers trong CSDL
         [HttpPost]
-        public JsonResult AddDiscount(string code, int percent, decimal amount, int limit, string expiryDate)
+        [ActionName("AddDiscount")]
+        public JsonResult ThemMaGiamGia(
+            string code,
+            int percent,
+            decimal amount,
+            int limit,
+            string expiryDate,
+            string scope = "Order",
+            string description = null,
+            decimal minOrderAmount = 0,
+            decimal? maxDiscountAmount = null)
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(code))
+                // Kiểm tra mã nhập vào và kiểm tra trùng trong CSDL
+                string maVoucher = (code ?? "").Trim().ToUpper();
+                if (string.IsNullOrWhiteSpace(maVoucher))
                 {
                     return Json(new { success = false, message = "Vui lòng nhập mã giảm giá." });
                 }
 
-                DateTime exp = DateTime.Now.AddDays(30);
-                if (!string.IsNullOrEmpty(expiryDate))
+                if (db.Vouchers.Any(v => v.Code.ToUpper() == maVoucher))
                 {
-                    DateTime.TryParse(expiryDate, out exp);
+                    return Json(new { success = false, message = "Mã giảm giá \"" + maVoucher + "\" đã tồn tại trong CSDL." });
                 }
 
-                int newId = staticDiscounts.Any() ? staticDiscounts.Max(d => d.DiscountId) + 1 : 1;
-                var discount = new AdminDiscountViewModel
+                // Kiểm tra mức giảm theo phần trăm hoặc số tiền VNĐ
+                if (percent <= 0 && amount <= 0)
                 {
-                    DiscountId = newId,
-                    Code = code.Trim().ToUpper(),
-                    DiscountPercent = percent,
-                    DiscountAmount = amount,
-                    UsageLimit = limit > 0 ? limit : 100,
-                    UsedCount = 0,
-                    ExpiryDate = exp,
-                    IsActive = true
-                };
+                    return Json(new { success = false, message = "Vui lòng nhập mức giảm theo % hoặc số tiền VNĐ lớn hơn 0." });
+                }
 
-                staticDiscounts.Add(discount);
-                return Json(new { success = true, message = "Đã tạo mã giảm giá " + discount.Code + " thành công!" });
+                if (percent > 100)
+                {
+                    return Json(new { success = false, message = "Phần trăm giảm không được vượt quá 100%." });
+                }
+
+                // Xử lý ngày hết hạn và phạm vi áp dụng
+                DateTime ngayHetHan = DateTime.Today.AddDays(31).AddSeconds(-1);
+                if (!string.IsNullOrEmpty(expiryDate))
+                {
+                    DateTime parsedExp;
+                    if (DateTime.TryParse(expiryDate, out parsedExp))
+                    {
+                        ngayHetHan = parsedExp.Date.AddDays(1).AddSeconds(-1);
+                    }
+                }
+
+                string phamVi = "Order";
+                if (!string.IsNullOrWhiteSpace(scope))
+                {
+                    string s = scope.Trim().ToLower();
+                    if (s == "spa") phamVi = "Spa";
+                    else if (s == "all") phamVi = "All";
+                }
+
+                int phanTramGiam = percent > 0 ? percent : 0;
+                decimal soTienGiam = (phanTramGiam > 0 || amount <= 0m) ? 0m : amount;
+
+                decimal? giamToiDa = null;
+                if (phanTramGiam > 0 && maxDiscountAmount.HasValue && maxDiscountAmount.Value > 0m)
+                {
+                    giamToiDa = maxDiscountAmount.Value;
+                }
+
+                // Tạo đối tượng Voucher và lưu vào CSDL
+                Voucher voucher = new Voucher();
+                voucher.Code = maVoucher;
+                voucher.Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+                voucher.Scope = phamVi;
+                voucher.DiscountPercent = phanTramGiam;
+                voucher.DiscountAmount = soTienGiam;
+                voucher.MinOrderAmount = minOrderAmount > 0m ? minOrderAmount : 0m;
+                voucher.MaxDiscountAmount = giamToiDa;
+                voucher.UsageLimit = limit > 0 ? limit : 100;
+                voucher.UsedCount = 0;
+                voucher.StartDate = DateTime.Now;
+                voucher.ExpiryDate = ngayHetHan;
+                voucher.IsActive = true;
+                voucher.CreatedDate = DateTime.Now;
+
+                db.Vouchers.Add(voucher);
+                db.SaveChanges();
+                return Json(new { success = true, message = "Đã tạo mã giảm giá " + voucher.Code + " vào CSDL thành công!" });
             }
             catch (Exception ex)
             {
@@ -547,18 +607,61 @@ namespace Website_Giay.Controllers
             }
         }
 
+        // Bật hoặc khóa nhanh mã giảm giá
         [HttpPost]
-        public JsonResult DeleteDiscount(int id)
+        [ActionName("ToggleDiscount")]
+        public JsonResult DoiTrangThaiMaGiamGia(int id)
         {
             try
             {
-                var d = staticDiscounts.FirstOrDefault(x => x.DiscountId == id);
-                if (d != null)
+                Voucher v = db.Vouchers.Find(id);
+                if (v == null)
                 {
-                    staticDiscounts.Remove(d);
-                    return Json(new { success = true, message = "Đã xóa mã giảm giá thành công!" });
+                    return Json(new { success = false, message = "Không tìm thấy mã giảm giá." });
                 }
-                return Json(new { success = false, message = "Không tìm thấy mã giảm giá." });
+
+                v.IsActive = !v.IsActive;
+                db.SaveChanges();
+
+                string thongBao = v.IsActive
+                    ? ("Đã kích hoạt lại mã " + v.Code + "!")
+                    : ("Đã tạm khóa mã " + v.Code + "!");
+                return Json(new { success = true, isActive = v.IsActive, message = thongBao });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "Lỗi: " + ex.Message });
+            }
+        }
+
+        // Xóa mã giảm giá (nếu đã dùng trong đơn hàng thì chỉ khóa lại để bảo toàn dữ liệu)
+        [HttpPost]
+        [ActionName("DeleteDiscount")]
+        public JsonResult XoaMaGiamGia(int id)
+        {
+            try
+            {
+                Voucher v = db.Vouchers.Find(id);
+                if (v == null)
+                {
+                    return Json(new { success = false, message = "Không tìm thấy mã giảm giá." });
+                }
+
+                if (db.Orders.Any(o => o.VoucherId == id))
+                {
+                    v.IsActive = false;
+                    db.SaveChanges();
+                    return Json(new
+                    {
+                        success = true,
+                        lockedOnly = true,
+                        message = "Mã " + v.Code + " đã gắn với đơn hàng trước đó nên hệ thống đã chuyển sang trạng thái Ngừng kích hoạt thay vì xóa cứng."
+                    });
+                }
+
+                db.Vouchers.Remove(v);
+                db.SaveChanges();
+                return Json(new { success = true, lockedOnly = false, message = "Đã xóa mã giảm giá khỏi CSDL thành công!" });
             }
             catch (Exception ex)
             {

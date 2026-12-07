@@ -36,7 +36,7 @@ namespace Website_Giay.Controllers
                 var query = db.Products
                     .Include(p => p.Brand)
                     .Include(p => p.Category)
-                    .Where(p => p.IsActive);
+                    .Where(p => p.IsActive == true);
 
                 if (model.SelectedCategory != null)
                 {
@@ -138,14 +138,14 @@ namespace Website_Giay.Controllers
                     ProductType = p.ProductType,
                     Price = p.Price,
                     OldPrice = p.OldPrice,
-                    Rating = p.Rating,
-                    ReviewCount = p.ReviewCount,
-                    Stock = p.Stock,
+                    Rating = p.Rating ?? 0,
+                    ReviewCount = p.ReviewCount ?? 0,
+                    Stock = p.Stock ?? 0,
                     Badge = p.Badge,
                     ImageUrl = p.ImageUrl
                 }).ToList();
 
-                var brandCounts = db.Products.Where(p => p.IsActive)
+                var brandCounts = db.Products.Where(p => p.IsActive == true)
                     .GroupBy(p => p.BrandId)
                     .Select(g => new { Id = g.Key, Count = g.Count() })
                     .ToList();
@@ -159,7 +159,7 @@ namespace Website_Giay.Controllers
                                  && string.Equals(model.SelectedBrand, b.BrandName, StringComparison.OrdinalIgnoreCase)
                 }).ToList();
 
-                var categoryCounts = db.Products.Where(p => p.IsActive)
+                var categoryCounts = db.Products.Where(p => p.IsActive == true)
                     .GroupBy(p => p.CategoryId)
                     .Select(g => new { Id = g.Key, Count = g.Count() })
                     .ToList();
@@ -191,7 +191,7 @@ namespace Website_Giay.Controllers
                     .Include(x => x.Category)
                     .Include(x => x.ProductColors)
                     .Include(x => x.ProductSizes)
-                    .FirstOrDefault(x => x.ProductId == id && x.IsActive);
+                    .FirstOrDefault(x => x.ProductId == id && x.IsActive == true);
 
                 if (p == null)
                 {
@@ -208,9 +208,9 @@ namespace Website_Giay.Controllers
                     ProductType = p.ProductType,
                     Price = p.Price,
                     OldPrice = p.OldPrice,
-                    Rating = p.Rating,
-                    ReviewCount = p.ReviewCount,
-                    Stock = p.Stock,
+                    Rating = p.Rating ?? 0,
+                    ReviewCount = p.ReviewCount ?? 0,
+                    Stock = p.Stock ?? 0,
                     Badge = p.Badge,
                     ImageUrl = p.ImageUrl,
                     Description = p.Description,
@@ -226,7 +226,7 @@ namespace Website_Giay.Controllers
                 var related = db.Products
                     .Include(x => x.Brand)
                     .Include(x => x.Category)
-                    .Where(x => x.IsActive && x.ProductId != id && (x.CategoryId == p.CategoryId || x.BrandId == p.BrandId))
+                    .Where(x => x.IsActive == true && x.ProductId != id && (x.CategoryId == p.CategoryId || x.BrandId == p.BrandId))
                     .Take(4)
                     .ToList();
 
@@ -240,9 +240,9 @@ namespace Website_Giay.Controllers
                     ProductType = r.ProductType,
                     Price = r.Price,
                     OldPrice = r.OldPrice,
-                    Rating = r.Rating,
-                    ReviewCount = r.ReviewCount,
-                    Stock = r.Stock,
+                    Rating = r.Rating ?? 0,
+                    ReviewCount = r.ReviewCount ?? 0,
+                    Stock = r.Stock ?? 0,
                     Badge = r.Badge,
                     ImageUrl = r.ImageUrl
                 }).ToList();

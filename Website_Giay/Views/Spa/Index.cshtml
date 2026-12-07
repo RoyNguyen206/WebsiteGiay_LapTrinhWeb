@@ -1,0 +1,654 @@
+@model Website_Giay.ViewModels.SpaIndexViewModel
+@{
+    ViewBag.Title = "Dịch vụ Spa & Chăm sóc giày";
+    ViewBag.PageName = "spa";
+    ViewBag.IsSubPage = true;
+}
+
+@section styles {
+    <link rel="stylesheet" href="@Url.Content("~/assets/css/pages/spa.css")">
+}
+
+<div class="spa-page">
+    <!-- BREADCRUMB -->
+    <nav class="spa-breadcrumb py-3" aria-label="Đường dẫn">
+        <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <ol class="breadcrumb bg-transparent p-0 mb-0 small">
+                <li class="breadcrumb-item">
+                    <a href="@Url.Action("Index", "Home")" class="text-decoration-none text-secondary">
+                        <i class="bi bi-house-door me-1"></i>Trang chủ
+                    </a>
+                </li>
+                <li class="breadcrumb-item active text-dark fw-bold" aria-current="page">Spa &amp; Chăm sóc giày</li>
+            </ol>
+            <span class="badge rounded-pill bg-success-subtle text-success fw-bold px-3 py-2">
+                <i class="bi bi-stars me-1"></i>@Model.Services.Count Dịch Vụ Chuyên Nghiệp
+            </span>
+        </div>
+    </nav>
+
+    <!-- HERO BANNER -->
+    <section class="spa-hero py-5">
+        <div class="spa-hero-dots"></div>
+        <div class="spa-hero-glow-1"></div>
+        <div class="spa-hero-glow-2"></div>
+
+        <div class="container py-lg-4 position-relative" style="z-index: 2;">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-7">
+                    <div class="spa-badge-pill mb-4">
+                        <span class="spa-pulse-dot"></span>
+                        <span>SoleStyle Care Center</span>
+                    </div>
+
+                    <h1 class="display-4 fw-bolder mb-3 lh-sm">
+                        Spa &amp; Chăm Sóc
+                        <span class="d-block spa-gradient-text">Giày Chuẩn 5 Sao</span>
+                    </h1>
+
+                    <p class="text-light opacity-75 fs-6 mb-4" style="max-width: 560px;">
+                        Trung tâm vệ sinh, phục hồi da, vá keo và bảo dưỡng giày sneaker chuyên nghiệp với công nghệ Ozone &amp; phủ Nano bảo vệ tại SoleStyle.
+                    </p>
+
+                    <div class="d-flex flex-wrap gap-3 mb-5">
+                        <a href="#booking-section" class="btn btn-spa-primary d-inline-flex align-items-center gap-2">
+                            <i class="bi bi-calendar-check"></i>
+                            <span>Đặt Lịch Ngay</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </a>
+                        <a href="#pricing-section" class="btn btn-spa-glass d-inline-flex align-items-center gap-2">
+                            <i class="bi bi-tags"></i>
+                            <span>Xem Bảng Giá</span>
+                        </a>
+                        @{ var heroVoucher = Model.AvailableVouchers.FirstOrDefault(); }
+                        @if (heroVoucher != null)
+                        {
+                            <button type="button" onclick="copySpaCoupon('@heroVoucher.Code')" class="btn btn-spa-coupon d-inline-flex align-items-center gap-2">
+                                <i class="bi bi-gift"></i>
+                                <span>Mã: @heroVoucher.Code (@Website_Giay.Services.VoucherService.DinhDangNhanNgan(heroVoucher))</span>
+                            </button>
+                        }
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-6 col-sm-3">
+                            <div class="spa-stat-box">
+                                <div class="fs-3 fw-bolder text-info">@Model.TotalBookings+</div>
+                                <div class="small text-light opacity-75">Lượt đặt Spa</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <div class="spa-stat-box">
+                                <div class="fs-3 fw-bolder text-info">@Model.AvgRating.ToString("0.0")★</div>
+                                <div class="small text-light opacity-75">Đánh giá sao</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <div class="spa-stat-box">
+                                <div class="fs-3 fw-bolder text-info">24h</div>
+                                <div class="small text-light opacity-75">Hoàn thành nhanh</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <div class="spa-stat-box">
+                                <div class="fs-3 fw-bolder text-info">12T</div>
+                                <div class="small text-light opacity-75">Bảo hành Nano</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Service Dashboard Card -->
+                <div class="col-lg-5 d-none d-lg-block">
+                    <div class="spa-live-card">
+                        <div class="d-flex align-items-center justify-content-between mb-4">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="spa-icon-box spa-icon-emerald" style="width:42px; height:42px; border-radius:14px; font-size:18px;">
+                                    <i class="bi bi-activity"></i>
+                                </div>
+                                <div>
+                                    <div class="text-uppercase text-info fw-bold" style="font-size:10px; letter-spacing:0.08em;">Live Service</div>
+                                    <div class="fw-bold text-white small">Theo dõi trung tâm Spa</div>
+                                </div>
+                            </div>
+                            <span class="badge rounded-pill bg-success bg-opacity-25 text-info border border-success border-opacity-50 px-3 py-1">
+                                ● ONLINE
+                            </span>
+                        </div>
+
+                        <div class="text-center my-3 position-relative d-flex justify-content-center align-items-center">
+                            <svg width="150" height="150" viewBox="0 0 100 100" style="transform: rotate(-90deg);">
+                                <circle cx="50" cy="50" r="42" stroke="rgba(255,255,255,0.1)" stroke-width="6" fill="none" />
+                                <circle cx="50" cy="50" r="42" stroke="#10b981" stroke-width="6" fill="none"
+                                        stroke-dasharray="263.89" stroke-dashoffset="18" stroke-linecap="round" />
+                            </svg>
+                            <div class="position-absolute text-center">
+                                <div class="fs-2 fw-bolder text-white">@Model.SatisfactionRate<span class="text-info">%</span></div>
+                                <div class="text-uppercase text-light opacity-75 fw-bold" style="font-size:10px;">Hài lòng</div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-column gap-2 mt-3">
+                            <div class="spa-mini-row">
+                                <div class="d-flex justify-content-between small fw-bold mb-1">
+                                    <span>Vệ sinh chuyên sâu</span>
+                                    <span class="text-info">@Model.CleanPercent%</span>
+                                </div>
+                                <div class="progress" style="height: 5px; background: rgba(255,255,255,0.12);">
+                                    <div class="progress-bar bg-success" style="width: @Model.CleanPercent%;"></div>
+                                </div>
+                            </div>
+                            <div class="spa-mini-row">
+                                <div class="d-flex justify-content-between small fw-bold mb-1">
+                                    <span>Spa phục hồi da</span>
+                                    <span class="text-warning">@Model.LeatherPercent%</span>
+                                </div>
+                                <div class="progress" style="height: 5px; background: rgba(255,255,255,0.12);">
+                                    <div class="progress-bar bg-warning" style="width: @Model.LeatherPercent%;"></div>
+                                </div>
+                            </div>
+                            <div class="spa-mini-row">
+                                <div class="d-flex justify-content-between small fw-bold mb-1">
+                                    <span>Sửa chữa &amp; vá keo</span>
+                                    <span class="text-info">@Model.RepairPercent%</span>
+                                </div>
+                                <div class="progress" style="height: 5px; background: rgba(255,255,255,0.12);">
+                                    <div class="progress-bar bg-info" style="width: @Model.RepairPercent%;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row text-center mt-4 pt-3 border-top border-white border-opacity-10">
+                            <div class="col-6 border-end border-white border-opacity-10">
+                                <div class="fs-4 fw-bolder text-white">@Model.ProcessingCount</div>
+                                <div class="text-uppercase text-light opacity-75" style="font-size:10px;">Đang xử lý</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="fs-4 fw-bolder text-info">+@Model.TodayCount</div>
+                                <div class="text-uppercase text-light opacity-75" style="font-size:10px;">Đơn hôm nay</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SERVICES GRID -->
+    <section class="py-5" id="services-section">
+        <div class="container py-3">
+            <div class="text-center mb-5">
+                <span class="spa-section-tag mb-3">
+                    <i class="bi bi-sparkles"></i>@Model.Services.Count Dịch Vụ Chuyên Nghiệp
+                </span>
+                <h2 class="fw-bolder display-6 text-dark">
+                    Chúng Tôi Làm Được Gì
+                    <span class="d-block text-success">Cho Đôi Giày Của Bạn?</span>
+                </h2>
+                <p class="text-secondary mx-auto mt-2" style="max-width: 620px;">
+                    Từ vệ sinh cơ bản đến phục hồi chuyên sâu và custom nghệ thuật — mọi dịch vụ đều được lưu và quản lý minh bạch trên hệ thống SoleStyle.
+                </p>
+            </div>
+
+            <div class="row g-4">
+                @foreach (var svc in Model.Services)
+                {
+                    string colorClass = "spa-icon-" + (string.IsNullOrWhiteSpace(svc.BadgeColor) ? "emerald" : svc.BadgeColor.Trim().ToLower());
+                    string iconClass = string.IsNullOrWhiteSpace(svc.IconClass) ? "bi-stars" : svc.IconClass.Trim();
+
+                    <div class="col-md-6 col-lg-4">
+                        <div class="spa-service-card h-100 d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-start mb-4">
+                                    <div class="spa-icon-box @colorClass">
+                                        <i class="bi @iconClass"></i>
+                                    </div>
+                                    <div class="text-end">
+                                        <div class="text-uppercase text-secondary fw-bold" style="font-size: 11px;">Giá từ</div>
+                                        <div class="fs-5 fw-bolder text-success">
+                                            @(svc.Price > 0 ? svc.Price.ToString("N0") + "đ" : "Miễn phí")
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <h3 class="fs-5 fw-bold text-dark mb-1">@svc.ServiceName</h3>
+                                <p class="small fw-bold text-success mb-2">@svc.SubTitle</p>
+                                <p class="small text-secondary mb-3">@svc.Description</p>
+
+                                <ul class="list-unstyled d-flex flex-column gap-2 mb-4">
+                                    @foreach (var feat in svc.FeatureList)
+                                    {
+                                        <li class="d-flex align-items-center gap-2 small text-secondary">
+                                            <span class="spa-check-dot"><i class="bi bi-check-lg"></i></span>
+                                            <span>@feat</span>
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+
+                            <div class="pt-3 border-top d-flex align-items-center justify-content-between">
+                                <span class="small fw-bold text-secondary">
+                                    <i class="bi bi-clock text-success me-1"></i>@svc.Duration
+                                </span>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-success rounded-pill fw-bold px-3"
+                                        onclick="selectSpaService('@svc.ServiceCode')">
+                                    Đặt dịch vụ <i class="bi bi-arrow-right ms-1"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+
+    <!-- PROCESS 5 STEPS -->
+    <section class="py-5 bg-white border-top border-bottom">
+        <div class="container py-3">
+            <div class="text-center mb-5">
+                <span class="spa-section-tag mb-3"><i class="bi bi-signpost-split"></i>Quy Trình 5 Bước</span>
+                <h2 class="fw-bolder display-6 text-dark">Chỉ 5 Bước — <span class="text-success">Giày Bạn Như Mới</span></h2>
+            </div>
+
+            <div class="row g-4 justify-content-center text-center">
+                @{
+                    var steps = new[]
+                    {
+                        new { Num = "01", Icon = "bi-calendar-check", Title = "Đặt Lịch Online", Desc = "Chọn dịch vụ, chất liệu và nhận báo giá ngay trên website." },
+                        new { Num = "02", Icon = "bi-truck", Title = "Nhận Giày Tận Nơi", Desc = "Shipper nhận giày tận nhà hoặc bạn mang trực tiếp tới showroom." },
+                        new { Num = "03", Icon = "bi-stars", Title = "Xử Lý Chuyên Sâu", Desc = "Kỹ thuật viên xử lý từng chi tiết với dung dịch hữu cơ." },
+                        new { Num = "04", Icon = "bi-clipboard-check", Title = "Kiểm Tra QC", Desc = "Kiểm tra chất lượng, chụp ảnh trước/sau gửi khách duyệt." },
+                        new { Num = "05", Icon = "bi-box-seam", Title = "Giao Trả Tận Nhà", Desc = "Đóng gói cẩn thận, giao tận nơi kèm bảo hành lên đến 12 tháng." }
+                    };
+                }
+                @foreach (var st in steps)
+                {
+                    <div class="col-6 col-md-4 col-lg">
+                        <div class="d-flex flex-column align-items-center">
+                            <div class="position-relative mb-3">
+                                <div class="spa-process-icon"><i class="bi @st.Icon"></i></div>
+                                <span class="spa-process-step-num">@st.Num</span>
+                            </div>
+                            <h5 class="fs-6 fw-bold text-dark mb-1">@st.Title</h5>
+                            <p class="small text-secondary mb-0">@st.Desc</p>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+
+    <!-- PRICING PLANS -->
+    <section class="spa-pricing-section py-5" id="pricing-section">
+        <div class="container py-3">
+            <div class="text-center mb-5">
+                <span class="spa-section-tag mb-3"><i class="bi bi-tag"></i>Bảng Giá Gói Spa</span>
+                <h2 class="fw-bolder display-6 text-dark">Chọn Gói Dịch Vụ <span class="text-success">Phù Hợp Nhất</span></h2>
+                <p class="text-secondary small mt-2">Áp dụng cho mọi size giày. Chất liệu da lộn / da thật cao cấp phụ phí nhẹ 10–20%.</p>
+            </div>
+
+            <div class="row g-4 align-items-center justify-content-center">
+                <div class="col-md-4">
+                    <div class="spa-plan-card h-100">
+                        <h3 class="fs-4 fw-bold text-dark">Basic</h3>
+                        <p class="small text-secondary">Vệ sinh định kỳ cho sneaker đi hằng ngày.</p>
+                        <div class="d-flex align-items-baseline gap-1 my-3">
+                            <span class="display-5 fw-bolder text-success">150K</span>
+                            <span class="text-secondary fw-bold">/ đôi</span>
+                        </div>
+                        <ul class="list-unstyled d-flex flex-column gap-2 small text-secondary mb-4">
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Vệ sinh upper + đế giày</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Khử mùi Ozone diệt khuẩn</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Làm sạch dây &amp; lót giày</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Phủ Nano chống bẩn cơ bản</li>
+                        </ul>
+                        <button type="button" onclick="selectSpaService('SVC-CLEAN')" class="btn btn-outline-dark w-100 rounded-pill fw-bold py-2">
+                            Chọn gói Basic
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="spa-plan-card popular h-100">
+                        <span class="spa-popular-tag"><i class="bi bi-fire me-1"></i>HOT NHẤT</span>
+                        <h3 class="fs-4 fw-bold text-dark mt-1">Pro Phục Hồi</h3>
+                        <p class="small text-secondary">Gói phổ biến — vệ sinh chuyên sâu + dưỡng da.</p>
+                        <div class="d-flex align-items-baseline gap-1 my-3">
+                            <span class="display-5 fw-bolder text-success">350K</span>
+                            <span class="text-secondary fw-bold">/ đôi</span>
+                        </div>
+                        <ul class="list-unstyled d-flex flex-column gap-2 small text-secondary mb-4">
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Tất cả quyền lợi gói Basic</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Dưỡng ẩm da lộn &amp; da trơn</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Xử lý ố vàng viền đế</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Sơn phủ lại màu gốc nhẹ</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Bảo hành 6 tháng lớp Nano</li>
+                        </ul>
+                        <button type="button" onclick="selectSpaService('SVC-LEATHER')" class="btn btn-spa-primary w-100 rounded-pill py-2">
+                            Chọn gói Pro
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="spa-plan-card h-100">
+                        <h3 class="fs-4 fw-bold text-dark">Premium</h3>
+                        <p class="small text-secondary">Hồi sinh toàn diện cho giày sưu tầm lâu năm.</p>
+                        <div class="d-flex align-items-baseline gap-1 my-3">
+                            <span class="display-5 fw-bolder text-success">650K</span>
+                            <span class="text-secondary fw-bold">/ đôi</span>
+                        </div>
+                        <ul class="list-unstyled d-flex flex-column gap-2 small text-secondary mb-4">
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Tất cả quyền lợi gói Pro</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Vá keo + thay dây miễn phí</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Phục hồi da bong tróc</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Phủ Nano &amp; bảo hành 12 tháng</li>
+                        </ul>
+                        <button type="button" onclick="selectSpaService('SVC-PREMIUM')" class="btn btn-outline-dark w-100 rounded-pill fw-bold py-2">
+                            Chọn gói Premium
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- BOOKING SECTION -->
+    <section class="spa-booking-section py-5" id="booking-section">
+        <div class="container py-3 position-relative" style="z-index: 2;">
+            <div class="row g-5 align-items-start">
+                <div class="col-lg-5">
+                    <span class="spa-badge-pill mb-3"><i class="bi bi-calendar2-check"></i>Đặt Lịch Trực Tuyến</span>
+                    <h2 class="display-6 fw-bolder mb-3">
+                        Đặt Lịch Spa Giày
+                        <span class="d-block text-info">Nhận Báo Giá Ngay</span>
+                    </h2>
+                    <p class="text-light opacity-75 mb-4">
+                        Điền thông tin đôi giày của bạn — nhân viên SoleStyle sẽ gọi xác nhận lịch nhận giày trong vòng 15 phút.
+                    </p>
+
+                    <div class="d-flex flex-column gap-3 mb-4">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="spa-icon-box spa-icon-emerald" style="width:46px;height:46px;border-radius:14px;font-size:18px;">
+                                <i class="bi bi-telephone"></i>
+                            </div>
+                            <div>
+                                <div class="small text-light opacity-75">Hotline hỗ trợ 24/7</div>
+                                <div class="fw-bold fs-5">0368 068 274</div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="spa-icon-box spa-icon-teal" style="width:46px;height:46px;border-radius:14px;font-size:18px;">
+                                <i class="bi bi-geo-alt"></i>
+                            </div>
+                            <div>
+                                <div class="small text-light opacity-75">Showroom tiếp nhận trực tiếp</div>
+                                <div class="fw-bold">140 Lê Trọng Tấn, Tây Thạnh, Tân Phú, TP.HCM</div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="spa-icon-box spa-icon-blue" style="width:46px;height:46px;border-radius:14px;font-size:18px;">
+                                <i class="bi bi-clock"></i>
+                            </div>
+                            <div>
+                                <div class="small text-light opacity-75">Giờ làm việc</div>
+                                <div class="fw-bold">10:00 - 22:00 (Thứ 2 - Chủ Nhật)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row text-center pt-4 border-top border-white border-opacity-10">
+                        <div class="col-4">
+                            <div class="fs-4 fw-bolder text-info">15'</div>
+                            <div class="small text-light opacity-75">Phản hồi</div>
+                        </div>
+                        <div class="col-4 border-start border-end border-white border-opacity-10">
+                            <div class="fs-4 fw-bolder text-info">0đ</div>
+                            <div class="small text-light opacity-75">Đặt cọc</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="fs-4 fw-bolder text-info">100%</div>
+                            <div class="small text-light opacity-75">Bảo hiểm giày</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="spa-booking-card">
+                        <div class="d-flex align-items-center gap-3 mb-4">
+                            <div class="spa-icon-box spa-icon-emerald" style="width:48px;height:48px;border-radius:16px;font-size:20px;">
+                                <i class="bi bi-calendar-check"></i>
+                            </div>
+                            <div>
+                                <h3 class="fs-5 fw-bold mb-0">Phiếu Đặt Lịch Dịch Vụ Spa</h3>
+                                <small class="text-secondary">Lưu trực tiếp vào hệ thống để nhân viên tiếp nhận xử lý</small>
+                            </div>
+                        </div>
+
+                        <div id="spa-booking-success" class="alert alert-success d-none mb-4">
+                            <div class="fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i>Đặt lịch thành công! Mã phiếu: <span id="spa-result-code"></span></div>
+                            <div class="small" id="spa-result-message"></div>
+                        </div>
+
+                        @using (Html.BeginForm("Book", "Spa", FormMethod.Post, new { id = "spa-booking-form", data_validate_url = Url.Action("ValidateVoucher", "Spa") }))
+                        {
+                            @Html.AntiForgeryToken()
+
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label class="form-label fw-bold small">Họ và tên <span class="text-danger">*</span></label>
+                                    <input type="text" id="booking-name" name="Name" required value="@Model.PrefillName"
+                                           placeholder="VD: Nguyễn Văn An" class="form-control py-2">
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold small">Số điện thoại <span class="text-danger">*</span></label>
+                                    <input type="tel" id="booking-phone" name="Phone" required value="@Model.PrefillPhone"
+                                           placeholder="0901234567" class="form-control py-2">
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold small">Email</label>
+                                    <input type="email" id="booking-email" name="Email" value="@Model.PrefillEmail"
+                                           placeholder="example@gmail.com" class="form-control py-2">
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold small">Dịch vụ Spa <span class="text-danger">*</span></label>
+                                    <select id="booking-service" name="ServiceCode" required class="form-select py-2">
+                                        <option value="" data-price="0">-- Chọn dịch vụ --</option>
+                                        @foreach (var svc in Model.Services)
+                                        {
+                                            <option value="@svc.ServiceCode" data-price="@svc.Price">
+                                                @svc.ServiceName (@(svc.Price > 0 ? svc.Price.ToString("N0") + "đ" : "Miễn phí"))
+                                            </option>
+                                        }
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold small">Chất liệu giày</label>
+                                    <select id="booking-material" name="Material" class="form-select py-2">
+                                        <option value="canvas" data-mult="1">Vải / Canvas (chuẩn)</option>
+                                        <option value="leather" data-mult="1.1">Da trơn / Da PU (+10%)</option>
+                                        <option value="suede" data-mult="1.15">Da lộn / Nubuck (+15%)</option>
+                                        <option value="premium-leather" data-mult="1.2">Da thật cao cấp (+20%)</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold small">Số lượng đôi</label>
+                                    <div class="input-group">
+                                        <button type="button" class="btn btn-outline-secondary" onclick="changeSpaQty(-1)">-</button>
+                                        <input type="number" id="booking-qty" name="Quantity" value="1" min="1" max="20" readonly class="form-control text-center fw-bold bg-white">
+                                        <button type="button" class="btn btn-outline-secondary" onclick="changeSpaQty(1)">+</button>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold small">Hình thức nhận giày</label>
+                                    <select id="booking-pickup" name="Pickup" class="form-select py-2">
+                                        <option value="pickup-free">Shipper tận nhà (Miễn phí)</option>
+                                        <option value="pickup-paid">Hỏa tốc nội thành (+40.000đ)</option>
+                                        <option value="dropoff">Tự mang đến cửa hàng (-30.000đ)</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label fw-bold small">Ghi chú tình trạng giày</label>
+                                    <textarea id="booking-note" name="Note" rows="2" class="form-control"
+                                              placeholder="VD: Giày bị ố vàng phần đế, cần xử lý mùi..."></textarea>
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label fw-bold small">Mã ưu đãi dịch vụ</label>
+                                    <div class="input-group">
+                                        <input type="text" id="booking-voucher" name="Voucher" class="form-control text-uppercase" placeholder="Nhập mã ưu đãi dịch vụ Spa">
+                                        <button type="button" class="btn btn-success fw-bold px-4" onclick="applySpaVoucher()">Áp dụng</button>
+                                    </div>
+                                    @if (Model.AvailableVouchers.Any())
+                                    {
+                                        <div class="d-flex flex-wrap gap-2 mt-2 align-items-center">
+                                            <span class="small text-secondary fw-bold">Mã gợi ý:</span>
+                                            @foreach (var v in Model.AvailableVouchers)
+                                            {
+                                                <button type="button" class="spa-voucher-chip" title="@v.Description" onclick="applySpaVoucher('@v.Code')">@v.Code (@Website_Giay.Services.VoucherService.DinhDangNhanNgan(v))</button>
+                                            }
+                                        </div>
+                                    }
+                                    <div id="voucher-feedback" class="alert py-2 px-3 small mt-2 mb-0 d-none"></div>
+                                </div>
+
+                                <div class="col-12">
+                                    <div class="spa-summary-box">
+                                        <div class="d-flex justify-content-between small mb-1">
+                                            <span class="text-secondary">Giá dịch vụ:</span>
+                                            <strong id="summary-base">0đ</strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between small mb-1">
+                                            <span class="text-secondary">Phụ phí chất liệu:</span>
+                                            <strong id="summary-material">0đ</strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between small mb-1">
+                                            <span class="text-secondary">Phí nhận giày:</span>
+                                            <strong id="summary-pickup">Miễn phí</strong>
+                                        </div>
+                                        <div id="summary-voucher-row" class="d-none justify-content-between small text-success fw-bold mb-1">
+                                            <span>Giảm giá (<span id="summary-voucher-code"></span>):</span>
+                                            <span id="summary-voucher">0đ</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center border-top pt-2 mt-2">
+                                            <span class="fw-bold">TỔNG DỰ KIẾN:</span>
+                                            <strong id="summary-total" class="fs-4 text-success fw-bolder">0đ</strong>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-12">
+                                    <button id="btn-submit-spa" type="submit" class="btn btn-spa-primary w-100 py-3">
+                                        <i class="bi bi-send-fill me-2"></i>XÁC NHẬN ĐẶT LỊCH SPA
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- BEFORE / AFTER GALLERY -->
+    @if (Model.GalleryItems != null && Model.GalleryItems.Any())
+    {
+        <section class="py-5 bg-white">
+            <div class="container py-3">
+                <div class="text-center mb-5">
+                    <span class="spa-section-tag mb-3"><i class="bi bi-images"></i>Kết Quả Thực Tế</span>
+                    <h2 class="fw-bolder display-6 text-dark">Before / After — <span class="text-success">Sự Khác Biệt Rõ Rệt</span></h2>
+                    <p class="text-secondary small">Kéo thanh trượt trên ảnh để xem sự khác biệt trước và sau khi Spa.</p>
+                </div>
+
+                <div class="row g-4">
+                    @foreach (var item in Model.GalleryItems)
+                    {
+                        <div class="col-md-4">
+                            <div class="card border rounded-4 overflow-hidden shadow-sm h-100">
+                                <div class="ba-slider">
+                                    <img src="@Url.Content(item.ImageUrl)" alt="Sau khi Spa" class="ba-img-after">
+                                    <div class="ba-after">
+                                        <img src="@Url.Content(item.ImageUrl)" alt="Trước khi Spa" class="ba-img-before">
+                                    </div>
+                                    <span class="badge bg-danger position-absolute top-0 start-0 m-3 z-3">BEFORE</span>
+                                    <span class="badge bg-success position-absolute top-0 end-0 m-3 z-3">AFTER</span>
+                                    <div class="ba-handle"></div>
+                                </div>
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="badge bg-success-subtle text-success">@item.ServiceLabel</span>
+                                        <small class="text-secondary fw-bold"><i class="bi bi-clock me-1"></i>@item.Duration</small>
+                                    </div>
+                                    <h5 class="fs-6 fw-bold text-dark mb-1 text-truncate">@item.Title</h5>
+                                    <small class="text-secondary">Kéo thanh trượt để so sánh trước / sau →</small>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+
+    <!-- FAQ -->
+    <section class="py-5 bg-light border-top">
+        <div class="container" style="max-width: 820px;">
+            <div class="text-center mb-4">
+                <span class="spa-section-tag mb-2"><i class="bi bi-question-circle"></i>Giải Đáp Thắc Mắc</span>
+                <h2 class="fw-bolder text-dark">Câu Hỏi Thường Gặp Về Spa Giày</h2>
+            </div>
+
+            <div class="accordion" id="spaFaqAccordion">
+                <div class="accordion-item rounded-3 mb-2 border overflow-hidden">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#spaFaq1">
+                            Thời gian xử lý một đôi giày mất bao lâu?
+                        </button>
+                    </h2>
+                    <div id="spaFaq1" class="accordion-collapse collapse show" data-bs-parent="#spaFaqAccordion">
+                        <div class="accordion-body text-secondary small">
+                            Vệ sinh chuyên sâu mất khoảng 24 giờ, Spa phục hồi da mất 48 giờ và Custom vẽ giày mất 5–7 ngày.
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item rounded-3 mb-2 border overflow-hidden">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#spaFaq2">
+                            Giày da lộn (suede) có vệ sinh an toàn không?
+                        </button>
+                    </h2>
+                    <div id="spaFaq2" class="accordion-collapse collapse" data-bs-parent="#spaFaqAccordion">
+                        <div class="accordion-body text-secondary small">
+                            Có. Kỹ thuật viên dùng bàn chải lông mềm chuyên dụng và dung dịch khô riêng cho da lộn, không ngâm nước làm cứng hoặc phai màu da.
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item rounded-3 border overflow-hidden">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#spaFaq3">
+                            Có được kiểm tra kết quả trước khi nhận và thanh toán không?
+                        </button>
+                    </h2>
+                    <div id="spaFaq3" class="accordion-collapse collapse" data-bs-parent="#spaFaqAccordion">
+                        <div class="accordion-body text-secondary small">
+                            Có. SoleStyle luôn chụp ảnh Before/After gửi bạn duyệt trước khi đóng gói giao trả tận nhà.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+@section scripts {
+    <script src="@Url.Content("~/assets/js/pages/spa.js")?v=20261205_dbvoucher"></script>
+}

@@ -5,7 +5,6 @@
     <!-- Diagram content (shape and connector positions) -->
     <edmx:Diagrams>
       <Diagram DiagramId="d6dc41b567fa467f8af7cc22ed54d8a2" Name="Diagram1" ZoomLevel="74">
-        <EntityTypeShape EntityType="ShoeStoreDBModel.C__MigrationHistory" Width="1.5" PointX="7.75" PointY="0.75" IsExpanded="true" />
         <EntityTypeShape EntityType="ShoeStoreDBModel.Brand" Width="1.5" PointX="0.75" PointY="4.375" IsExpanded="true" />
         <EntityTypeShape EntityType="ShoeStoreDBModel.Category" Width="1.5" PointX="0.75" PointY="1.375" IsExpanded="true" />
         <EntityTypeShape EntityType="ShoeStoreDBModel.OrderDetail" Width="1.5" PointX="5.25" PointY="3" IsExpanded="true" />
@@ -14,7 +13,6 @@
         <EntityTypeShape EntityType="ShoeStoreDBModel.Product" Width="1.5" PointX="3" PointY="2.75" IsExpanded="true" />
         <EntityTypeShape EntityType="ShoeStoreDBModel.ProductSize" Width="1.5" PointX="5.25" PointY="9.375" IsExpanded="true" />
         <EntityTypeShape EntityType="ShoeStoreDBModel.Promotion" Width="1.5" PointX="7.75" PointY="3.75" IsExpanded="true" />
-        <EntityTypeShape EntityType="ShoeStoreDBModel.sysdiagram" Width="1.5" PointX="7.75" PointY="7.75" IsExpanded="true" />
         <EntityTypeShape EntityType="ShoeStoreDBModel.User" Width="1.5" PointX="0.75" PointY="10" IsExpanded="true" />
         <AssociationConnector Association="ShoeStoreDBModel.FK_dbo_Products_dbo_Brands_BrandId" ManuallyRouted="false" />
         <AssociationConnector Association="ShoeStoreDBModel.FK_dbo_Products_dbo_Categories_CategoryId" ManuallyRouted="false" />
@@ -23,6 +21,19 @@
         <AssociationConnector Association="ShoeStoreDBModel.FK_dbo_Orders_dbo_Users_UserId" ManuallyRouted="false" />
         <AssociationConnector Association="ShoeStoreDBModel.FK_dbo_ProductColors_dbo_Products_ProductId" ManuallyRouted="false" />
         <AssociationConnector Association="ShoeStoreDBModel.FK_dbo_ProductSizes_dbo_Products_ProductId" ManuallyRouted="false" />
+        <EntityTypeShape EntityType="ShoeStoreDBModel.ServiceBooking" Width="1.5" PointX="6" PointY="12" />
+        <EntityTypeShape EntityType="ShoeStoreDBModel.SpaService" Width="1.5" PointX="3.75" PointY="14.625" />
+        <AssociationConnector Association="ShoeStoreDBModel.FK__ServiceBo__Servi__787EE5A0" />
+        <AssociationConnector Association="ShoeStoreDBModel.FK__ServiceBo__UserI__778AC167" />
+        <EntityTypeShape EntityType="ShoeStoreDBModel.Contact" Width="1.5" PointX="3" PointY="19.75" />
+        <EntityTypeShape EntityType="ShoeStoreDBModel.Payment" Width="1.5" PointX="5.25" PointY="19.125" />
+        <EntityTypeShape EntityType="ShoeStoreDBModel.ProductReview" Width="1.5" PointX="8.25" PointY="7.625" />
+        <EntityTypeShape EntityType="ShoeStoreDBModel.Voucher" Width="1.5" PointX="0.75" PointY="14.875" />
+        <AssociationConnector Association="ShoeStoreDBModel.FK__Contacts__UserId__1BC821DD" />
+        <AssociationConnector Association="ShoeStoreDBModel.FK__Payments__OrderI__151B244E" />
+        <AssociationConnector Association="ShoeStoreDBModel.FK_Orders_Vouchers" />
+        <AssociationConnector Association="ShoeStoreDBModel.FK__ProductRe__Produ__01142BA1" />
+        <AssociationConnector Association="ShoeStoreDBModel.FK__ProductRe__UserI__02084FDA" />
       </Diagram>
     </edmx:Diagrams>
   </edmx:Designer>

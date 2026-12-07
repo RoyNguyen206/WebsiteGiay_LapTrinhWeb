@@ -1,0 +1,1190 @@
+@model Website_Giay.ViewModels.AdminSpaIndexViewModel
+@using Newtonsoft.Json
+@{
+    Layout = null;
+    ViewBag.Title = "Đặt lịch Spa & Chăm sóc giày - SoleStyle Admin";
+    string adminUrl = Url.Action("Index", "Admin");
+
+    var bookingJsonList = (Model.Bookings ?? new List<Website_Giay.Models.ServiceBooking>())
+        .Select(b => new
+        {
+            id = b.BookingId,
+            bookingCode = b.BookingCode ?? "",
+            customerName = b.CustomerName ?? "",
+            phone = b.Phone ?? "",
+            email = b.Email ?? "",
+            serviceName = b.ServiceName ?? "",
+            shoeMaterial = string.IsNullOrWhiteSpace(b.ShoeMaterial) ? "Vải / Canvas (chuẩn)" : b.ShoeMaterial,
+            quantity = b.Quantity,
+            pickupMethod = string.IsNullOrWhiteSpace(b.PickupMethod) ? "Shipper tận nhà (Miễn phí)" : b.PickupMethod,
+            voucherCode = b.VoucherCode ?? "",
+            discountAmount = b.DiscountAmount,
+            totalPrice = b.TotalPrice,
+            note = b.Note ?? "",
+            status = b.Status ?? "Chờ liên hệ",
+            staffNotes = b.StaffNotes ?? "",
+            createdAt = b.CreatedDate.ToString("dd/MM/yyyy HH:mm"),
+            createdDateShort = b.CreatedDate.ToString("dd/MM/yyyy")
+        }).ToList();
+}
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewBag.Title</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="@Url.Content("~/assets/css/pages/admin.css")?v=20261207_adminfull">
+</head>
+<body class="admin-shell" data-page="admin-spa">
+    <!-- SIDEBAR TOI CO DINH DONG BO PHONG CACH PHP -->
+    <aside class="admin-sidebar" id="adminSidebar">
+        <a href="@adminUrl" class="admin-sidebar-brand">
+            <div class="admin-brand-logo-badge">S</div>
+            <div>
+                <div class="admin-brand-main">SoleStyle</div>
+                <div class="admin-brand-sub">Only Real</div>
+            </div>
+        </a>
+
+        <div class="admin-sidebar-scroll">
+            <div class="admin-sidebar-heading">Tổng quan</div>
+            <a href="@(adminUrl)#overview-section" class="admin-nav-link">
+                <i class="fa-solid fa-gauge-high"></i>
+                <span>Bảng điều khiển</span>
+            </a>
+
+            <div class="admin-sidebar-heading">Bán hàng &amp; Dịch vụ</div>
+            <a href="@(adminUrl)#orders-section" class="admin-nav-link">
+                <i class="fa-solid fa-file-invoice-dollar"></i>
+                <span>Đơn hàng</span>
+                @if (Model.PendingOrdersCount > 0)
+                {
+                    <span class="admin-nav-badge bg-warning text-dark">@Model.PendingOrdersCount</span>
+                }
+            </a>
+            <a href="@Url.Action("Index", "AdminSpa")" class="admin-nav-link active">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>Đặt lịch Spa giày</span>
+                @if (Model.PendingCount > 0)
+                {
+                    <span class="admin-nav-badge bg-success text-white">@Model.PendingCount</span>
+                }
+            </a>
+            <a href="@(adminUrl)#users-section" class="admin-nav-link">
+                <i class="fa-solid fa-users"></i>
+                <span>Tài khoản &amp; Khách hàng</span>
+            </a>
+            <a href="@(adminUrl)#reviews-section" class="admin-nav-link">
+                <i class="fa-solid fa-star"></i>
+                <span>Đánh giá sản phẩm</span>
+            </a>
+
+            <div class="admin-sidebar-heading">Kho &amp; Sản phẩm</div>
+            <a href="@(adminUrl)#products-section" class="admin-nav-link">
+                <i class="fa-solid fa-box"></i>
+                <span>Sản phẩm</span>
+            </a>
+            <a href="@(adminUrl)#inventory-section" class="admin-nav-link">
+                <i class="fa-solid fa-warehouse"></i>
+                <span>Quản lý kho hàng</span>
+                @if (Model.LowStockCount > 0)
+                {
+                    <span class="admin-nav-badge bg-danger text-white">@Model.LowStockCount</span>
+                }
+            </a>
+            <a href="@(adminUrl)#categories-brands-section" class="admin-nav-link">
+                <i class="fa-solid fa-tags"></i>
+                <span>Danh mục &amp; Thương hiệu</span>
+            </a>
+
+            <div class="admin-sidebar-heading">Khuyến mãi &amp; Marketing</div>
+            <a href="@Url.Action("Index", "AdminPromotion")" class="admin-nav-link">
+                <i class="fa-solid fa-calendar-days"></i>
+                <span>Quản lý sự kiện</span>
+            </a>
+            <a href="@(adminUrl)#discounts-section" class="admin-nav-link">
+                <i class="fa-solid fa-ticket"></i>
+                <span>Mã giảm giá</span>
+            </a>
+            <a href="@(adminUrl)#banners-section" class="admin-nav-link">
+                <i class="fa-solid fa-images"></i>
+                <span>Banner trang chủ</span>
+            </a>
+
+            <div class="admin-sidebar-heading">Hệ thống &amp; Báo cáo</div>
+            <a href="@(adminUrl)#revenue-section" class="admin-nav-link">
+                <i class="fa-solid fa-chart-line"></i>
+                <span>Thống kê doanh thu</span>
+            </a>
+            <a href="@(adminUrl)#contacts-section" class="admin-nav-link">
+                <i class="fa-solid fa-envelope"></i>
+                <span>Quản lý liên hệ</span>
+            </a>
+            <a href="@(adminUrl)#settings-section" class="admin-nav-link">
+                <i class="fa-solid fa-gear"></i>
+                <span>Cài đặt website</span>
+            </a>
+
+            <hr class="border-secondary opacity-25 my-3">
+            <a href="@Url.Action("Index", "Home")" class="admin-nav-link">
+                <i class="fa-solid fa-store"></i>
+                <span>Về trang chủ shop</span>
+            </a>
+            <a href="@Url.Action("Logout", "Account")" class="admin-nav-link text-danger">
+                <i class="fa-solid fa-right-from-bracket text-danger"></i>
+                <span>Đăng xuất</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- OVERLAY MOBILE -->
+    <div class="admin-sidebar-overlay" id="adminSidebarOverlay"></div>
+
+    <!-- MAIN WRAPPER -->
+    <div class="admin-main-wrapper">
+        <!-- STICKY TOP HEADER -->
+        <header class="admin-topbar">
+            <div class="d-flex align-items-center gap-3 flex-grow-1">
+                <button type="button" id="sidebarToggleBtn" class="admin-topbar-toggle d-none d-md-inline-flex" title="Thu gọn / Mở rộng menu">
+                    <i class="fa-solid fa-bars fs-5"></i>
+                </button>
+                <button type="button" id="mobileSidebarBtn" class="admin-topbar-toggle d-md-none" title="Mở menu">
+                    <i class="fa-solid fa-bars fs-5"></i>
+                </button>
+
+                <div class="admin-topbar-search d-none d-md-block">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="spaTopSearch" value="@Model.Search" placeholder="Tìm nhanh mã phiếu, khách hàng, SĐT...">
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 gap-sm-3">
+                <a href="@Url.Action("Index", "Home")" target="_blank" class="btn btn-sm btn-outline-secondary d-none d-sm-inline-flex align-items-center gap-2 rounded-3 fw-semibold px-3 py-2">
+                    <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 11px;"></i>
+                    <span>Xem Website</span>
+                </a>
+
+                <div class="dropdown">
+                    <button type="button" class="admin-user-btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        <div class="admin-avatar-box">
+                            SS
+                            <span class="admin-online-dot"></span>
+                        </div>
+                        <div class="text-start d-none d-md-block">
+                            <div class="fw-bold text-dark" style="font-size: 12px; line-height: 1.2;">Quản trị viên</div>
+                            <div class="text-muted" style="font-size: 11px;">SoleStyle Admin</div>
+                        </div>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end admin-profile-dropdown">
+                        <li class="px-3 py-2 border-bottom mb-1">
+                            <div class="fw-bold text-dark small">Quản trị viên SoleStyle</div>
+                            <div class="text-muted" style="font-size: 11px;">admin@solestyle.vn</div>
+                        </li>
+                        <li>
+                            <a class="dropdown-item rounded-2 small py-2" href="@adminUrl">
+                                <i class="fa-solid fa-gauge-high me-2 text-primary"></i>Bảng điều khiển
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item rounded-2 small py-2" href="@Url.Action("Index", "Spa")" target="_blank">
+                                <i class="fa-solid fa-wand-magic-sparkles me-2 text-success"></i>Trang dịch vụ Spa
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider my-1"></li>
+                        <li>
+                            <a class="dropdown-item rounded-2 small py-2 text-danger fw-semibold" href="@Url.Action("Logout", "Account")">
+                                <i class="fa-solid fa-right-from-bracket me-2"></i>Đăng xuất
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT -->
+        <main class="admin-content">
+            <!-- PAGE HEADER -->
+            <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+                <div>
+                    <h1 class="fs-4 fw-bold text-dark mb-1">Đặt lịch spa &amp; chăm sóc giày</h1>
+                    <p class="text-muted small mb-0">Quản lý lịch hẹn phục hồi, vệ sinh chuyên sâu, dán đế và vẽ custom sneaker từ khách hàng</p>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <a href="@Url.Action("Index", "Spa")" target="_blank" class="btn btn-white border bg-white text-dark fw-semibold rounded-3 px-3 py-2 small d-inline-flex align-items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-arrow-up-right-from-square text-muted" style="font-size: 11px;"></i>
+                        <span>Xem trang dịch vụ</span>
+                    </a>
+                    <button type="button" class="btn btn-indigo rounded-3 px-3 py-2 small d-inline-flex align-items-center gap-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#createSpaModal">
+                        <i class="fa-solid fa-plus" style="font-size: 12px;"></i>
+                        <span>Tạo lịch hẹn mới</span>
+                    </button>
+                </div>
+            </div>
+
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show rounded-3 border-0 shadow-sm d-flex align-items-center gap-2 mb-4" role="alert">
+                    <i class="fa-solid fa-circle-check fs-5"></i>
+                    <span class="small fw-semibold">@TempData["Success"]</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show rounded-3 border-0 shadow-sm d-flex align-items-center gap-2 mb-4" role="alert">
+                    <i class="fa-solid fa-triangle-exclamation fs-5"></i>
+                    <span class="small fw-semibold">@TempData["Error"]</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <!-- 4 KPI CARDS PHONG CACH PHP -->
+            <div class="row g-4 mb-4">
+                <div class="col-sm-6 col-lg-3">
+                    <div class="admin-kpi-card kpi-indigo">
+                        <div class="admin-kpi-deco"></div>
+                        <div class="position-relative d-flex align-items-center justify-content-between gap-2">
+                            <div>
+                                <div class="text-uppercase text-muted fw-semibold" style="font-size: 11px; letter-spacing: 0.05em;">Tổng lượt đặt</div>
+                                <h3 class="fw-bold text-dark mt-1 mb-1 fs-3">@Model.TotalCount</h3>
+                                <span class="small text-muted"><i class="fa-solid fa-list-check text-primary me-1"></i>Dịch vụ spa toàn hệ thống</span>
+                            </div>
+                            <div class="admin-kpi-icon">
+                                <i class="fa-solid fa-layer-group"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-lg-3">
+                    <div class="admin-kpi-card kpi-amber">
+                        <div class="admin-kpi-deco"></div>
+                        <div class="position-relative d-flex align-items-center justify-content-between gap-2">
+                            <div>
+                                <div class="text-uppercase text-muted fw-semibold" style="font-size: 11px; letter-spacing: 0.05em;">Chờ liên hệ</div>
+                                <h3 class="fw-bold text-dark mt-1 mb-1 fs-3">@Model.PendingCount</h3>
+                                <span class="small text-warning-emphasis fw-semibold"><i class="fa-solid fa-clock me-1"></i>Cần gọi xác nhận trong 15'</span>
+                            </div>
+                            <div class="admin-kpi-icon">
+                                <i class="fa-solid fa-phone-volume"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-lg-3">
+                    <div class="admin-kpi-card kpi-blue">
+                        <div class="admin-kpi-deco"></div>
+                        <div class="position-relative d-flex align-items-center justify-content-between gap-2">
+                            <div>
+                                <div class="text-uppercase text-muted fw-semibold" style="font-size: 11px; letter-spacing: 0.05em;">Đang thực hiện</div>
+                                <h3 class="fw-bold text-dark mt-1 mb-1 fs-3">@Model.ProcessingCount</h3>
+                                <span class="small text-primary fw-semibold"><i class="fa-solid fa-spray-can-sparkles me-1"></i>Kỹ thuật viên đang Spa</span>
+                            </div>
+                            <div class="admin-kpi-icon">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-lg-3">
+                    <div class="admin-kpi-card kpi-emerald">
+                        <div class="admin-kpi-deco"></div>
+                        <div class="position-relative d-flex align-items-center justify-content-between gap-2">
+                            <div>
+                                <div class="text-uppercase text-muted fw-semibold" style="font-size: 11px; letter-spacing: 0.05em;">Đã hoàn thành</div>
+                                <h3 class="fw-bold text-dark mt-1 mb-1 fs-3">@Model.CompletedCount</h3>
+                                <span class="small text-success fw-bold"><i class="fa-solid fa-coins me-1"></i>@Model.TotalRevenue.ToString("N0")đ doanh thu</span>
+                            </div>
+                            <div class="admin-kpi-icon">
+                                <i class="fa-solid fa-circle-check"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BO LOC TIM KIEM DONG BO PHONG CACH PHP -->
+            <div class="spa-filter-box mb-4">
+                @using (Html.BeginForm("Index", "AdminSpa", FormMethod.Get, new { id = "filter-service-form", @class = "row g-2 align-items-center" }))
+                {
+                    <div class="col-12 col-xl-4">
+                        <div class="spa-input-icon-wrap">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="booking-search" name="search" value="@Model.Search"
+                                   class="form-control" placeholder="Tìm Mã phiếu SPA-..., Tên khách, SĐT, Dịch vụ..." />
+                        </div>
+                    </div>
+
+                    <div class="col-sm-4 col-xl-3">
+                        <div class="spa-input-icon-wrap">
+                            <i class="fa-solid fa-circle-dot"></i>
+                            <select id="filter-status" name="status" class="form-select" onchange="this.form.submit()">
+                                <option value="all" @(string.IsNullOrEmpty(Model.StatusFilter) || Model.StatusFilter == "all" ? "selected" : "")>Tất cả trạng thái</option>
+                                <option value="Chờ liên hệ" @(Model.StatusFilter == "Chờ liên hệ" ? "selected" : "")>⏳ Chờ liên hệ</option>
+                                <option value="Đã tiếp nhận" @(Model.StatusFilter == "Đã tiếp nhận" ? "selected" : "")>📞 Đã tiếp nhận</option>
+                                <option value="Đang xử lý" @(Model.StatusFilter == "Đang xử lý" ? "selected" : "")>✨ Đang xử lý</option>
+                                <option value="Hoàn thành" @(Model.StatusFilter == "Hoàn thành" ? "selected" : "")>✅ Hoàn thành</option>
+                                <option value="Đã hủy" @(Model.StatusFilter == "Đã hủy" ? "selected" : "")>❌ Đã hủy</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-4 col-xl-2">
+                        <div class="spa-input-icon-wrap">
+                            <i class="fa-solid fa-truck-fast"></i>
+                            <select id="filter-pickup" name="pickup" class="form-select" onchange="this.form.submit()">
+                                <option value="all" @(string.IsNullOrEmpty(Model.PickupFilter) || Model.PickupFilter == "all" ? "selected" : "")>Mọi hình thức</option>
+                                <option value="Shipper" @(Model.PickupFilter == "Shipper" ? "selected" : "")>Shipper tận nhà</option>
+                                <option value="cửa hàng" @(Model.PickupFilter == "cửa hàng" ? "selected" : "")>Gửi tại cửa hàng</option>
+                                <option value="Hỏa tốc" @(Model.PickupFilter == "Hỏa tốc" ? "selected" : "")>Hỏa tốc nội thành</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-4 col-xl-2">
+                        <div class="spa-input-icon-wrap">
+                            <i class="fa-solid fa-arrow-down-wide-short"></i>
+                            <select id="filter-sort" name="sort" class="form-select" onchange="this.form.submit()">
+                                <option value="newest" @(string.IsNullOrEmpty(Model.SortBy) || Model.SortBy == "newest" ? "selected" : "")>Mới nhất trước</option>
+                                <option value="oldest" @(Model.SortBy == "oldest" ? "selected" : "")>Cũ nhất trước</option>
+                                <option value="price-desc" @(Model.SortBy == "price-desc" ? "selected" : "")>Chi phí: Cao → Thấp</option>
+                                <option value="price-asc" @(Model.SortBy == "price-asc" ? "selected" : "")>Chi phí: Thấp → Cao</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-1 d-flex gap-2 justify-content-end">
+                        <a href="@Url.Action("Index", "AdminSpa")" title="Đặt lại bộ lọc"
+                           class="btn btn-light border w-100 rounded-3 text-secondary">
+                            <i class="fa-solid fa-rotate-left"></i>
+                        </a>
+                    </div>
+                }
+            </div>
+
+            <!-- BANG DU LIEU DAT LICH SPA -->
+            <div class="card table-card overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" style="min-width: 1020px;">
+                        <thead>
+                            <tr>
+                                <th class="ps-4 text-nowrap">Mã Phiếu</th>
+                                <th class="text-nowrap">Khách Hàng</th>
+                                <th class="text-nowrap">Gói Dịch Vụ</th>
+                                <th class="text-nowrap">Chất Liệu / SL</th>
+                                <th class="text-nowrap">Tổng Tiền</th>
+                                <th class="text-nowrap">Ngày Đặt</th>
+                                <th class="text-center text-nowrap">Trạng Thái</th>
+                                <th class="text-center pe-4 text-nowrap" style="width: 110px;">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Bookings != null && Model.Bookings.Any())
+                            {
+                                foreach (var b in Model.Bookings)
+                                {
+                                    string statusClass = "status-gray";
+                                    if (b.Status == "Chờ liên hệ") { statusClass = "status-amber"; }
+                                    else if (b.Status == "Đã tiếp nhận") { statusClass = "status-blue"; }
+                                    else if (b.Status == "Đang xử lý") { statusClass = "status-purple"; }
+                                    else if (b.Status == "Hoàn thành") { statusClass = "status-emerald"; }
+                                    else if (b.Status == "Đã hủy") { statusClass = "status-rose"; }
+
+                                    <tr>
+                                        <td class="ps-4 text-nowrap">
+                                            <span class="font-monospace fw-bold text-primary small">@b.BookingCode</span>
+                                        </td>
+
+                                        <td style="min-width: 195px;">
+                                            <div class="fw-bold text-dark small text-nowrap">@b.CustomerName</div>
+                                            <div class="mt-1" style="font-size: 12px;">
+                                                <a href="tel:@b.Phone" class="d-inline-flex align-items-center gap-1 text-decoration-none text-primary fw-semibold text-nowrap">
+                                                    <i class="fa-solid fa-phone text-muted" style="font-size: 10px;"></i>
+                                                    <span>@b.Phone</span>
+                                                </a>
+                                                @if (!string.IsNullOrWhiteSpace(b.Email))
+                                                {
+                                                    <div class="text-muted text-truncate" style="max-width: 190px; font-size: 11px;" title="@b.Email">@b.Email</div>
+                                                }
+                                            </div>
+                                        </td>
+
+                                        <td style="min-width: 210px;">
+                                            <div class="fw-semibold text-dark small">@b.ServiceName</div>
+                                            <div class="text-muted mt-1 text-truncate" style="font-size: 11px; max-width: 230px;" title="@b.PickupMethod">
+                                                <i class="fa-solid fa-truck-ramp-box me-1"></i>@(string.IsNullOrWhiteSpace(b.PickupMethod) ? "Shipper tận nhà (Miễn phí)" : b.PickupMethod)
+                                            </div>
+                                            @if (!string.IsNullOrWhiteSpace(b.StaffNotes))
+                                            {
+                                                <div class="text-primary mt-1 text-truncate" style="font-size: 11px; max-width: 230px;" title="@b.StaffNotes">
+                                                    <i class="fa-solid fa-clipboard-check me-1"></i>@b.StaffNotes
+                                                </div>
+                                            }
+                                        </td>
+
+                                        <td style="min-width: 150px;">
+                                            <div class="small text-secondary">@(string.IsNullOrWhiteSpace(b.ShoeMaterial) ? "Vải / Canvas (chuẩn)" : b.ShoeMaterial)</div>
+                                            <span class="badge bg-light text-dark border mt-1">@b.Quantity đôi</span>
+                                        </td>
+
+                                        <td class="text-nowrap">
+                                            <div class="fw-bold text-dark small">@b.TotalPrice.ToString("N0")đ</div>
+                                            @if (!string.IsNullOrWhiteSpace(b.VoucherCode))
+                                            {
+                                                <div class="text-success fw-semibold" style="font-size: 11px;">
+                                                    <i class="fa-solid fa-tag me-1" style="font-size: 9px;"></i>@b.VoucherCode (-@b.DiscountAmount.ToString("N0")đ)
+                                                </div>
+                                            }
+                                        </td>
+
+                                        <td class="small text-secondary text-nowrap">
+                                            <div><i class="fa-regular fa-calendar me-1 text-muted"></i>@b.CreatedDate.ToString("dd/MM/yyyy")</div>
+                                            <div class="text-muted" style="font-size: 11px;">@b.CreatedDate.ToString("HH:mm")</div>
+                                        </td>
+
+                                        <td class="text-center text-nowrap">
+                                            <span class="status-pill @statusClass">
+                                                <span class="status-dot"></span>
+                                                <span>@b.Status</span>
+                                            </span>
+                                        </td>
+
+                                        <td class="text-center pe-4 text-nowrap">
+                                            <div class="d-inline-flex align-items-center gap-1">
+                                                <button type="button"
+                                                        class="btn btn-outline-primary btn-action-square"
+                                                        title="Xem &amp; Xử lý nhận giày"
+                                                        onclick="openBookingDetailModal(@b.BookingId)">
+                                                    <i class="fa-solid fa-pen-to-square"></i>
+                                                </button>
+                                                @using (Html.BeginForm("Delete", "AdminSpa", new { id = b.BookingId }, FormMethod.Post, new { @class = "d-inline", onsubmit = "return confirm('Bạn có chắc chắn muốn xóa phiếu đặt lịch này không?');" }))
+                                                {
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="btn btn-outline-danger btn-action-square" title="Xóa phiếu đặt lịch">
+                                                        <i class="fa-solid fa-trash-can"></i>
+                                                    </button>
+                                                }
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="8" class="text-center py-5 text-muted">
+                                        <i class="fa-solid fa-inbox fs-1 d-block mb-2 opacity-50"></i>
+                                        <div class="fw-semibold">Chưa có phiếu đặt lịch Spa nào phù hợp</div>
+                                        <small>Thử thay đổi từ khóa hoặc bộ lọc trạng thái để tìm kiếm.</small>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL CHI TIET & QUY TRINH 5 BUOC NHAN GIAY SPA -->
+    <div class="modal fade" id="updateSpaModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header border-bottom px-4 py-3">
+                    <h5 class="modal-title fw-bold fs-6 text-dark">Chi tiết đặt lịch &amp; Tiến trình nhận giày Spa</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body px-4 py-3">
+                    @using (Html.BeginForm("UpdateStatus", "AdminSpa", FormMethod.Post, new { id = "update-status-form" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" id="upd-booking-id" name="bookingId" />
+                        <!-- Header tom tat ma phieu -->
+                        <div class="p-3 rounded-4 border mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2"
+                             style="background-color: #fff1f2; border-color: #ffe4e6 !important;">
+                            <div>
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <span id="modal-code" class="badge font-monospace fw-bold px-2 py-1" style="background: #ffe4e6; color: #be123c;">SPA-...</span>
+                                    <span id="modal-service" class="fw-bold text-dark">—</span>
+                                </div>
+                                <div class="small text-muted mt-1">
+                                    Phiếu: <span id="modal-sub-code" class="font-monospace text-dark fw-semibold">SPA-...</span>
+                                    • Khách: <span id="modal-sub-name" class="fw-bold text-dark">—</span>
+                                    (<span id="modal-sub-phone" class="font-monospace text-primary fw-semibold">—</span>)
+                                </div>
+                            </div>
+                            <div id="modal-status-badge-container"></div>
+                        </div>
+
+                        <!-- Stepper 5 buoc chuan quy trinh PHP -->
+                        <div id="modal-stepper-container" class="mb-3"></div>
+
+                        <!-- 3 Tabs trong Modal -->
+                        <div class="spa-modal-tabs mb-3">
+                            <button type="button" onclick="switchBookingTab('detail')" id="tab-btn-detail" class="spa-modal-tab-btn active">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <span>Thẩm định &amp; Dịch vụ</span>
+                            </button>
+                            <button type="button" onclick="switchBookingTab('progress')" id="tab-btn-progress" class="spa-modal-tab-btn">
+                                <i class="fa-solid fa-clock-rotate-left"></i>
+                                <span>Tiến trình &amp; CSKH</span>
+                                <span id="tab-progress-step-pill" class="badge rounded-pill bg-primary-subtle text-primary" style="font-size: 10px;">1</span>
+                            </button>
+                            <button type="button" onclick="switchBookingTab('shipping')" id="tab-btn-shipping" class="spa-modal-tab-btn">
+                                <i class="fa-solid fa-truck"></i>
+                                <span>Giao nhận &amp; Thanh toán</span>
+                            </button>
+                        </div>
+
+                        <!-- TAB 1: Tham dinh & Dich vu -->
+                        <div id="tab-pane-detail" class="booking-tab-pane">
+                            <div class="row g-3">
+                                <div class="col-lg-7">
+                                    <div class="p-3 bg-light rounded-4 border mb-3">
+                                        <div class="text-uppercase fw-bold text-secondary mb-2" style="font-size: 11px;">
+                                            <i class="fa-solid fa-shoe-prints text-primary me-1"></i>
+                                            Dịch vụ yêu cầu (SL: <span id="modal-qty-badge">1 đôi</span>)
+                                        </div>
+                                        <div class="d-flex align-items-start gap-3 mb-3">
+                                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                                                 style="width: 46px; height: 46px; background: #e0e7ff; color: #4f46e5; font-size: 18px;">
+                                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                            </div>
+                                            <div>
+                                                <div id="modal-service-name" class="fw-bold text-dark">—</div>
+                                                <div id="modal-material-badge" class="small text-muted">Chất liệu: —</div>
+                                                <div class="small text-primary fw-bold mt-1">
+                                                    Hình thức: <span id="modal-pickup-badge" class="text-dark fw-semibold">—</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="bg-white p-3 rounded-3 border small">
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <span class="text-muted">Số lượng dịch vụ:</span>
+                                                <strong id="modal-qty-text">1 đôi</strong>
+                                            </div>
+                                            <div class="d-flex justify-content-between mb-2">
+                                                <span class="text-muted">Chất liệu áp dụng:</span>
+                                                <span id="modal-material-text" class="fw-semibold">Vải / Canvas</span>
+                                            </div>
+                                            <div class="d-flex justify-content-between border-top pt-2">
+                                                <strong class="text-dark">Tổng thanh toán dự kiến:</strong>
+                                                <strong id="modal-price" class="font-monospace text-success fs-6">0đ</strong>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="p-3 bg-light rounded-4 border">
+                                        <div class="text-uppercase fw-bold text-secondary mb-2" style="font-size: 11px;">
+                                            <i class="fa-regular fa-comment-dots text-primary me-1"></i>Ghi chú từ khách hàng
+                                        </div>
+                                        <div id="modal-note" class="bg-white p-3 rounded-3 border small text-secondary fst-italic mb-0">
+                                            "Không có ghi chú thêm."
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-lg-5">
+                                    <div class="p-3 bg-light rounded-4 border mb-3 small">
+                                        <div class="text-uppercase fw-bold text-secondary mb-2" style="font-size: 11px;">
+                                            <i class="fa-solid fa-user-check text-primary me-1"></i>Khách hàng
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <span class="text-muted">Họ và tên:</span>
+                                            <strong id="modal-name" class="text-dark">—</strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <span class="text-muted">Điện thoại:</span>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span id="modal-phone" class="font-monospace fw-bold text-primary">—</span>
+                                                <a id="modal-phone-link" href="#" class="badge bg-success-subtle text-success text-decoration-none px-2 py-1">
+                                                    <i class="fa-solid fa-phone me-1"></i>Gọi ngay
+                                                </a>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="text-muted">Email:</span>
+                                            <span id="modal-email" class="font-monospace text-secondary" style="font-size: 11px;">—</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Khoi hanh dong nghiep vu (nhan giay & chuyen buoc nhanh) -->
+                                    <div class="p-3 rounded-4 border" style="background-color: #eef2ff; border-color: #c7d2fe !important;">
+                                        <div class="d-flex align-items-center justify-content-between mb-2">
+                                            <span class="text-uppercase fw-bold text-primary-emphasis" style="font-size: 11px;">
+                                                <i class="fa-solid fa-bolt text-warning me-1"></i>Hành động nghiệp vụ
+                                            </span>
+                                            <span id="modal-step-badge-mini" class="badge bg-white text-primary border border-primary-subtle">Bước 1/5</span>
+                                        </div>
+
+                                        <div id="modal-action-step-summary" class="small fw-semibold mb-2"></div>
+                                        <div id="modal-advance-buttons" class="d-flex flex-wrap gap-2 mb-3"></div>
+
+                                        <div class="pt-2 border-top border-primary-subtle mb-2">
+                                            <label class="form-label fw-bold text-uppercase mb-1" style="font-size: 11px;">
+                                                Trạng thái xử lý <span class="text-danger">*</span>
+                                            </label>
+                                            <select name="status" id="modal-status-select" required class="form-select form-select-sm fw-bold"
+                                                    onchange="updateBookingModalState(this.value)">
+                                                <option value="Chờ liên hệ">⏳ 1. Chờ liên hệ (Mới gửi)</option>
+                                                <option value="Đã tiếp nhận">📞 2. Đã tiếp nhận (Đã gọi khách)</option>
+                                                <option value="Đang xử lý">✨ 3-4. Đang xử lý (Nhận giày &amp; Spa)</option>
+                                                <option value="Hoàn thành">✅ 5. Hoàn thành (Đã giao &amp; thu tiền)</option>
+                                                <option value="Đã hủy">❌ Đã hủy (Khách hủy hoặc không liên lạc)</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                                <label class="form-label fw-bold text-uppercase mb-0" style="font-size: 11px;">Ghi chú nội bộ</label>
+                                                <div style="font-size: 11px;">
+                                                    <span class="text-muted">Mẫu:</span>
+                                                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 11px;" onclick="insertNoteSample('Đã gọi chốt lịch')">Đã gọi</button> •
+                                                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 11px;" onclick="insertNoteSample('Đã nhận giày tại xưởng')">Nhận giày</button> •
+                                                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 11px;" onclick="insertNoteSample('Đã spa xong đóng gói')">Xong spa</button>
+                                                </div>
+                                            </div>
+                                            <textarea id="upd-staff-notes" name="staffNotes" rows="2" class="form-control form-control-sm"
+                                                      placeholder="Ghi chú điều phối kỹ thuật viên, tình trạng giày khi nhận, hẹn giờ giao..."></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 2: Tien trinh & CSKH -->
+                        <div id="tab-pane-progress" class="booking-tab-pane d-none">
+                            <div class="p-3 bg-light rounded-4 border">
+                                <div class="text-uppercase fw-bold text-secondary mb-3" style="font-size: 11px;">
+                                    <i class="fa-solid fa-list-check text-primary me-1"></i>Checklist Quy trình Chuẩn Chăm sóc &amp; Spa Giày (SoleStyle Standard)
+                                </div>
+                                <div class="d-flex flex-column gap-2 small">
+                                    <div class="bg-white p-2 px-3 rounded-3 border d-flex align-items-start gap-2">
+                                        <i class="fa-solid fa-circle-check text-success mt-1"></i>
+                                        <div>
+                                            <strong>Bước 1: Tiếp nhận yêu cầu online</strong>
+                                            <div class="text-muted" style="font-size: 12px;">Hệ thống ghi nhận thông tin đặt lịch của khách hàng tại website.</div>
+                                        </div>
+                                    </div>
+                                    <div class="bg-white p-2 px-3 rounded-3 border d-flex align-items-start gap-2">
+                                        <i class="fa-solid fa-phone text-primary mt-1"></i>
+                                        <div>
+                                            <strong>Bước 2: CSKH gọi xác nhận &amp; Tư vấn chất liệu</strong>
+                                            <div class="text-muted" style="font-size: 12px;">Kiểm tra chất liệu da/vải, xác nhận phụ thu và địa điểm nhận giày.</div>
+                                        </div>
+                                    </div>
+                                    <div class="bg-white p-2 px-3 rounded-3 border d-flex align-items-start gap-2">
+                                        <i class="fa-solid fa-truck-ramp-box text-info mt-1"></i>
+                                        <div>
+                                            <strong>Bước 3: Nhận giày &amp; Kiểm định hiện trạng (KCS vào)</strong>
+                                            <div class="text-muted" style="font-size: 12px;">Chụp ảnh tình trạng ban đầu, kiểm tra vết ố, bong keo hoặc trầy xước.</div>
+                                        </div>
+                                    </div>
+                                    <div class="bg-white p-2 px-3 rounded-3 border d-flex align-items-start gap-2">
+                                        <i class="fa-solid fa-wand-magic-sparkles text-primary mt-1"></i>
+                                        <div>
+                                            <strong>Bước 4: Tiến hành Spa, Khử khuẩn &amp; Phục hồi chuyên sâu</strong>
+                                            <div class="text-muted" style="font-size: 12px;">Thực hiện làm sạch Nano/Ozone, dưỡng ẩm chuyên biệt cho da lộn/da PU.</div>
+                                        </div>
+                                    </div>
+                                    <div class="bg-white p-2 px-3 rounded-3 border d-flex align-items-start gap-2">
+                                        <i class="fa-solid fa-box-open text-success mt-1"></i>
+                                        <div>
+                                            <strong>Bước 5: Bàn giao khách hàng &amp; Thu phí dịch vụ</strong>
+                                            <div class="text-muted" style="font-size: 12px;">Đóng gói túi bảo quản SoleStyle, bàn giao shipper hoặc trao tại quầy.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 3: Giao nhan & Thanh toan -->
+                        <div id="tab-pane-shipping" class="booking-tab-pane d-none">
+                            <div class="row g-3 small">
+                                <div class="col-sm-6">
+                                    <div class="p-3 bg-light rounded-4 border h-100">
+                                        <div class="text-uppercase fw-bold text-secondary mb-2" style="font-size: 11px;">
+                                            <i class="fa-solid fa-truck text-primary me-1"></i>Phương thức Giao nhận
+                                        </div>
+                                        <div class="bg-white p-3 rounded-3 border">
+                                            <div class="text-muted mb-1">Hình thức đã chọn:</div>
+                                            <div id="modal-tab3-pickup" class="fw-bold text-dark fs-6">Shipper tận nhà (Miễn phí)</div>
+                                            <div class="text-muted mt-1" style="font-size: 12px;">Hỗ trợ giao nhận 2 chiều tại khu vực nội thành hoặc tiếp nhận trực tiếp tại showroom.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="p-3 bg-light rounded-4 border h-100">
+                                        <div class="text-uppercase fw-bold text-secondary mb-2" style="font-size: 11px;">
+                                            <i class="fa-solid fa-credit-card text-success me-1"></i>Thanh toán dịch vụ
+                                        </div>
+                                        <div class="bg-white p-3 rounded-3 border">
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <span class="text-muted">Hình thức:</span>
+                                                <strong class="text-dark">Thanh toán khi nhận lại giày</strong>
+                                            </div>
+                                            <div class="d-flex justify-content-between mb-2">
+                                                <span class="text-muted">Mã voucher:</span>
+                                                <span id="modal-tab3-voucher" class="font-monospace fw-bold text-primary">—</span>
+                                            </div>
+                                            <div class="d-flex justify-content-between border-top pt-2">
+                                                <strong class="text-dark">Tổng tiền thu:</strong>
+                                                <strong id="modal-tab3-total" class="font-monospace text-success fs-6">0đ</strong>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="modal-footer border-top px-4 py-3 d-flex justify-content-between">
+                    <button type="button" onclick="printBookingReceipt()" class="btn btn-light border rounded-3 fw-semibold small d-inline-flex align-items-center gap-2">
+                        <i class="fa-solid fa-print"></i>
+                        <span>In phiếu biên nhận</span>
+                    </button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" form="update-status-form" class="btn btn-indigo rounded-3 px-4 d-inline-flex align-items-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Lưu cập nhật</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TAO PHIEU DAT LICH MOI TAI QUAY / HOTLINE -->
+    <div class="modal fade" id="createSpaModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header border-bottom px-4 py-3">
+                    <h5 class="modal-title fw-bold fs-6">Tạo lịch hẹn Spa giày mới</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body px-4 py-3">
+                    @using (Html.BeginForm("Create", "AdminSpa", FormMethod.Post, new { id = "form-create-booking" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small">Tên khách hàng <span class="text-danger">*</span></label>
+                                <input type="text" name="customerName" required class="form-control" placeholder="Nguyễn Văn A" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small">Số điện thoại <span class="text-danger">*</span></label>
+                                <input type="text" name="phone" required class="form-control" placeholder="0912345678" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-bold small">Email</label>
+                                <input type="email" name="email" class="form-control" placeholder="khachhang@gmail.com" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small">Gói dịch vụ <span class="text-danger">*</span></label>
+                                <select name="serviceCode" id="create-service-code" required class="form-select" onchange="recalculateCreateBookingPrice()">
+                                    @foreach (var svc in Model.Services)
+                                    {
+                                        <option value="@svc.ServiceCode" data-price="@svc.Price">@svc.ServiceName (@svc.Price.ToString("N0")đ)</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small">Chất liệu giày</label>
+                                <select name="shoeMaterial" id="create-shoe-material" class="form-select" onchange="recalculateCreateBookingPrice()">
+                                    <option value="Vải / Canvas (chuẩn)" data-mult="1">Vải / Canvas (chuẩn)</option>
+                                    <option value="Da trơn / Da PU (+10%)" data-mult="1.1">Da trơn / Da PU (+10%)</option>
+                                    <option value="Da lộn / Nubuck (+15%)" data-mult="1.15">Da lộn / Nubuck (+15%)</option>
+                                    <option value="Da thật cao cấp (+20%)" data-mult="1.2">Da thật cao cấp (+20%)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold small">Số lượng đôi</label>
+                                <input type="number" name="quantity" id="create-quantity" value="1" min="1" max="20" class="form-control text-center fw-bold"
+                                       oninput="recalculateCreateBookingPrice()" onchange="recalculateCreateBookingPrice()" />
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label fw-bold small">Tổng tiền ước tính (đ) <span class="text-danger">*</span></label>
+                                <input type="number" name="totalPrice" id="create-total-price" value="150000" min="0" step="1000" required class="form-control fw-bold text-success" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small">Hình thức nhận giày</label>
+                                <select name="pickupMethod" id="create-pickup-method" class="form-select" onchange="recalculateCreateBookingPrice()">
+                                    <option value="Khách gửi tại cửa hàng (-30.000đ)" data-fee="-30000">Khách gửi tại cửa hàng (-30.000đ)</option>
+                                    <option value="Shipper tận nhà (Miễn phí)" data-fee="0" selected>Shipper tận nhà (Miễn phí)</option>
+                                    <option value="Hỏa tốc nội thành (+40.000đ)" data-fee="40000">Hỏa tốc nội thành (+40.000đ)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small">Trạng thái khởi tạo</label>
+                                <select name="status" class="form-select fw-semibold">
+                                    <option value="Đã tiếp nhận">📞 Đã tiếp nhận</option>
+                                    <option value="Chờ liên hệ">⏳ Chờ liên hệ</option>
+                                    <option value="Đang xử lý">✨ Đang xử lý</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small">Ghi chú từ khách</label>
+                                <input type="text" name="note" class="form-control" placeholder="VD: Đế bị ố vàng, cần xử lý mùi..." />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small">Ghi chú kỹ thuật viên</label>
+                                <input type="text" name="staffNotes" class="form-control" placeholder="VD: Đã nhận trực tiếp tại quầy" />
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer border-top px-4 py-3">
+                    <button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" form="form-create-booking" class="btn btn-indigo rounded-3 px-4 d-inline-flex align-items-center gap-2">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Tạo phiếu đặt lịch</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const bookingsList = @Html.Raw(JsonConvert.SerializeObject(bookingJsonList));
+        const bookingsById = {};
+        bookingsList.forEach(item => { bookingsById[item.id] = item; });
+
+        let currentBooking = null;
+        let searchTimer = null;
+
+        // Tinh tu dong tong tien khi tao phieu tai quay
+        function recalculateCreateBookingPrice() {
+            const svcSel = document.getElementById("create-service-code");
+            const matSel = document.getElementById("create-shoe-material");
+            const pickSel = document.getElementById("create-pickup-method");
+            const qtyInput = document.getElementById("create-quantity");
+            const totalInput = document.getElementById("create-total-price");
+            if (!svcSel || !totalInput) return;
+
+            const basePrice = parseFloat(svcSel.options[svcSel.selectedIndex]?.dataset.price || "0") || 0;
+            const mult = parseFloat(matSel?.options[matSel.selectedIndex]?.dataset.mult || "1") || 1;
+            const pickupFee = parseFloat(pickSel?.options[pickSel.selectedIndex]?.dataset.fee || "0") || 0;
+            const qty = Math.max(1, parseInt(qtyInput?.value || "1", 10));
+
+            const total = Math.max(0, Math.round(basePrice * mult * qty + pickupFee));
+            totalInput.value = total;
+        }
+
+        function getBookingStepInfo(status) {
+            switch (status) {
+                case "Chờ liên hệ":
+                    return { step: 1, isRej: false, badgeClass: "status-amber", label: "Chờ liên hệ" };
+                case "Đã tiếp nhận":
+                    return { step: 2, isRej: false, badgeClass: "status-blue", label: "Đã tiếp nhận" };
+                case "Đang xử lý":
+                    return { step: 4, isRej: false, badgeClass: "status-purple", label: "Đang xử lý" };
+                case "Hoàn thành":
+                    return { step: 5, completedAll: true, isRej: false, badgeClass: "status-emerald", label: "Hoàn thành" };
+                case "Đã hủy":
+                    return { step: 1, isRej: true, badgeClass: "status-rose", label: "Đã hủy" };
+                default:
+                    return { step: 1, isRej: false, badgeClass: "status-gray", label: status };
+            }
+        }
+
+        function renderBookingStepper(status) {
+            const info = getBookingStepInfo(status);
+            const labels = ["1. Tiếp nhận", "2. Xác nhận", "3. Nhận giày", "4. Đang Spa", "5. Hoàn tất"];
+
+            let html = '<div class="spa-stepper-box"><div class="spa-stepper-track">';
+            labels.forEach((lbl, idx) => {
+                const s = idx + 1;
+                if (idx > 0) {
+                    const lineDone = !info.isRej && info.step > s - 1;
+                    html += `<div class="spa-step-line ${lineDone ? "done" : ""}"></div>`;
+                }
+
+                let circleClass = "pending";
+                let circleIcon = s;
+                if (info.isRej && s === info.step) {
+                    circleClass = "cancelled";
+                    circleIcon = '<i class="fa-solid fa-xmark"></i>';
+                } else if (!info.isRej && (info.completedAll || info.step > s)) {
+                    circleClass = "done";
+                    circleIcon = '<i class="fa-solid fa-check"></i>';
+                } else if (!info.isRej && info.step === s) {
+                    circleClass = "active";
+                    circleIcon = s;
+                }
+
+                let labelClass = "";
+                if (info.isRej && s === info.step) labelClass = "cancelled";
+                else if (!info.isRej && info.step >= s) labelClass = "reached";
+
+                html += `
+                    <div class="spa-step-node">
+                        <div class="spa-step-circle ${circleClass}">${circleIcon}</div>
+                        <div class="spa-step-label ${labelClass}">${lbl}</div>
+                    </div>`;
+            });
+            html += "</div></div>";
+            return html;
+        }
+
+        function updateBookingModalState(status) {
+            const info = getBookingStepInfo(status);
+
+            const stepper = document.getElementById("modal-stepper-container");
+            if (stepper) stepper.innerHTML = renderBookingStepper(status);
+
+            const badgeBox = document.getElementById("modal-status-badge-container");
+            if (badgeBox) {
+                badgeBox.innerHTML = `<span class="status-pill ${info.badgeClass}"><span class="status-dot"></span><span>${info.label}</span></span>`;
+            }
+
+            const mini = document.getElementById("modal-step-badge-mini");
+            if (mini) mini.textContent = info.isRej ? "Đã hủy" : `Bước ${info.step}/5`;
+
+            const pill = document.getElementById("tab-progress-step-pill");
+            if (pill) pill.textContent = info.isRej ? "X" : info.step;
+
+            const summary = document.getElementById("modal-action-step-summary");
+            const btns = document.getElementById("modal-advance-buttons");
+
+            if (status === "Đã hủy") {
+                if (summary) summary.innerHTML = '<span class="text-danger"><i class="fa-solid fa-circle-xmark me-1"></i>Phiếu đặt lịch này đã bị hủy.</span>';
+                if (btns) btns.innerHTML = `
+                    <button type="button" onclick="setBookingStatus('Chờ liên hệ')" class="btn btn-sm btn-outline-secondary rounded-3 fw-semibold">
+                        <i class="fa-solid fa-rotate-left me-1"></i>Khôi phục về Bước 1
+                    </button>`;
+            } else if (status === "Hoàn thành") {
+                if (summary) summary.innerHTML = '<span class="text-success"><i class="fa-solid fa-circle-check me-1"></i>Đã hoàn tất toàn bộ quy trình 5 bước Spa giày.</span>';
+                if (btns) btns.innerHTML = "";
+            } else {
+                let nextBtn = "";
+                if (status === "Chờ liên hệ") {
+                    if (summary) summary.innerHTML = '<span class="text-primary"><i class="fa-solid fa-arrow-right me-1"></i>Chờ CSKH gọi xác nhận đơn &amp; chốt giờ lấy giày.</span>';
+                    nextBtn = `
+                        <button type="button" onclick="setBookingStatus('Đã tiếp nhận')" class="btn btn-sm btn-indigo rounded-3">
+                            <i class="fa-solid fa-phone me-1"></i>Bước 2: Xác nhận &amp; Đã gọi khách
+                        </button>`;
+                } else if (status === "Đã tiếp nhận") {
+                    if (summary) summary.innerHTML = '<span class="text-primary"><i class="fa-solid fa-arrow-right me-1"></i>Đã chốt lịch, đang nhận giày từ khách / shipper.</span>';
+                    nextBtn = `
+                        <button type="button" onclick="setBookingStatus('Đang xử lý')" class="btn btn-sm btn-indigo rounded-3">
+                            <i class="fa-solid fa-wand-magic-sparkles me-1"></i>Bước 3-4: Đã nhận giày &amp; Làm Spa
+                        </button>`;
+                } else if (status === "Đang xử lý") {
+                    if (summary) summary.innerHTML = '<span class="text-primary"><i class="fa-solid fa-arrow-right me-1"></i>Kỹ thuật viên đang xử lý giày. Chuẩn bị bàn giao.</span>';
+                    nextBtn = `
+                        <button type="button" onclick="setBookingStatus('Hoàn thành')" class="btn btn-sm btn-success rounded-3 fw-semibold">
+                            <i class="fa-solid fa-check-double me-1"></i>Bước 5: Hoàn tất &amp; Bàn giao giày
+                        </button>`;
+                }
+
+                if (btns) {
+                    btns.innerHTML = nextBtn + `
+                        <button type="button" onclick="setBookingStatus('Đã hủy')" class="btn btn-sm btn-outline-danger rounded-3 fw-semibold">
+                            <i class="fa-solid fa-ban me-1"></i>Hủy phiếu
+                        </button>`;
+                }
+            }
+        }
+
+        function setBookingStatus(newStatus) {
+            const sel = document.getElementById("modal-status-select");
+            if (sel) sel.value = newStatus;
+            updateBookingModalState(newStatus);
+        }
+
+        function switchBookingTab(tabKey) {
+            document.querySelectorAll(".spa-modal-tab-btn").forEach(b => b.classList.remove("active"));
+            document.querySelectorAll(".booking-tab-pane").forEach(p => p.classList.add("d-none"));
+
+            document.getElementById("tab-btn-" + tabKey)?.classList.add("active");
+            document.getElementById("tab-pane-" + tabKey)?.classList.remove("d-none");
+        }
+
+        function insertNoteSample(text) {
+            const ta = document.getElementById("upd-staff-notes");
+            if (!ta) return;
+            ta.value = ta.value.trim() ? (ta.value.trim() + " • " + text) : text;
+        }
+
+        function openBookingDetailModal(bookingId) {
+            const b = bookingsById[bookingId];
+            if (!b) return;
+            currentBooking = b;
+
+            document.getElementById("upd-booking-id").value = b.id;
+            document.getElementById("modal-code").textContent = b.bookingCode;
+            document.getElementById("modal-service").textContent = b.serviceName;
+            document.getElementById("modal-sub-code").textContent = b.bookingCode;
+            document.getElementById("modal-sub-name").textContent = b.customerName;
+            document.getElementById("modal-sub-phone").textContent = b.phone;
+
+            document.getElementById("modal-service-name").textContent = b.serviceName;
+            document.getElementById("modal-material-badge").textContent = "Chất liệu: " + b.shoeMaterial;
+            document.getElementById("modal-pickup-badge").textContent = b.pickupMethod;
+            document.getElementById("modal-qty-badge").textContent = b.quantity + " đôi";
+            document.getElementById("modal-qty-text").textContent = b.quantity + " đôi";
+            document.getElementById("modal-material-text").textContent = b.shoeMaterial;
+            document.getElementById("modal-price").textContent = Number(b.totalPrice).toLocaleString("vi-VN") + "đ";
+            document.getElementById("modal-note").textContent = b.note ? `"${b.note}"` : '"Không có ghi chú thêm."';
+
+            document.getElementById("modal-name").textContent = b.customerName;
+            document.getElementById("modal-phone").textContent = b.phone;
+            document.getElementById("modal-phone-link").href = "tel:" + b.phone;
+            document.getElementById("modal-email").textContent = b.email || "Không có email";
+
+            document.getElementById("modal-status-select").value = b.status;
+            document.getElementById("upd-staff-notes").value = b.staffNotes || "";
+
+            document.getElementById("modal-tab3-pickup").textContent = b.pickupMethod;
+            document.getElementById("modal-tab3-voucher").textContent = b.voucherCode
+                ? `${b.voucherCode} (-${Number(b.discountAmount || 0).toLocaleString("vi-VN")}đ)`
+                : "Không áp dụng";
+            document.getElementById("modal-tab3-total").textContent = Number(b.totalPrice).toLocaleString("vi-VN") + "đ";
+
+            switchBookingTab("detail");
+            updateBookingModalState(b.status);
+
+            const modalEl = document.getElementById("updateSpaModal");
+            if (modalEl && window.bootstrap) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            }
+        }
+
+        function printBookingReceipt() {
+            if (!currentBooking) return;
+            const b = currentBooking;
+            const printWin = window.open("", "_blank", "width=850,height=750");
+            if (!printWin) {
+                window.print();
+                return;
+            }
+            const html = `
+            <!DOCTYPE html>
+            <html lang="vi">
+            <head>
+                <meta charset="UTF-8">
+                <title>Phiếu Tiếp Nhận Spa Giày - ${b.bookingCode}</title>
+                <style>
+                    * { box-sizing: border-box; }
+                    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111827; padding: 28px; line-height: 1.5; font-size: 13px; }
+                    .header { text-align: center; border-bottom: 2px dashed #9ca3af; padding-bottom: 16px; margin-bottom: 20px; }
+                    .brand { font-size: 22px; font-weight: 900; letter-spacing: 1px; color: #4338ca; text-transform: uppercase; }
+                    .title { font-size: 15px; font-weight: 700; margin-top: 4px; text-transform: uppercase; }
+                    .code { font-size: 13px; color: #4b5563; font-family: monospace; margin-top: 4px; }
+                    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+                    .box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; }
+                    .box-title { font-weight: 700; font-size: 11px; text-transform: uppercase; color: #6b7280; margin-bottom: 8px; border-bottom: 1px solid #e5e7eb; padding-bottom: 4px; }
+                    .row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #f3f4f6; }
+                    .row:last-child { border-bottom: none; }
+                    .label { color: #6b7280; }
+                    .val { font-weight: 600; text-align: right; }
+                    .highlight { font-size: 16px; color: #059669; font-weight: 800; font-family: monospace; }
+                    .signatures { display: flex; justify-content: space-between; margin-top: 40px; text-align: center; }
+                    .sig-box { width: 45%; }
+                    .sig-line { margin-top: 55px; border-top: 1px dotted #9ca3af; font-size: 12px; color: #6b7280; padding-top: 4px; }
+                    @@media print { body { padding: 0; } }
+                </style>
+            </head>
+            <body>
+                <div class="header">
+                    <div class="brand">SOLESTYLE SHOE CARE &amp; SPA</div>
+                    <div class="title">PHIẾU TIẾP NHẬN DỊCH VỤ SPA GIÀY</div>
+                    <div class="code">Mã phiếu: <b>${b.bookingCode}</b> | Ngày tạo: ${b.createdDateShort}</div>
+                </div>
+                <div class="grid">
+                    <div class="box">
+                        <div class="box-title">Thông tin khách hàng</div>
+                        <div class="row"><span class="label">Họ và tên:</span><span class="val">${b.customerName}</span></div>
+                        <div class="row"><span class="label">Số điện thoại:</span><span class="val">${b.phone}</span></div>
+                        <div class="row"><span class="label">Email:</span><span class="val">${b.email || "Không có"}</span></div>
+                        <div class="row"><span class="label">Giao nhận:</span><span class="val">${b.pickupMethod}</span></div>
+                    </div>
+                    <div class="box">
+                        <div class="box-title">Dịch vụ chăm sóc &amp; Spa</div>
+                        <div class="row"><span class="label">Gói dịch vụ:</span><span class="val">${b.serviceName}</span></div>
+                        <div class="row"><span class="label">Chất liệu giày:</span><span class="val">${b.shoeMaterial}</span></div>
+                        <div class="row"><span class="label">Số lượng:</span><span class="val">${b.quantity} đôi</span></div>
+                        <div class="row"><span class="label">Trạng thái:</span><span class="val">${b.status}</span></div>
+                    </div>
+                </div>
+                <div style="background: #f8fafc; border: 1px solid #cbd5e1; padding: 14px; border-radius: 8px; margin-bottom: 20px;">
+                    <div class="row" style="border: none;">
+                        <span class="label" style="font-weight: 700; color: #1e293b; font-size: 14px;">TỔNG THANH TOÁN DỰ KIẾN:</span>
+                        <span class="val highlight">${Number(b.totalPrice).toLocaleString("vi-VN")}đ</span>
+                    </div>
+                    ${b.note ? `<div style="font-size: 12px; color: #475569; margin-top: 6px; font-style: italic;">Ghi chú khách hàng: "${b.note}"</div>` : ""}
+                    ${b.staffNotes ? `<div style="font-size: 12px; color: #4338ca; margin-top: 4px;">Ghi chú nội bộ: ${b.staffNotes}</div>` : ""}
+                </div>
+                <div class="signatures">
+                    <div class="sig-box">
+                        <b>Khách hàng gửi giày</b><br><span style="font-size: 11px; color: #6b7280;">(Ký và ghi rõ họ tên)</span>
+                        <div class="sig-line">Đã kiểm tra hiện trạng giày</div>
+                    </div>
+                    <div class="sig-box">
+                        <b>Đại diện SoleStyle</b><br><span style="font-size: 11px; color: #6b7280;">(Ký và xác nhận)</span>
+                        <div class="sig-line">Nhân viên tiếp nhận</div>
+                    </div>
+                </div>
+                <script>window.onload = function() { window.print(); };<\/script>
+            </body>
+            </html>`;
+            printWin.document.write(html);
+            printWin.document.close();
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            recalculateCreateBookingPrice();
+
+            const sidebar = document.getElementById("adminSidebar");
+            const overlay = document.getElementById("adminSidebarOverlay");
+
+            document.getElementById("sidebarToggleBtn")?.addEventListener("click", function () {
+                document.body.classList.toggle("sidebar-collapsed");
+            });
+
+            document.getElementById("mobileSidebarBtn")?.addEventListener("click", function () {
+                sidebar?.classList.toggle("open");
+                overlay?.classList.toggle("show");
+            });
+
+            overlay?.addEventListener("click", function () {
+                sidebar?.classList.remove("open");
+                overlay?.classList.remove("show");
+            });
+
+            const filterForm = document.getElementById("filter-service-form");
+            const searchInput = document.getElementById("booking-search");
+            const topSearch = document.getElementById("spaTopSearch");
+
+            if (searchInput && filterForm) {
+                searchInput.addEventListener("input", function () {
+                    if (topSearch) topSearch.value = searchInput.value;
+                    clearTimeout(searchTimer);
+                    searchTimer = setTimeout(() => filterForm.submit(), 500);
+                });
+            }
+
+            if (topSearch && searchInput && filterForm) {
+                topSearch.addEventListener("input", function () {
+                    searchInput.value = topSearch.value;
+                    clearTimeout(searchTimer);
+                    searchTimer = setTimeout(() => filterForm.submit(), 500);
+                });
+            }
+        });
+    </script>
+</body>
+</html>

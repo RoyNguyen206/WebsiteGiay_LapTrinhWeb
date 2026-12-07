@@ -141,34 +141,45 @@ GO
 -- =============================================
 
 -- Seed Brands
-SET IDENTITY_INSERT dbo.Brands ON;
-INSERT INTO dbo.Brands (BrandId, BrandName, LogoUrl, Description) VALUES
-(1, N'Nike', '~/assets/img/logoNike.png', N'Thương hiệu thể thao hàng đầu thế giới'),
-(2, N'Adidas', '~/assets/img/logoAdidas.png', N'Biểu tượng phong cách và thể thao từ Đức'),
-(3, N'Converse', '~/assets/img/logoConverse.png', N'Huyền thoại giày bóng rổ và phong cách đường phố'),
-(4, N'Puma', '~/assets/img/logoPuma.png', N'Tốc độ và phong cách năng động hiện đại'),
-(5, N'New Balance', '~/assets/img/logoNewBalance.png', N'Chất lượng thủ công vượt trội và êm ái tối đa');
-SET IDENTITY_INSERT dbo.Brands OFF;
+IF NOT EXISTS (SELECT 1 FROM dbo.Brands)
+BEGIN
+    SET IDENTITY_INSERT dbo.Brands ON;
+    INSERT INTO dbo.Brands (BrandId, BrandName, LogoUrl, Description) VALUES
+    (1, N'Nike', '~/assets/img/logoNike.png', N'Thương hiệu thể thao hàng đầu thế giới'),
+    (2, N'Adidas', '~/assets/img/logoAdidas.png', N'Biểu tượng phong cách và thể thao từ Đức'),
+    (3, N'Converse', '~/assets/img/logoConverse.png', N'Huyền thoại giày bóng rổ và phong cách đường phố'),
+    (4, N'Puma', '~/assets/img/logoPuma.png', N'Tốc độ và phong cách năng động hiện đại'),
+    (5, N'New Balance', '~/assets/img/logoNewBalance.png', N'Chất lượng thủ công vượt trội và êm ái tối đa');
+    SET IDENTITY_INSERT dbo.Brands OFF;
+END
 GO
 
 -- Seed Categories
-SET IDENTITY_INSERT dbo.Categories ON;
-INSERT INTO dbo.Categories (CategoryId, CategoryName, Slug, Description) VALUES
-(1, N'Giày', 'giay', N'Các dòng giày thể thao, sneaker chính hãng'),
-(2, N'Dép', 'dep', N'Dép quai ngang, dép xỏ ngón tiện lợi và thời trang'),
-(3, N'Nón', 'non', N'Nón lưỡi trai, nón bucket phong cách'),
-(4, N'Phụ kiện', 'phu-kien', N'Balo, vớ, túi thể thao chính hãng');
-SET IDENTITY_INSERT dbo.Categories OFF;
+IF NOT EXISTS (SELECT 1 FROM dbo.Categories)
+BEGIN
+    SET IDENTITY_INSERT dbo.Categories ON;
+    INSERT INTO dbo.Categories (CategoryId, CategoryName, Slug, Description) VALUES
+    (1, N'Giày', 'giay', N'Các dòng giày thể thao, sneaker chính hãng'),
+    (2, N'Dép', 'dep', N'Dép quai ngang, dép xỏ ngón tiện lợi và thời trang'),
+    (3, N'Nón', 'non', N'Nón lưỡi trai, nón bucket phong cách'),
+    (4, N'Phụ kiện', 'phu-kien', N'Balo, vớ, túi thể thao chính hãng');
+    SET IDENTITY_INSERT dbo.Categories OFF;
+END
 GO
 
 -- Seed Users
-SET IDENTITY_INSERT dbo.Users ON;
-INSERT INTO dbo.Users (UserId, FullName, Email, Password, PhoneNumber, Address, Role, CreatedDate) VALUES
-(1, N'Quản Trị Viên', 'admin@solestyle.vn', 'admin', '0368068274', N'140 Lê Trọng Tấn, Tây Thạnh, Tân Phú, TP.HCM', 'Admin', GETDATE()),
-(2, N'Nguyễn Văn An', 'an.nguyen@example.com', '123', '0901234567', N'123 CMT8, Quận 3, TP.HCM', 'Customer', GETDATE());
-SET IDENTITY_INSERT dbo.Users OFF;
+IF NOT EXISTS (SELECT 1 FROM dbo.Users)
+BEGIN
+    SET IDENTITY_INSERT dbo.Users ON;
+    INSERT INTO dbo.Users (UserId, FullName, Email, Password, PhoneNumber, Address, Role, CreatedDate) VALUES
+    (1, N'Quản Trị Viên', 'admin@solestyle.vn', 'admin', '0368068274', N'140 Lê Trọng Tấn, Tây Thạnh, Tân Phú, TP.HCM', 'Admin', GETDATE()),
+    (2, N'Nguyễn Văn An', 'an.nguyen@example.com', '123', '0901234567', N'123 CMT8, Quận 3, TP.HCM', 'Customer', GETDATE());
+    SET IDENTITY_INSERT dbo.Users OFF;
+END
 GO
 
+IF NOT EXISTS (SELECT 1 FROM dbo.Products)
+BEGIN
 SET IDENTITY_INSERT dbo.Products ON;
 
 INSERT INTO dbo.Products (ProductId, ProductName, BrandId, CategoryId, TargetAudience, ProductType, Price, OldPrice, Rating, ReviewCount, Stock, Badge, ImageUrl, Description, IsFeatured, IsActive, CreatedDate) VALUES (1, N'Giày Nike Air Jordan 1 Retro High OG', 1, 1, N'Nam', N'Sneakers bóng rổ', 3990000, 4590000, 4.9, 18, 6, N'new', '~/assets/img/Untitled - June 20, 2026 at 02.06.14 (4) (16).png', N'Thiết kế cổ cao, đệm êm và phối màu dễ mặc cho cả đi học, đi chơi hoặc phối streetwear.', 1, 1, GETDATE());
@@ -222,8 +233,11 @@ INSERT INTO dbo.Products (ProductId, ProductName, BrandId, CategoryId, TargetAud
 INSERT INTO dbo.Products (ProductId, ProductName, BrandId, CategoryId, TargetAudience, ProductType, Price, OldPrice, Rating, ReviewCount, Stock, Badge, ImageUrl, Description, IsFeatured, IsActive, CreatedDate) VALUES (53, N'Jordan Franchise', 1, 2, N'Unisex', N'Dép', 889000, 0, 0, 0, 20, N'Được đánh giá cao', '~/assets/img/JORDAN+FRANCHISE+SLIDE_3.avif', N'Dép Jordan Franchise được làm từ bọt bền và linh hoạt, hỗ trợ từng bước đi, có đường cong nhẹ ở lòng bàn chân giúp giữ vừa vặn an toàn và nổi bật với logo Jumpman phía trước.', 0, 1, GETDATE());
 
 SET IDENTITY_INSERT dbo.Products OFF;
+END
 GO
 
+IF NOT EXISTS (SELECT 1 FROM dbo.ProductColors)
+BEGIN
 INSERT INTO dbo.ProductColors (ProductId, ColorName, HexCode, ImageUrl) VALUES (1, N'Hồng phấn', '#E6CFD1', '~/assets/img/Untitled - June 20, 2026 at 02.06.14 (4) (16).png');
 INSERT INTO dbo.ProductColors (ProductId, ColorName, HexCode, ImageUrl) VALUES (1, N'Olive Green', '#767B66', '~/assets/img/BLAZER+MID+''77+OD+NBY (3).avif');
 INSERT INTO dbo.ProductColors (ProductId, ColorName, HexCode, ImageUrl) VALUES (1, N'Xám', '#9ca3af', '~/assets/img/BLAZER+MID+''77+OD+NBY (2).avif');
@@ -320,9 +334,11 @@ INSERT INTO dbo.ProductColors (ProductId, ColorName, HexCode, ImageUrl) VALUES (
 INSERT INTO dbo.ProductColors (ProductId, ColorName, HexCode, ImageUrl) VALUES (53, N'Đen/Trắng', '#d8d4d4', '~/assets/img/JORDAN+FRANCHISE+SLIDE_3.avif');
 INSERT INTO dbo.ProductColors (ProductId, ColorName, HexCode, ImageUrl) VALUES (53, N'Đen', '#000000', '~/assets/img/JORDAN+FRANCHISE+SLIDE.avif');
 INSERT INTO dbo.ProductColors (ProductId, ColorName, HexCode, ImageUrl) VALUES (53, N'Trắng', '#FFFFFF', '~/assets/img/JORDAN+FRANCHISE+SLIDE_2.avif');
-
+END
 GO
 
+IF NOT EXISTS (SELECT 1 FROM dbo.ProductSizes)
+BEGIN
 INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (1, '39');
 INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (1, '40');
 INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (1, '41');
@@ -592,12 +608,12 @@ INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (42, 'M12/W13.5');
 INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (42, 'M13/W14.5');
 INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (42, 'M14/W15.5');
 INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (42, 'M15/W16.5');
-INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (43, 'Một kích cỡ');
-INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (44, 'Một kích cỡ');
-INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (45, 'Một kích cỡ');
-INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (46, 'Một kích cỡ');
-INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (47, 'Một kích cỡ');
-INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (48, 'Một kích cỡ');
+INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (43, N'Một kích cỡ');
+INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (44, N'Một kích cỡ');
+INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (45, N'Một kích cỡ');
+INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (46, N'Một kích cỡ');
+INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (47, N'Một kích cỡ');
+INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (48, N'Một kích cỡ');
 INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (49, 'S/M');
 INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (49, 'M/L');
 INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (49, 'L/XL');
@@ -619,19 +635,24 @@ INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (52, 'EU 44');
 INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (52, 'EU 45');
 INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (52, 'EU 46');
 INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (52, 'EU 47.5');
-INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (53, 'Một kích cỡ');
-
+INSERT INTO dbo.ProductSizes (ProductId, SizeValue) VALUES (53, N'Một kích cỡ');
+END
 GO
 
-
-SET IDENTITY_INSERT dbo.Orders ON;
-INSERT INTO dbo.Orders (OrderId, UserId, CustomerName, CustomerPhone, CustomerEmail, ShippingAddress, Note, TotalAmount, PaymentMethod, OrderStatus, OrderDate) VALUES
-(1001, 2, N'Nguyễn Văn An', '0901234567', 'an.nguyen@example.com', N'123 CMT8, Quận 3, TP.HCM', N'Giao giờ hành chính', 3990000, 'COD', N'Đang giao', DATEADD(day, -2, GETDATE()));
-SET IDENTITY_INSERT dbo.Orders OFF;
+IF NOT EXISTS (SELECT 1 FROM dbo.Orders)
+BEGIN
+    SET IDENTITY_INSERT dbo.Orders ON;
+    INSERT INTO dbo.Orders (OrderId, UserId, CustomerName, CustomerPhone, CustomerEmail, ShippingAddress, Note, TotalAmount, PaymentMethod, OrderStatus, OrderDate) VALUES
+    (1001, 2, N'Nguyễn Văn An', '0901234567', 'an.nguyen@example.com', N'123 CMT8, Quận 3, TP.HCM', N'Giao giờ hành chính', 3990000, 'COD', N'Đang giao', DATEADD(day, -2, GETDATE()));
+    SET IDENTITY_INSERT dbo.Orders OFF;
+END
 GO
 
-INSERT INTO dbo.OrderDetails (OrderId, ProductId, SelectedColor, SelectedSize, Quantity, UnitPrice) VALUES
-(1001, 1, N'Hồng phấn', '41', 1, 3990000);
+IF NOT EXISTS (SELECT 1 FROM dbo.OrderDetails)
+BEGIN
+    INSERT INTO dbo.OrderDetails (OrderId, ProductId, SelectedColor, SelectedSize, Quantity, UnitPrice) VALUES
+    (1001, 1, N'Hồng phấn', '41', 1, 3990000);
+END
 GO
 
 PRINT N'Cơ sở dữ liệu ShoeStoreDB đã được khởi tạo và chèn dữ liệu mẫu thành công!';
@@ -699,9 +720,212 @@ GO
 update Promotions
 set ImageUrl = N'~/assets/img/UuDaiSinhNhat_SuKien_3.avif'
 where title = N'ƯU ĐÃI SINH NHẬT - GIẢM ĐẾN 20%'
+GO
 
+-- =============================================
+-- 9. BANG DICH VU SPA & CHAM SOC GIAY (SPA SERVICES)
+-- =============================================
+IF OBJECT_ID('dbo.SpaServices', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.SpaServices (
+        ServiceId INT IDENTITY(1,1) PRIMARY KEY,
+        ServiceCode NVARCHAR(30) NOT NULL UNIQUE,
+        ServiceName NVARCHAR(150) NOT NULL,
+        SubTitle NVARCHAR(200) NULL,
+        Description NVARCHAR(500) NULL,
+        Price DECIMAL(18,0) NOT NULL DEFAULT 0,
+        Duration NVARCHAR(50) NULL,
+        IconClass NVARCHAR(80) NULL,
+        BadgeColor NVARCHAR(40) NULL,
+        Features NVARCHAR(500) NULL,
+        IsPopular BIT NOT NULL DEFAULT 0,
+        IsActive BIT NOT NULL DEFAULT 1,
+        DisplayOrder INT NOT NULL DEFAULT 0
+    );
+END
+GO
 
-SELECT *
-FROM dbo.Promotions
-ORDER BY DisplayOrder;
-select * from dbo.Users
+IF NOT EXISTS (SELECT 1 FROM dbo.SpaServices)
+BEGIN
+    INSERT INTO dbo.SpaServices (ServiceCode, ServiceName, SubTitle, Description, Price, Duration, IconClass, BadgeColor, Features, IsPopular, IsActive, DisplayOrder) VALUES
+    (N'SVC-CLEAN', N'Vệ Sinh Chuyên Sâu', N'Loại bỏ 99.9% vi khuẩn & vết bẩn', N'Dung dịch hữu cơ nhập khẩu + máy Ozone diệt khuẩn, khử mùi hôi triệt để.', 150000, N'24 giờ', N'bi-stars', N'emerald', N'Vệ sinh toàn bộ upper|Khử mùi Ozone|Làm sạch đế + viền|Phủ Nano chống bẩn', 0, 1, 1),
+    (N'SVC-LEATHER', N'Spa Phục Hồi Da', N'Hồi sinh da lộn & da bong tróc', N'Dưỡng ẩm da lộn, sơn phủ lại màu gốc, xử lý da ố vàng, đánh bóng da trơn.', 350000, N'48 giờ', N'bi-magic', N'teal', N'Dưỡng ẩm da lộn|Sơn phủ lại màu gốc|Xử lý da bong tróc|Đánh bóng da trơn', 1, 1, 2),
+    (N'SVC-PREMIUM', N'Gói Premium Toàn Diện', N'Hồi sinh toàn diện + phủ Nano 12 tháng', N'Combo chăm sóc chuyên sâu toàn diện cho giày sưu tầm, bảo hành 12 tháng kèm hộp bảo quản.', 650000, N'48 giờ', N'bi-gem', N'amber', N'Tất cả quyền lợi Spa Phục Hồi Da|Vá keo + thay dây miễn phí|Làm mới đế ố vàng|Phủ Nano 12 tháng & bảo hành 12 tháng', 0, 1, 3),
+    (N'SVC-REPAIR', N'Sửa Chữa & Vá Keo', N'Phục hồi kết cấu giày chắc chắn', N'Vá keo bong chuyên dụng, thay dây, khâu vá rách, phục hồi và dán đế cao su.', 200000, N'36 giờ', N'bi-tools', N'orange', N'Vá keo chuyên dụng|Thay dây & phụ kiện|Khâu vá vết rách|Phục hồi & dán đế cao su', 0, 1, 4),
+    (N'SVC-CUSTOM', N'Custom Vẽ Giày', N'Độc bản 100% theo concept riêng', N'Vẽ custom nghệ thuật với màu Angelus chính hãng, đính charm đá, phủ bóng chống trầy.', 800000, N'5-7 ngày', N'bi-palette', N'purple', N'Thiết kế custom theo concept|Sơn Angelus chính hãng|Thêu tên hoặc ký hiệu riêng|Phủ bóng bảo vệ chống thấm', 0, 1, 5),
+    (N'SVC-SCAN3D', N'Tư Vấn Size & Form Giày', N'Đo chân & kiểm tra form chuẩn xác', N'Đo chiều dài - bề ngang bàn chân tại showroom, phân tích form chân và gợi ý dòng giày phù hợp.', 0, N'Tại showroom', N'bi-rulers', N'blue', N'Đo kích thước bàn chân chuẩn|Phân tích form chân bè/thon|Tư vấn 1-1 cùng chuyên viên|Gợi ý size từng thương hiệu', 0, 1, 6);
+END
+GO
+
+-- =============================================
+-- 10. BANG DAT LICH DICH VU SPA (SERVICE BOOKINGS)
+-- =============================================
+IF OBJECT_ID('dbo.ServiceBookings', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ServiceBookings (
+        BookingId INT IDENTITY(1,1) PRIMARY KEY,
+        BookingCode NVARCHAR(30) NOT NULL UNIQUE,
+        UserId INT NULL FOREIGN KEY REFERENCES dbo.Users(UserId),
+        ServiceId INT NULL FOREIGN KEY REFERENCES dbo.SpaServices(ServiceId),
+        CustomerName NVARCHAR(100) NOT NULL,
+        Phone NVARCHAR(20) NOT NULL,
+        Email NVARCHAR(150) NULL,
+        ServiceName NVARCHAR(150) NOT NULL,
+        ShoeMaterial NVARCHAR(100) NULL,
+        Quantity INT NOT NULL DEFAULT 1,
+        PickupMethod NVARCHAR(100) NOT NULL DEFAULT N'Shipper tận nhà (Miễn phí)',
+        VoucherCode NVARCHAR(50) NULL,
+        DiscountAmount DECIMAL(18,0) NOT NULL DEFAULT 0,
+        TotalPrice DECIMAL(18,0) NOT NULL DEFAULT 0,
+        Note NVARCHAR(1000) NULL,
+        Status NVARCHAR(50) NOT NULL DEFAULT N'Chờ liên hệ',
+        StaffNotes NVARCHAR(1000) NULL,
+        CreatedDate DATETIME NOT NULL DEFAULT GETDATE()
+    );
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.ServiceBookings)
+BEGIN
+    INSERT INTO dbo.ServiceBookings (BookingCode, UserId, ServiceId, CustomerName, Phone, Email, ServiceName, ShoeMaterial, Quantity, PickupMethod, VoucherCode, DiscountAmount, TotalPrice, Note, Status, StaffNotes, CreatedDate) VALUES
+    (N'SPA-20261205-1001', 2, 2, N'Nguyễn Văn An', N'0901234567', N'an.nguyen@example.com', N'Spa Phục Hồi Da', N'Da lộn / Nubuck (+15%)', 1, N'Shipper tận nhà (Miễn phí)', N'SERVICE50', 50000, 352500, N'Giày Jordan bị ố nhẹ phần mũi', N'Đang xử lý', N'Đã tiếp nhận và vệ sinh bước 1', DATEADD(day, -1, GETDATE())),
+    (N'SPA-20261205-1002', NULL, 1, N'Trần Minh Quân', N'0912345678', N'quan.tran@gmail.com', N'Vệ Sinh Chuyên Sâu', N'Vải / Canvas (chuẩn)', 2, N'Khách gửi tại cửa hàng (-30.000đ)', NULL, 0, 270000, N'Vệ sinh 2 đôi Ultraboost trắng', N'Hoàn thành', N'Đã hoàn tất phủ Nano và báo khách nhận', DATEADD(day, -2, GETDATE()));
+END
+GO
+
+-- =============================================
+-- 11. BANG DANH GIA SAN PHAM (PRODUCT REVIEWS)
+-- =============================================
+IF OBJECT_ID('dbo.ProductReviews', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ProductReviews (
+        ReviewId INT IDENTITY(1,1) PRIMARY KEY,
+        ProductId INT NOT NULL FOREIGN KEY REFERENCES dbo.Products(ProductId) ON DELETE CASCADE,
+        UserId INT NULL FOREIGN KEY REFERENCES dbo.Users(UserId) ON DELETE SET NULL,
+        CustomerName NVARCHAR(100) NOT NULL,
+        Rating INT NOT NULL CHECK (Rating >= 1 AND Rating <= 5),
+        Comment NVARCHAR(1000) NULL,
+        IsApproved BIT NOT NULL DEFAULT 1,
+        CreatedDate DATETIME NOT NULL DEFAULT GETDATE()
+    );
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.ProductReviews)
+BEGIN
+    INSERT INTO dbo.ProductReviews (ProductId, UserId, CustomerName, Rating, Comment, IsApproved, CreatedDate) VALUES
+    (1, 2, N'Nguyễn Văn An', 5, N'Giày đi rất êm, form đẹp chuẩn size, giao hàng cực nhanh!', 1, DATEADD(day, -2, GETDATE())),
+    (2, NULL, N'Trần Thị Bình', 5, N'Đế boost êm ái thích hợp chạy bộ và tập gym.', 1, DATEADD(day, -4, GETDATE())),
+    (3, NULL, N'Lê Hoàng Nam', 4, N'Màu sắc đúng như hình chụp, chất vải canvas dày dặn.', 1, DATEADD(day, -6, GETDATE())),
+    (4, NULL, N'Phạm Quốc Tuấn', 3, N'Hộp hơi móp khi vận chuyển nhưng giày bên trong vẫn ổn.', 0, DATEADD(day, -8, GETDATE()));
+END
+GO
+
+-- =============================================
+-- 12. BANG MA GIAM GIA (VOUCHERS)
+-- =============================================
+IF OBJECT_ID('dbo.Vouchers', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Vouchers (
+        VoucherId INT IDENTITY(1,1) PRIMARY KEY,
+        Code NVARCHAR(50) NOT NULL UNIQUE,
+        Description NVARCHAR(255) NULL,
+        Scope NVARCHAR(20) NOT NULL DEFAULT N'Order',
+        DiscountPercent INT NOT NULL DEFAULT 0,
+        DiscountAmount DECIMAL(18,0) NOT NULL DEFAULT 0,
+        MinOrderAmount DECIMAL(18,0) NOT NULL DEFAULT 0,
+        MaxDiscountAmount DECIMAL(18,0) NULL,
+        UsageLimit INT NOT NULL DEFAULT 100,
+        UsedCount INT NOT NULL DEFAULT 0,
+        StartDate DATETIME NOT NULL DEFAULT GETDATE(),
+        ExpiryDate DATETIME NOT NULL,
+        IsActive BIT NOT NULL DEFAULT 1,
+        CreatedDate DATETIME NOT NULL DEFAULT GETDATE()
+    );
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.Vouchers)
+BEGIN
+    INSERT INTO dbo.Vouchers (Code, Description, Scope, DiscountPercent, DiscountAmount, MinOrderAmount, MaxDiscountAmount, UsageLimit, UsedCount, StartDate, ExpiryDate, IsActive) VALUES
+    (N'SOLESTYLE10', N'Giảm 10% cho đơn hàng giày từ 500.000đ (tối đa 300.000đ)', N'Order', 10, 0, 500000, 300000, 100, 28, DATEADD(day, -10, GETDATE()), DATEADD(month, 2, GETDATE()), 1),
+    (N'GIAM50K', N'Giảm trực tiếp 50.000đ cho đơn từ 500.000đ', N'Order', 0, 50000, 500000, NULL, 200, 89, DATEADD(day, -10, GETDATE()), DATEADD(month, 2, GETDATE()), 1),
+    (N'EXTRA10', N'Giảm thêm 10% cho phụ kiện & đơn từ 300.000đ (tối đa 200.000đ)', N'All', 10, 0, 300000, 200000, 150, 12, DATEADD(day, -5, GETDATE()), DATEADD(month, 3, GETDATE()), 1),
+    (N'BLACKFRIDAY', N'Ưu đãi Black Friday giảm 20% (đã hết hạn)', N'Order', 20, 0, 1000000, 500000, 50, 50, DATEADD(month, -1, GETDATE()), DATEADD(day, -5, GETDATE()), 0),
+    (N'SERVICE50', N'Giảm 50.000đ cho dịch vụ Spa & Chăm sóc giày', N'Spa', 0, 50000, 0, NULL, 200, 15, DATEADD(day, -10, GETDATE()), DATEADD(month, 6, GETDATE()), 1),
+    (N'NEWBIE20', N'Giảm 20% cho khách mới đặt lịch Spa giày (tối đa 200.000đ)', N'Spa', 20, 0, 0, 200000, 300, 42, DATEADD(day, -10, GETDATE()), DATEADD(month, 6, GETDATE()), 1),
+    (N'COMBO15', N'Giảm 15% cho combo Spa nhiều đôi (tối đa 300.000đ)', N'Spa', 15, 0, 0, 300000, 150, 18, DATEADD(day, -10, GETDATE()), DATEADD(month, 6, GETDATE()), 1);
+END
+GO
+
+-- Bo sung cot ap dung voucher cho bang Orders (tuong thich nguoc voi EF6 EDMX hien tai)
+IF COL_LENGTH('dbo.Orders', 'VoucherId') IS NULL
+BEGIN
+    ALTER TABLE dbo.Orders ADD VoucherId INT NULL CONSTRAINT FK_Orders_Vouchers FOREIGN KEY REFERENCES dbo.Vouchers(VoucherId);
+END
+GO
+
+IF COL_LENGTH('dbo.Orders', 'VoucherCode') IS NULL
+BEGIN
+    ALTER TABLE dbo.Orders ADD VoucherCode NVARCHAR(50) NULL;
+END
+GO
+
+IF COL_LENGTH('dbo.Orders', 'DiscountAmount') IS NULL
+BEGIN
+    ALTER TABLE dbo.Orders ADD DiscountAmount DECIMAL(18,0) NOT NULL CONSTRAINT DF_Orders_DiscountAmount DEFAULT 0;
+END
+GO
+
+-- =============================================
+-- 13. BANG GIAO DICH THANH TOAN (PAYMENTS)
+-- =============================================
+IF OBJECT_ID('dbo.Payments', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Payments (
+        PaymentId INT IDENTITY(1,1) PRIMARY KEY,
+        OrderId INT NOT NULL FOREIGN KEY REFERENCES dbo.Orders(OrderId) ON DELETE CASCADE,
+        PaymentMethod NVARCHAR(50) NOT NULL DEFAULT N'COD',
+        PayOSOrderCode BIGINT NULL,
+        PaymentLinkId NVARCHAR(100) NULL,
+        CheckoutUrl NVARCHAR(500) NULL,
+        Amount DECIMAL(18,0) NOT NULL DEFAULT 0,
+        Status NVARCHAR(50) NOT NULL DEFAULT N'Chờ thanh toán',
+        TransactionRef NVARCHAR(100) NULL,
+        PaidDate DATETIME NULL,
+        CreatedDate DATETIME NOT NULL DEFAULT GETDATE(),
+        UpdatedDate DATETIME NULL
+    );
+END
+GO
+
+-- =============================================
+-- 14. BANG LIEN HE KHACH HANG (CONTACTS)
+-- =============================================
+IF OBJECT_ID('dbo.Contacts', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Contacts (
+        ContactId INT IDENTITY(1,1) PRIMARY KEY,
+        UserId INT NULL FOREIGN KEY REFERENCES dbo.Users(UserId) ON DELETE SET NULL,
+        FullName NVARCHAR(100) NOT NULL,
+        Email NVARCHAR(150) NOT NULL,
+        PhoneNumber NVARCHAR(20) NULL,
+        Subject NVARCHAR(200) NOT NULL,
+        Message NVARCHAR(1000) NOT NULL,
+        IsReplied BIT NOT NULL DEFAULT 0,
+        ReplyNote NVARCHAR(1000) NULL,
+        CreatedDate DATETIME NOT NULL DEFAULT GETDATE()
+    );
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.Contacts)
+BEGIN
+    INSERT INTO dbo.Contacts (UserId, FullName, Email, PhoneNumber, Subject, Message, IsReplied, ReplyNote, CreatedDate) VALUES
+    (NULL, N'Võ Minh Khang', N'khang.vo@gmail.com', N'0938111222', N'Hỏi về chính sách đổi size giày', N'Cho em hỏi shop có hỗ trợ đổi size tận nơi không ạ?', 1, N'Đã tư vấn chính sách đổi size trong 7 ngày qua điện thoại.', DATEADD(day, -1, GETDATE())),
+    (NULL, N'Đặng Thị Thảo', N'thao.dang@gmail.com', N'0977888999', N'Tư vấn chọn giày chạy bộ', N'Mình muốn tìm đôi giày chạy êm, hỗ trợ tốt cho cổ chân.', 0, NULL, DATEADD(hour, -5, GETDATE()));
+END
+GO
+
+PRINT N'Hoàn tất khởi tạo/cập nhật ShoeStoreDB (15 bảng) thành công!';
+GO

@@ -3,6 +3,7 @@
     ViewBag.Title = "Thanh toán";
     ViewBag.PageName = "checkout";
     ViewBag.IsSubPage = true;
+    bool isPayOSConfigured = ViewBag.IsPayOSConfigured != null && (bool)ViewBag.IsPayOSConfigured;
 }
 
 @section styles {
@@ -23,6 +24,14 @@
 <!-- MAIN CHECKOUT CONTENT -->
 <main class="checkout-page py-4">
     <div class="container">
+        @if (TempData["CartError"] != null)
+        {
+            <div class="alert alert-warning alert-dismissible fade show rounded-3 mb-3" role="alert">
+                <i class="bi bi-exclamation-triangle me-2"></i>@TempData["CartError"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            </div>
+        }
+
         @using (Html.BeginForm("Checkout", "Cart", FormMethod.Post, new { id = "formThanhToan", @class = "needs-validation" }))
         {
             @Html.AntiForgeryToken()
@@ -74,30 +83,42 @@
                             <i class="bi bi-credit-card me-2 text-primary"></i>Phương thức thanh toán
                         </h2>
 
-                        <div class="d-flex flex-column gap-3">
-                            <label class="p-3 border rounded-3 d-flex align-items-center gap-3 cursor-pointer">
-                                @Html.RadioButtonFor(m => m.PaymentMethod, "COD", new { @checked = "checked" })
-                                <div class="flex-grow-1">
-                                    <strong class="d-block"><i class="bi bi-cash-stack me-2 text-success"></i>Thanh toán khi nhận hàng (COD)</strong>
-                                    <small class="text-secondary">Bạn chỉ thanh toán sau khi đã kiểm tra sản phẩm đạt yêu cầu.</small>
+                        <div class="choice-list">
+                            <label class="choice-card">
+                                @Html.RadioButtonFor(m => m.PaymentMethod, "COD")
+                                <span class="choice-icon"><i class="bi bi-cash-stack fs-5 text-success"></i></span>
+                                <div>
+                                    <strong>Thanh toán khi nhận hàng (COD)</strong>
+                                    <small>Bạn chỉ thanh toán sau khi kiểm tra sản phẩm đạt yêu cầu.</small>
                                 </div>
                             </label>
 
-                            <label class="p-3 border rounded-3 d-flex align-items-center gap-3 cursor-pointer">
-                                @Html.RadioButtonFor(m => m.PaymentMethod, "BankTransfer")
-                                <div class="flex-grow-1">
-                                    <strong class="d-block"><i class="bi bi-bank me-2 text-info"></i>Chuyển khoản ngân hàng</strong>
-                                    <small class="text-secondary">Quét mã VietQR tiện lợi và xác nhận tự động.</small>
+                            <label class="choice-card">
+                                @Html.RadioButtonFor(m => m.PaymentMethod, "PayOS")
+                                <span class="choice-icon"><i class="bi bi-qr-code-scan fs-5 text-primary"></i></span>
+                                <div>
+                                    <strong>Thanh toán trực tuyến qua PayOS (VietQR)</strong>
+                                    <small>Quét mã QR ngân hàng qua cổng PayOS và xác nhận tự động.</small>
                                 </div>
                             </label>
+                        </div>
 
-                            <label class="p-3 border rounded-3 d-flex align-items-center gap-3 cursor-pointer">
-                                @Html.RadioButtonFor(m => m.PaymentMethod, "Momo")
-                                <div class="flex-grow-1">
-                                    <strong class="d-block"><i class="bi bi-wallet2 me-2 text-danger"></i>Ví điện tử MoMo</strong>
-                                    <small class="text-secondary">Thanh toán nhanh chóng qua ứng dụng MoMo.</small>
+                        <div id="payos-info-box" class="payment-extra @(Model.PaymentMethod == "PayOS" ? "" : "d-none")">
+                            <div class="d-flex align-items-start gap-2">
+                                <i class="bi bi-shield-check text-primary fs-5"></i>
+                                <div>
+                                    <strong class="d-block">Chuyển hướng sang cổng thanh toán PayOS</strong>
+                                    <small class="text-secondary d-block">
+                                        Sau khi bấm thanh toán, hệ thống sẽ tạo link thanh toán VietQR qua PayOS và chuyển bạn tới trang quét mã QR.
+                                    </small>
+                                    @if (!isPayOSConfigured)
+                                    {
+                                        <small class="text-danger fw-bold d-block mt-1">
+                                            Lưu ý: Web.config hiện chưa điền PayOS_ClientId, PayOS_ApiKey, PayOS_ChecksumKey.
+                                        </small>
+                                    }
                                 </div>
-                            </label>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -107,19 +128,22 @@
                     <div class="p-4 rounded-4 bg-white shadow-sm sticky-top" style="top: 90px;">
                         <h2 class="fs-4 fw-bold mb-3 pb-2 border-bottom">Đơn hàng của bạn</h2>
 
-                        @if (Model.Cart != null && Model.Cart.Items.Any())
+                        @if (Model.Cart != null && Model.Cart.List.Any())
                         {
                             <div class="checkout-items-list mb-3 overflow-auto" style="max-height: 320px;">
-                                @foreach (var item in Model.Cart.Items)
+                                @foreach (var item in Model.Cart.List)
                                 {
                                     <div class="d-flex gap-3 py-2 border-bottom align-items-center">
-                                        <img src="@Url.Content(item.ImageUrl ?? "~/assets/img/default.png")" alt="@item.ProductName" class="rounded-3" style="width: 60px; height: 60px; object-fit: cover;">
+                                        <img src="@Url.Content(!string.IsNullOrWhiteSpace(item.AnhBia) ? item.AnhBia : "~/assets/img/default.png")"
+                                             alt="@item.TenSP"
+                                             class="rounded-3"
+                                             style="width: 60px; height: 60px; object-fit: cover;">
                                         <div class="flex-grow-1">
-                                            <h6 class="mb-0 text-truncate" style="max-width: 200px;">@item.ProductName</h6>
-                                            <small class="text-secondary">Màu: @item.SelectedColor | Size: @item.SelectedSize</small>
+                                            <h6 class="mb-0 text-truncate" style="max-width: 220px;">@item.TenSP</h6>
+                                            <small class="text-secondary">Màu: @item.MauSac | Size: @item.KichThuoc</small>
                                             <div class="d-flex justify-content-between align-items-center mt-1">
-                                                <span class="text-secondary small">x @item.Quantity</span>
-                                                <strong class="text-danger">@item.Total.ToString("N0")đ</strong>
+                                                <span class="text-secondary small">x @item.SoLuong</span>
+                                                <strong class="text-danger">@item.ThanhTien.ToString("N0")đ</strong>
                                             </div>
                                         </div>
                                     </div>
@@ -128,23 +152,53 @@
 
                             <div class="d-flex justify-content-between mb-2">
                                 <span class="text-secondary">Tạm tính:</span>
-                                <strong class="text-dark">@Model.Cart.SubTotal.ToString("N0")đ</strong>
+                                <strong class="text-dark">@Model.Cart.TongThanhTien().ToString("N0")đ</strong>
                             </div>
 
                             <div class="d-flex justify-content-between mb-3">
                                 <span class="text-secondary">Phí giao hàng:</span>
-                                <strong class="@(Model.Cart.ShippingFee == 0 ? "text-success" : "text-dark")">
-                                    @(Model.Cart.ShippingFee == 0 ? "Miễn phí" : Model.Cart.ShippingFee.ToString("N0") + "đ")
+                                <strong class="@(Model.Cart.PhiVanChuyen() == 0 ? "text-success" : "text-dark")">
+                                    @(Model.Cart.PhiVanChuyen() == 0 ? "Miễn phí" : Model.Cart.PhiVanChuyen().ToString("N0") + "đ")
                                 </strong>
+                            </div>
+
+                            <!-- Mã giảm giá (lấy từ CSDL dbo.Vouchers) -->
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small mb-1"><i class="bi bi-ticket-perforated me-1 text-danger"></i>Mã giảm giá</label>
+                                <div class="input-group">
+                                    @Html.TextBoxFor(m => m.VoucherCode, new { id = "checkoutVoucherCode", @class = "form-control text-uppercase", placeholder = "Nhập mã giảm giá", autocomplete = "off" })
+                                    <button type="button" class="btn btn-dark fw-bold" id="btnApplyVoucher">Áp dụng</button>
+                                    <button type="button" class="btn btn-outline-secondary d-none" id="btnRemoveVoucher" title="Bỏ mã"><i class="bi bi-x-lg"></i></button>
+                                </div>
+                                @if (Model.AvailableVouchers != null && Model.AvailableVouchers.Any())
+                                {
+                                    <div class="d-flex flex-wrap gap-2 mt-2 align-items-center">
+                                        <span class="small text-secondary">Gợi ý:</span>
+                                        @foreach (var v in Model.AvailableVouchers)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill py-0 px-2 checkout-voucher-chip"
+                                                    data-code="@v.Code" title="@v.Description">
+                                                @v.Code (@Website_Giay.Services.VoucherService.DinhDangNhanNgan(v))
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                                <div id="checkoutVoucherFeedback" class="alert py-2 px-3 small mt-2 mb-0 d-none"></div>
+                            </div>
+
+                            <div id="checkoutDiscountRow" class="justify-content-between mb-3 text-success fw-bold @(Model.DiscountAmount > 0 ? "d-flex" : "d-none")">
+                                <span>Giảm giá (<span id="checkoutDiscountCode">@Model.VoucherCode</span>):</span>
+                                <span id="checkoutDiscountAmount">-@Model.DiscountAmount.ToString("N0")đ</span>
                             </div>
 
                             <div class="d-flex justify-content-between align-items-center pt-3 border-top mb-4">
                                 <span class="fs-5 fw-bold">Tổng thanh toán:</span>
-                                <strong class="fs-3 text-danger fw-bolder">@Model.Cart.TotalAmount.ToString("N0")đ</strong>
+                                <strong id="checkoutTotalAmount" class="fs-3 text-danger fw-bolder">@Math.Max(0m, Model.Cart.TongThanhToan() - Model.DiscountAmount).ToString("N0")đ</strong>
                             </div>
 
-                            <button type="submit" class="btn btn-danger btn-lg w-100 py-3 fw-bold rounded-pill shadow-sm">
-                                <i class="bi bi-shield-lock me-2"></i> Xác nhận đặt hàng
+                            <button id="submitOrderBtn" type="submit" class="btn btn-danger btn-lg w-100 py-3 fw-bold rounded-pill shadow-sm">
+                                <i class="bi bi-shield-lock me-2"></i>
+                                <span id="submitOrderText">@(Model.PaymentMethod == "PayOS" ? "Thanh toán qua PayOS" : "Xác nhận đặt hàng")</span>
                             </button>
                         }
                         else
@@ -158,3 +212,94 @@
         }
     </div>
 </main>
+
+@section scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const radios = document.querySelectorAll('input[name="PaymentMethod"]');
+            const payosBox = document.getElementById("payos-info-box");
+            const btnText = document.getElementById("submitOrderText");
+
+            function syncPaymentUI() {
+                const selected = document.querySelector('input[name="PaymentMethod"]:checked');
+                const isPayOS = selected && selected.value === "PayOS";
+                if (payosBox) payosBox.classList.toggle("d-none", !isPayOS);
+                if (btnText) btnText.textContent = isPayOS ? "Thanh toán qua PayOS" : "Xác nhận đặt hàng";
+            }
+
+            radios.forEach(r => r.addEventListener("change", syncPaymentUI));
+            syncPaymentUI();
+
+            // ===== MÃ GIẢM GIÁ (kiểm tra từ CSDL qua /Cart/ApplyVoucher) =====
+            const voucherInput = document.getElementById("checkoutVoucherCode");
+            const btnApply = document.getElementById("btnApplyVoucher");
+            const btnRemove = document.getElementById("btnRemoveVoucher");
+            const feedback = document.getElementById("checkoutVoucherFeedback");
+            const discountRow = document.getElementById("checkoutDiscountRow");
+            const discountCode = document.getElementById("checkoutDiscountCode");
+            const discountAmt = document.getElementById("checkoutDiscountAmount");
+            const totalEl = document.getElementById("checkoutTotalAmount");
+            const baseTotal = @Model.Cart.TongThanhToan().ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+            function fmt(n) {
+                return new Intl.NumberFormat("vi-VN").format(Math.max(0, Math.round(n))) + "đ";
+            }
+
+            function showFeedback(msg, ok) {
+                if (!feedback) return;
+                feedback.classList.remove("d-none", "alert-success", "alert-danger");
+                feedback.classList.add(ok ? "alert-success" : "alert-danger");
+                feedback.textContent = msg;
+            }
+
+            function resetVoucher(msg) {
+                if (voucherInput) voucherInput.value = "";
+                discountRow?.classList.add("d-none");
+                discountRow?.classList.remove("d-flex");
+                btnRemove?.classList.add("d-none");
+                if (totalEl) totalEl.textContent = fmt(baseTotal);
+                if (msg) showFeedback(msg, false); else feedback?.classList.add("d-none");
+            }
+
+            function applyVoucher(code) {
+                code = (code || voucherInput?.value || "").trim().toUpperCase();
+                if (!code) { showFeedback("Vui lòng nhập mã giảm giá.", false); return; }
+
+                fetch("@Url.Action("ApplyVoucher", "Cart")", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+                    body: new URLSearchParams({ code: code }).toString()
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (!data || !data.success) {
+                        resetVoucher((data && data.message) || "Mã giảm giá không hợp lệ.");
+                        return;
+                    }
+                    if (voucherInput) voucherInput.value = data.code;
+                    if (discountCode) discountCode.textContent = data.code;
+                    if (discountAmt) discountAmt.textContent = "-" + fmt(data.discountAmount);
+                    discountRow?.classList.remove("d-none");
+                    discountRow?.classList.add("d-flex");
+                    btnRemove?.classList.remove("d-none");
+                    if (totalEl) totalEl.textContent = fmt(data.totalAmount);
+                    showFeedback(data.message, true);
+                })
+                .catch(() => showFeedback("Không thể kiểm tra mã lúc này, vui lòng thử lại.", false));
+            }
+
+            btnApply?.addEventListener("click", () => applyVoucher());
+            btnRemove?.addEventListener("click", () => resetVoucher());
+            voucherInput?.addEventListener("keydown", e => {
+                if (e.key === "Enter") { e.preventDefault(); applyVoucher(); }
+            });
+            document.querySelectorAll(".checkout-voucher-chip").forEach(chip => {
+                chip.addEventListener("click", () => applyVoucher(chip.dataset.code));
+            });
+
+            if (voucherInput && voucherInput.value.trim()) {
+                btnRemove?.classList.remove("d-none");
+            }
+        });
+    </script>
+}

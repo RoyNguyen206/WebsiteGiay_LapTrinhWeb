@@ -1,30 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.Linq;
+using Website_Giay.Models;
 
 namespace Website_Giay.ViewModels
 {
-    public class CartItemViewModel
-    {
-        public int ProductId { get; set; }
-        public string ProductName { get; set; }
-        public string ImageUrl { get; set; }
-        public decimal Price { get; set; }
-        public int Quantity { get; set; } = 1;
-        public string SelectedColor { get; set; }
-        public string SelectedSize { get; set; }
-        public decimal Total => Price * Quantity;
-    }
-
-    public class CartViewModel
-    {
-        public List<CartItemViewModel> Items { get; set; } = new List<CartItemViewModel>();
-        public decimal SubTotal => Items.Sum(i => i.Total);
-        public decimal ShippingFee => SubTotal > 0 && SubTotal < 2000000 ? 30000m : 0m;
-        public decimal TotalAmount => SubTotal + ShippingFee;
-        public int TotalQuantity => Items.Sum(i => i.Quantity);
-    }
-
     public class CheckoutViewModel
     {
         [Required(ErrorMessage = "Vui lòng nhập họ và tên")]
@@ -50,17 +30,32 @@ namespace Website_Giay.ViewModels
         [Display(Name = "Phương thức thanh toán")]
         public string PaymentMethod { get; set; } = "COD";
 
-        public CartViewModel Cart { get; set; } = new CartViewModel();
+        [Display(Name = "Mã giảm giá")]
+        public string VoucherCode { get; set; }
+
+        public decimal DiscountAmount { get; set; }
+
+        public List<Voucher> AvailableVouchers { get; set; } = new List<Voucher>();
+
+        public Cart Cart { get; set; } = new Cart();
     }
 
     public class OrderSuccessViewModel
     {
         public int OrderId { get; set; }
+        public DateTime OrderDate { get; set; }
+        public string OrderStatus { get; set; }
         public string CustomerName { get; set; }
         public string CustomerPhone { get; set; }
+        public string CustomerEmail { get; set; }
         public string ShippingAddress { get; set; }
+        public string Note { get; set; }
         public string PaymentMethod { get; set; }
+        public decimal SubTotal { get; set; }
+        public decimal ShippingFee { get; set; }
+        public string VoucherCode { get; set; }
+        public decimal DiscountAmount { get; set; }
         public decimal TotalAmount { get; set; }
-        public List<CartItemViewModel> Items { get; set; } = new List<CartItemViewModel>();
+        public List<CartItem> Items { get; set; } = new List<CartItem>();
     }
 }

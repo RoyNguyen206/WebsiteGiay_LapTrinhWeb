@@ -12,12 +12,18 @@ namespace Website_Giay.Models
     using System;
     using System.Collections.Generic;
     
-    public partial class sysdiagram
+    public partial class ProductReview
     {
-        public string name { get; set; }
-        public int principal_id { get; set; }
-        public int diagram_id { get; set; }
-        public Nullable<int> version { get; set; }
-        public byte[] definition { get; set; }
+        public int ReviewId { get; set; }
+        public int ProductId { get; set; }
+        public Nullable<int> UserId { get; set; }
+        public string CustomerName { get; set; }
+        public int Rating { get; set; }
+        public string Comment { get; set; }
+        public bool IsApproved { get; set; }
+        public System.DateTime CreatedDate { get; set; }
+    
+        public virtual Product Product { get; set; }
+        public virtual User User { get; set; }
     }
 }

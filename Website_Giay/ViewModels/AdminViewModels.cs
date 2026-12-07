@@ -12,6 +12,7 @@ namespace Website_Giay.ViewModels
         public decimal TotalRevenue { get; set; }
         public int LowStockCount { get; set; }
         public int PendingOrdersCount { get; set; }
+        public int PendingSpaCount { get; set; }
 
         // Dữ liệu hiển thị trong các tab
         public List<UserViewModel> Users { get; set; } = new List<UserViewModel>();
@@ -58,8 +59,12 @@ namespace Website_Giay.ViewModels
     {
         public int DiscountId { get; set; }
         public string Code { get; set; }
+        public string Scope { get; set; }
+        public string Description { get; set; }
         public int DiscountPercent { get; set; }
         public decimal DiscountAmount { get; set; }
+        public decimal MinOrderAmount { get; set; }
+        public decimal? MaxDiscountAmount { get; set; }
         public int UsageLimit { get; set; }
         public int UsedCount { get; set; }
         public DateTime ExpiryDate { get; set; }

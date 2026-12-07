@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="..\packages\EntityFramework.6.5.2\build\EntityFramework.props" Condition="Exists('..\packages\EntityFramework.6.5.2\build\EntityFramework.props')" />
   <Import Project="..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props" Condition="Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" />
@@ -149,6 +149,8 @@
     <Compile Include="App_Start\FilterConfig.cs" />
     <Compile Include="App_Start\RouteConfig.cs" />
     <Compile Include="Controllers\AdminPromotionController.cs" />
+    <Compile Include="Controllers\SpaController.cs" />
+    <Compile Include="Controllers\AdminSpaController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
     <Compile Include="Controllers\PromotionController.cs" />
     <Compile Include="Models\Brand.cs">
@@ -157,13 +159,19 @@
     <Compile Include="Models\Category.cs">
       <DependentUpon>ShoeStoreDb.tt</DependentUpon>
     </Compile>
-    <Compile Include="Models\C__MigrationHistory.cs">
+    <Compile Include="Models\Contact.cs">
+      <DependentUpon>ShoeStoreDb.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Models\Payment.cs">
       <DependentUpon>ShoeStoreDb.tt</DependentUpon>
     </Compile>
     <Compile Include="Models\Product.cs">
       <DependentUpon>ShoeStoreDb.tt</DependentUpon>
     </Compile>
     <Compile Include="Models\ProductColor.cs">
+      <DependentUpon>ShoeStoreDb.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Models\ProductReview.cs">
       <DependentUpon>ShoeStoreDb.tt</DependentUpon>
     </Compile>
     <Compile Include="Models\ProductSize.cs">
@@ -187,9 +195,6 @@
       <DesignTime>True</DesignTime>
       <DependentUpon>ShoeStoreDb.edmx</DependentUpon>
     </Compile>
-    <Compile Include="Models\sysdiagram.cs">
-      <DependentUpon>ShoeStoreDb.tt</DependentUpon>
-    </Compile>
     <Compile Include="Models\User.cs">
       <DependentUpon>ShoeStoreDb.tt</DependentUpon>
     </Compile>
@@ -199,15 +204,32 @@
     <Compile Include="Models\OrderDetail.cs">
       <DependentUpon>ShoeStoreDb.tt</DependentUpon>
     </Compile>
+    <Compile Include="Models\CartItem.cs" />
+    <Compile Include="Models\Cart.cs" />
+    <Compile Include="Models\SpaService.cs">
+      <DependentUpon>ShoeStoreDb.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Models\ServiceBooking.cs">
+      <DependentUpon>ShoeStoreDb.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Models\SpaService.Partial.cs" />
+    <Compile Include="Models\Voucher.cs">
+      <DependentUpon>ShoeStoreDb.tt</DependentUpon>
+    </Compile>
     <Compile Include="Services\PasswordService.cs" />
+    <Compile Include="Services\PayOSService.cs" />
+    <Compile Include="Services\GeminiChatService.cs" />
+    <Compile Include="Services\VoucherService.cs" />
     <Compile Include="ViewModels\AuthViewModels.cs" />
     <Compile Include="ViewModels\ProductViewModels.cs" />
     <Compile Include="ViewModels\HomeViewModel.cs" />
     <Compile Include="ViewModels\CartViewModels.cs" />
+    <Compile Include="ViewModels\SpaViewModels.cs" />
     <Compile Include="ViewModels\AccountViewModels.cs" />
     <Compile Include="ViewModels\AdminViewModels.cs" />
     <Compile Include="Controllers\ProductController.cs" />
     <Compile Include="Controllers\CartController.cs" />
+    <Compile Include="Controllers\ChatController.cs" />
     <Compile Include="Controllers\AccountController.cs" />
     <Compile Include="Controllers\AdminController.cs" />
     <Compile Include="Global.asax.cs">
@@ -222,6 +244,7 @@
     <Content Include="assets\css\components\header.css" />
     <Content Include="assets\css\pages\admin.css" />
     <Content Include="assets\css\pages\cart.css" />
+    <Content Include="assets\css\pages\spa.css" />
     <Content Include="assets\css\pages\checkout.css" />
     <Content Include="assets\css\pages\home.css" />
     <Content Include="assets\css\pages\login.css" />
@@ -283,10 +306,12 @@
     <Content Include="assets\img\Untitled - June 20, 2026 at 02.06.14.png" />
     <Content Include="assets\img\vo-nike.svg" />
     <Content Include="assets\js\core\common.js" />
+    <Content Include="assets\js\core\chatbox.js" />
     <Content Include="assets\js\data\products.js" />
     <Content Include="assets\js\data\TrainAI.txt" />
     <Content Include="assets\js\pages\admin.js" />
     <Content Include="assets\js\pages\cart.js" />
+    <Content Include="assets\js\pages\spa.js" />
     <Content Include="assets\js\pages\checkout.js" />
     <Content Include="assets\js\pages\create-account.js" />
     <Content Include="assets\js\pages\home.js" />
@@ -592,6 +617,8 @@
     <Content Include="Views\Home\About.cshtml" />
     <Content Include="Views\Home\Contact.cshtml" />
     <Content Include="Views\Home\Index.cshtml" />
+    <Content Include="Views\Spa\Index.cshtml" />
+    <Content Include="Views\AdminSpa\Index.cshtml" />
     <Content Include="Views\Shared\_ProductCard.cshtml" />
     <Content Include="Views\Product\Index.cshtml" />
     <Content Include="Views\Product\Detail.cshtml" />

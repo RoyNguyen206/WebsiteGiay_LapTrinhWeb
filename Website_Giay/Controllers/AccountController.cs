@@ -505,7 +505,7 @@ namespace Website_Giay.Controllers
                 PhoneNumber = user.PhoneNumber,
                 Address = user.Address,
                 Role = user.Role,
-                CreatedDate = user.CreatedDate
+                CreatedDate = user.CreatedDate ?? DateTime.Now
             };
 
             var orders = db.Orders
@@ -522,7 +522,7 @@ namespace Website_Giay.Controllers
                 .Select(o => new OrderViewModel
                 {
                     OrderId = o.OrderId,
-                    OrderDate = o.OrderDate,
+                    OrderDate = o.OrderDate ?? DateTime.Now,
                     CustomerName = o.CustomerName,
                     CustomerPhone = o.CustomerPhone,
                     ShippingAddress = o.ShippingAddress,
@@ -774,7 +774,7 @@ namespace Website_Giay.Controllers
             OrderViewModel model = new OrderViewModel
             {
                 OrderId = order.OrderId,
-                OrderDate = order.OrderDate,
+                OrderDate = order.OrderDate ?? DateTime.Now,
                 CustomerName = order.CustomerName,
                 CustomerPhone = order.CustomerPhone,
                 ShippingAddress = order.ShippingAddress,

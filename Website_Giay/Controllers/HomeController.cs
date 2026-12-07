@@ -39,7 +39,7 @@ namespace Website_Giay.Controllers
                 }).ToList();
 
                 // Query all active products
-                var productsQuery = db.Products.Include(p => p.Brand).Include(p => p.Category).Where(p => p.IsActive);
+                var productsQuery = db.Products.Include(p => p.Brand).Include(p => p.Category).Where(p => p.IsActive == true);
                 var allProducts = productsQuery.ToList();
 
                 model.TotalProducts = allProducts.Count;
@@ -112,9 +112,9 @@ namespace Website_Giay.Controllers
                 ProductType = p.ProductType,
                 Price = p.Price,
                 OldPrice = p.OldPrice,
-                Rating = p.Rating,
-                ReviewCount = p.ReviewCount,
-                Stock = p.Stock,
+                Rating = p.Rating ?? 0,
+                ReviewCount = p.ReviewCount ?? 0,
+                Stock = p.Stock ?? 0,
                 Badge = p.Badge,
                 ImageUrl = p.ImageUrl
             };

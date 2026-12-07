@@ -20,6 +20,7 @@ namespace Website_Giay.Models
             this.OrderDetails = new HashSet<OrderDetail>();
             this.ProductColors = new HashSet<ProductColor>();
             this.ProductSizes = new HashSet<ProductSize>();
+            this.ProductReviews = new HashSet<ProductReview>();
         }
     
         public int ProductId { get; set; }
@@ -30,15 +31,15 @@ namespace Website_Giay.Models
         public string ProductType { get; set; }
         public decimal Price { get; set; }
         public decimal OldPrice { get; set; }
-        public double Rating { get; set; }
-        public int ReviewCount { get; set; }
-        public int Stock { get; set; }
+        public Nullable<double> Rating { get; set; }
+        public Nullable<int> ReviewCount { get; set; }
+        public Nullable<int> Stock { get; set; }
         public string Badge { get; set; }
         public string ImageUrl { get; set; }
         public string Description { get; set; }
-        public bool IsFeatured { get; set; }
-        public bool IsActive { get; set; }
-        public System.DateTime CreatedDate { get; set; }
+        public Nullable<bool> IsFeatured { get; set; }
+        public Nullable<bool> IsActive { get; set; }
+        public Nullable<System.DateTime> CreatedDate { get; set; }
     
         public virtual Brand Brand { get; set; }
         public virtual Category Category { get; set; }
@@ -48,5 +49,7 @@ namespace Website_Giay.Models
         public virtual ICollection<ProductColor> ProductColors { get; set; }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<ProductSize> ProductSizes { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<ProductReview> ProductReviews { get; set; }
     }
 }

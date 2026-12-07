@@ -1,4 +1,4 @@
-﻿﻿ let danhSachSanPham = defaultProducts.slice();
+﻿ let danhSachSanPham = defaultProducts.slice();
 
 const khoaLuuTru = {
   gioHang: "soleStyleGioHang",           
@@ -814,13 +814,7 @@ function apDungLocDanhMuc(danhMuc) {
  
 if (luoiSanPham) { 
   luoiSanPham.addEventListener("click", (suKien) => {
-    const nutGioCard = suKien.target.closest(".nut-gio-card");
-    if (nutGioCard) {
-      suKien.preventDefault();
-      suKien.stopPropagation();
-      themNhanhVaoGio(nutGioCard.dataset.maSanPham);
-      return;
-    }
+    if (suKien.target.closest(".nut-gio-card")) return; // Handled globally by MVC Session Cart AJAX in _Layout.cshtml
     const nutMuaNgayCard = suKien.target.closest(".nut-mua-ngay-card");
     if (nutMuaNgayCard) {
       suKien.stopPropagation();
@@ -877,18 +871,7 @@ nutTangSoLuong?.addEventListener("click", () => {
   soLuongMua.value = Math.min(10, Number(soLuongMua.value) + 1);
 });
  
-danhSachGioHang?.addEventListener("click", (suKien) => {
-  const nut = suKien.target.closest("button");
-  if (!nut) return;
-  const maDong = nut.dataset.maDong;
-  if (nut.classList.contains("tang-gio")) capNhatSoLuongGioHang(maDong, "tang");
-  if (nut.classList.contains("giam-gio")) capNhatSoLuongGioHang(maDong, "giam");
-  if (nut.classList.contains("xoa-gio")) {
-    gioHang = gioHang.filter((mon) => mon.maDong !== maDong);
-    luuGioHang();
-    veGioHang();
-  }
-});
+// Handled globally by MVC Session Cart AJAX in _Layout.cshtml
  
 nutMoTaiKhoan.forEach((nut) => {
   nut.addEventListener("click", () => moHopTaiKhoan(nut.dataset.moTaiKhoan));
@@ -1018,5 +1001,5 @@ document.addEventListener("DOMContentLoaded", function () {
   initChatBox();
   veTrangThaiNguoiDung(); 
   // khoiTaoTrangChiTietSanPham(); // Disabled client-side overwrite, let MVC render 
-  veGioHang();
+  // veGioHang(); // Disabled localStorage cart overwrite, managed by MVC Session Cart
 });

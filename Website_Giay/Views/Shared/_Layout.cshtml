@@ -1,8 +1,8 @@
 @using Website_Giay.Models
 @{
     var currentUser = Session["User"] as User;
-    var cart = Session["SoleStyleCart"] as Website_Giay.ViewModels.CartViewModel;
-    int cartCount = cart != null ? cart.TotalQuantity : 0;
+    var cart = Session["cart"] as Website_Giay.Models.Cart;
+    int cartCount = cart != null ? cart.TongSoLuong() : 0;
 }
 <!doctype html>
 <html lang="vi">
@@ -16,7 +16,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
     <!-- CSS Theme -->
-    <link rel="stylesheet" href="@Url.Content("~/assets/css/base.css")">
+    <link rel="stylesheet" href="@Url.Content("~/assets/css/base.css")?v=20261205_3">
     <link rel="stylesheet" href="@Url.Content("~/assets/css/components/header.css")">
     <link rel="stylesheet" href="@Url.Content("~/assets/css/components/footer.css")">
     <link rel="stylesheet" href="@Url.Content("~/assets/css/components/breadcrumb.css")">
@@ -41,13 +41,53 @@
         </a>
     </div>
 
-    <div id="chat-box">
+    <div id="chat-box"
+         data-send-url="@Url.Action("Send", "Chat")"
+         data-history-url="@Url.Action("History", "Chat")"
+         data-clear-url="@Url.Action("Clear", "Chat")">
         <div class="chat-header">
-            <span>Chat AI Hỗ Trợ</span>
-            <button id="chat-close">✖</button>
+            <div class="chat-brand">
+                <div class="chat-avatar">
+                    <i class="bi bi-headset"></i>
+                    <span class="chat-online-dot"></span>
+                </div>
+                <div>
+                    <div class="chat-title-text">SoleStyle Support</div>
+                    <div class="chat-subtitle-text">Tư vấn viên trực tuyến 24/7</div>
+                </div>
+            </div>
+            <div class="chat-header-actions">
+                <button id="chat-reset" type="button" title="Làm mới cuộc trò chuyện" aria-label="Làm mới">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </button>
+                <button id="chat-close" type="button" title="Thu nhỏ" aria-label="Đóng">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
         </div>
-        <iframe src="https://www.chatbase.co/chatbot-iframe/L4mRTlZojOYt5UbMKaqWi" width="100%" height="100%" frameborder="0"
-                allow="clipboard-write; microphone"></iframe>
+
+        <div id="chat-messages" class="chat-messages"></div>
+
+        <div id="chat-typing" class="chat-typing-bar d-none">
+            <div class="chat-typing-avatar"><i class="bi bi-headset"></i></div>
+            <div class="chat-typing-pill">
+                <span></span><span></span><span></span>
+                <small>Đang soạn câu trả lời...</small>
+            </div>
+        </div>
+
+        <div class="chat-input-wrapper">
+            <form id="chat-form" class="chat-input-area">
+                <input id="chat-input" type="text" maxlength="500" placeholder="Hỏi về sản phẩm, size, Spa giày, ưu đãi..." autocomplete="off" />
+                <button id="chat-send" type="submit" title="Gửi tin nhắn" aria-label="Gửi tin nhắn">
+                    <i class="bi bi-send-fill"></i>
+                </button>
+            </form>
+            <div class="chat-input-footer">
+                <span>SoleStyle Support 24/7</span>
+                <span>Nhấn Enter để gửi</span>
+            </div>
+        </div>
     </div>
 
     <!-- HEADER -->
@@ -132,6 +172,7 @@
                         <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Product", new { category = "Dép" })">Dép</a></li>
                         <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Product", new { category = "Nón" })">Nón</a></li>
                         <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Product", new { category = "Phụ kiện" })">Phụ kiện</a></li>
+                        <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Spa")">Spa giày</a></li>
                         <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Home")#khu-flash-deal">Ưu đãi</a></li>
                         <li class="nav-item"><a class="nav-link" href="#chan-trang">Liên hệ</a></li>
                     </ul>
@@ -282,50 +323,146 @@
     <!-- Theme Scripts -->
     <script src="@Url.Content("~/assets/js/data/products.js")"></script>
     <script src="@Url.Content("~/assets/js/core/common.js")"></script>
+    <script src="@Url.Content("~/assets/js/core/chatbox.js")?v=20261205_3"></script>
 
     <!-- Global Cart Offcanvas Ajax Sync -->
     <script>
-        // Load cart items into offcanvas on opening
+        function escapeHtmlCart(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function renderCartOffcanvas(data) {
+            const container = document.getElementById("danh-sach-gio-hang");
+            const totalEl = document.getElementById("tong-tien-gio-hang");
+            const badgeEl = document.getElementById("so-luong-gio-hang");
+
+            if (badgeEl) badgeEl.textContent = data.totalQuantity ?? 0;
+            if (totalEl) totalEl.textContent = new Intl.NumberFormat("vi-VN").format(data.subTotal ?? 0) + "đ";
+
+            if (!container) return;
+            if (!data.items || data.items.length === 0) {
+                container.innerHTML = '<div class="text-center py-5 text-secondary"><i class="bi bi-bag-x fs-1 d-block mb-2"></i>Giỏ hàng của bạn đang trống</div>';
+                return;
+            }
+
+            let html = "";
+            data.items.forEach(item => {
+                const detailUrl = "@Url.Action("Detail", "Product")/" + encodeURIComponent(item.productId);
+                html += `
+                <div class="item-gio-hang d-flex gap-3 py-3 border-bottom align-items-center">
+                    <img src="${escapeHtmlCart(item.imageUrl)}" alt="${escapeHtmlCart(item.productName)}" class="rounded" style="width: 70px; height: 70px; object-fit: cover;">
+                    <div class="flex-grow-1 min-w-0">
+                        <h6 class="mb-1 text-truncate" style="max-width: 190px;">
+                            <a href="${detailUrl}" class="text-dark text-decoration-none">${escapeHtmlCart(item.productName)}</a>
+                        </h6>
+                        <div class="small text-secondary mb-1">Màu: ${escapeHtmlCart(item.selectedColor)} | Size: ${escapeHtmlCart(item.selectedSize)}</div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="text-danger fw-bold">${new Intl.NumberFormat("vi-VN").format(item.price)}đ</span>
+                            <div class="d-inline-flex align-items-center gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 cart-oc-dec"
+                                        data-id="${item.productId}"
+                                        data-color="${escapeHtmlCart(item.selectedColor)}"
+                                        data-size="${escapeHtmlCart(item.selectedSize)}"
+                                        data-qty="${item.quantity - 1}">-</button>
+                                <span class="fw-bold px-1">${item.quantity}</span>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 cart-oc-inc"
+                                        data-id="${item.productId}"
+                                        data-color="${escapeHtmlCart(item.selectedColor)}"
+                                        data-size="${escapeHtmlCart(item.selectedSize)}"
+                                        data-qty="${item.quantity + 1}">+</button>
+                                <button type="button" class="btn btn-sm btn-link text-danger text-decoration-none px-1 cart-oc-del"
+                                        data-id="${item.productId}"
+                                        data-color="${escapeHtmlCart(item.selectedColor)}"
+                                        data-size="${escapeHtmlCart(item.selectedSize)}">Xóa</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function refreshCartOffcanvas() {
+            return fetch("@Url.Action("GetCartJson", "Cart")")
+                .then(res => res.json())
+                .then(data => renderCartOffcanvas(data))
+                .catch(err => console.log("Cart load error:", err));
+        }
+
+        function showQuickCartToast(msg) {
+            const toastEl = document.getElementById("thong-bao-nhanh");
+            const msgEl = document.getElementById("noi-dung-thong-bao");
+            if (toastEl && msgEl && window.bootstrap) {
+                msgEl.textContent = msg;
+                bootstrap.Toast.getOrCreateInstance(toastEl).show();
+            }
+        }
+
         document.addEventListener("DOMContentLoaded", function () {
             const khungGioHangEl = document.getElementById("khung-gio-hang");
             if (khungGioHangEl) {
                 khungGioHangEl.addEventListener("show.bs.offcanvas", function () {
-                    fetch("@Url.Action("GetCartJson", "Cart")")
-                        .then(res => res.json())
-                        .then(data => {
-                            const container = document.getElementById("danh-sach-gio-hang");
-                            const totalEl = document.getElementById("tong-tien-gio-hang");
-                            const badgeEl = document.getElementById("so-luong-gio-hang");
-
-                            if (badgeEl) badgeEl.textContent = data.totalQuantity;
-                            if (totalEl) totalEl.textContent = new Intl.NumberFormat("vi-VN").format(data.totalAmount) + "đ";
-
-                            if (!container) return;
-                            if (!data.items || data.items.length === 0) {
-                                container.innerHTML = '<div class="text-center py-5 text-secondary"><i class="bi bi-bag-x fs-1 d-block mb-2"></i>Giỏ hàng của bạn đang trống</div>';
-                                return;
-                            }
-
-                            let html = "";
-                            data.items.forEach(item => {
-                                html += `
-                                <div class="item-gio-hang d-flex gap-3 py-3 border-bottom align-items-center">
-                                    <img src="${item.imageUrl}" alt="${item.productName}" class="rounded" style="width: 70px; height: 70px; object-fit: cover;">
-                                    <div class="flex-grow-1">
-                                        <h6 class="mb-1 text-truncate" style="max-width: 180px;">${item.productName}</h6>
-                                        <div class="small text-secondary mb-1">Màu: ${item.selectedColor} | Size: ${item.selectedSize}</div>
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <span class="text-danger fw-bold">${new Intl.NumberFormat("vi-VN").format(item.price)}đ</span>
-                                            <span class="badge bg-light text-dark border">x${item.quantity}</span>
-                                        </div>
-                                    </div>
-                                </div>`;
-                            });
-                            container.innerHTML = html;
-                        })
-                        .catch(err => console.log("Cart load error:", err));
+                    refreshCartOffcanvas();
                 });
             }
+
+            const offcanvasList = document.getElementById("danh-sach-gio-hang");
+            if (offcanvasList) {
+                offcanvasList.addEventListener("click", function (e) {
+                    const btn = e.target.closest(".cart-oc-dec, .cart-oc-inc, .cart-oc-del");
+                    if (!btn) return;
+
+                    const id = btn.dataset.id;
+                    const color = btn.dataset.color || "";
+                    const size = btn.dataset.size || "";
+
+                    if (btn.classList.contains("cart-oc-del")) {
+                        fetch("@Url.Action("RemoveItem", "Cart")", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                            body: `productId=${encodeURIComponent(id)}&color=${encodeURIComponent(color)}&size=${encodeURIComponent(size)}`
+                        }).then(() => refreshCartOffcanvas());
+                    } else {
+                        const qty = btn.dataset.qty;
+                        fetch("@Url.Action("UpdateQuantity", "Cart")", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                            body: `productId=${encodeURIComponent(id)}&color=${encodeURIComponent(color)}&size=${encodeURIComponent(size)}&quantity=${encodeURIComponent(qty)}`
+                        }).then(() => refreshCartOffcanvas());
+                    }
+                });
+            }
+
+            // Global click handler for "Thêm vào giỏ" button on product cards
+            document.addEventListener("click", function (e) {
+                const btn = e.target.closest(".nut-gio-card");
+                if (!btn) return;
+                e.preventDefault();
+                e.stopPropagation();
+
+                const productId = btn.dataset.maSanPham;
+                if (!productId) return;
+
+                fetch("@Url.Action("AddToCart", "Cart")", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: `productId=${encodeURIComponent(productId)}&quantity=1`
+                })
+                .then(res => res.json())
+                .then(data => {
+                    const badge = document.getElementById("so-luong-gio-hang");
+                    if (badge && typeof data.totalQuantity !== "undefined") {
+                        badge.textContent = data.totalQuantity;
+                    }
+                    showQuickCartToast(data.message || "Đã cập nhật giỏ hàng.");
+                })
+                .catch(err => console.log("AddToCart error:", err));
+            });
         });
     </script>
 

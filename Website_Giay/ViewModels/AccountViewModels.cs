@@ -66,6 +66,8 @@ namespace Website_Giay.ViewModels
         public int Quantity { get; set; }
         public decimal UnitPrice { get; set; }
         public decimal Total => Quantity * UnitPrice;
+        public bool CanReview { get; set; }
+        public bool HasReviewed { get; set; }
     }
 
     public class OrderViewModel

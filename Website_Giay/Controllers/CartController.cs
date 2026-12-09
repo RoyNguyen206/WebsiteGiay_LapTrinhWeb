@@ -36,17 +36,45 @@ namespace Website_Giay.Controllers
             Session["cart"] = cart;
         }
 
+        private bool DaDangNhap()
+        {
+            return Session["UserId"] != null;
+        }
+
+        private ActionResult ChuyenDenDangNhap(string returnUrl)
+        {
+            TempData["AuthNotice"] = "Vui lòng đăng nhập để sử dụng giỏ hàng.";
+            return RedirectToAction("Login", "Account", new { returnUrl = returnUrl });
+        }
+
+        private JsonResult YeuCauDangNhapJson(string returnUrl)
+        {
+            return Json(new
+            {
+                success = false,
+                requiresLogin = true,
+                message = "Vui lòng đăng nhập để sử dụng giỏ hàng.",
+                loginUrl = Url.Action("Login", "Account", new { returnUrl = returnUrl })
+            });
+        }
+
         // ==========================================
         // Trang giỏ hàng và các thao tác cơ bản
         // ==========================================
         public ActionResult Index()
         {
+            if (!DaDangNhap())
+                return ChuyenDenDangNhap(Url.Action("Index", "Cart"));
+
             Cart cart = LayGioHang();
             return View(cart);
         }
 
         public ActionResult ThemVaoGioHang(int masp, string color = null, string size = null, int quantity = 1)
         {
+            if (!DaDangNhap())
+                return ChuyenDenDangNhap(Url.Action("Detail", "Product", new { id = masp }));
+
             Cart cart = LayGioHang();
             int kq = cart.ThemVaoGioHang(masp, color, size, quantity);
             if (kq == 1)
@@ -68,6 +96,9 @@ namespace Website_Giay.Controllers
 
         public ActionResult Tang(int masp, string color = null, string size = null)
         {
+            if (!DaDangNhap())
+                return ChuyenDenDangNhap(Url.Action("Index", "Cart"));
+
             Cart cart = LayGioHang();
             int kq = cart.Tang(masp, color, size);
             if (kq == 1)
@@ -83,6 +114,9 @@ namespace Website_Giay.Controllers
 
         public ActionResult Giam(int masp, string color = null, string size = null)
         {
+            if (!DaDangNhap())
+                return ChuyenDenDangNhap(Url.Action("Index", "Cart"));
+
             Cart cart = LayGioHang();
             int kq = cart.Giam(masp, color, size);
             if (kq == 1)
@@ -94,6 +128,9 @@ namespace Website_Giay.Controllers
 
         public ActionResult Xoa(int masp, string color = null, string size = null)
         {
+            if (!DaDangNhap())
+                return ChuyenDenDangNhap(Url.Action("Index", "Cart"));
+
             Cart cart = LayGioHang();
             int kq = cart.Xoa(masp, color, size);
             if (kq == 1)
@@ -106,6 +143,9 @@ namespace Website_Giay.Controllers
 
         public ActionResult XoaTatCa()
         {
+            if (!DaDangNhap())
+                return ChuyenDenDangNhap(Url.Action("Index", "Cart"));
+
             Cart cart = LayGioHang();
             cart.XoaTatCa();
             LuuGioHang(cart);
@@ -125,6 +165,9 @@ namespace Website_Giay.Controllers
         [ActionName("AddToCart")]
         public JsonResult ThemGioHangAjax(int productId, string color = null, string size = null, int quantity = 1)
         {
+            if (!DaDangNhap())
+                return YeuCauDangNhapJson(Url.Action("Detail", "Product", new { id = productId }));
+
             Cart cart = LayGioHang();
             int kq = cart.ThemVaoGioHang(productId, color, size, quantity);
 
@@ -170,6 +213,9 @@ namespace Website_Giay.Controllers
         [ActionName("UpdateQuantity")]
         public JsonResult CapNhatSoLuongAjax(int productId, string color, string size, int quantity)
         {
+            if (!DaDangNhap())
+                return YeuCauDangNhapJson(Url.Action("Index", "Cart"));
+
             Cart cart = LayGioHang();
             int kq = cart.CapNhatSoLuong(productId, color, size, quantity);
             LuuGioHang(cart);
@@ -188,6 +234,9 @@ namespace Website_Giay.Controllers
         [ActionName("RemoveItem")]
         public JsonResult XoaSanPhamAjax(int productId, string color, string size)
         {
+            if (!DaDangNhap())
+                return YeuCauDangNhapJson(Url.Action("Index", "Cart"));
+
             Cart cart = LayGioHang();
             int kq = cart.Xoa(productId, color, size);
             LuuGioHang(cart);
@@ -205,6 +254,17 @@ namespace Website_Giay.Controllers
         [ActionName("GetCartJson")]
         public JsonResult LayGioHangJson()
         {
+            if (!DaDangNhap())
+            {
+                return Json(new
+                {
+                    success = false,
+                    requiresLogin = true,
+                    message = "Vui lòng đăng nhập để sử dụng giỏ hàng.",
+                    loginUrl = Url.Action("Login", "Account", new { returnUrl = Url.Action("Index", "Cart") })
+                }, JsonRequestBehavior.AllowGet);
+            }
+
             Cart cart = LayGioHang();
             List<object> danhSach = new List<object>();
 
@@ -241,6 +301,9 @@ namespace Website_Giay.Controllers
         [ActionName("ApplyVoucher")]
         public JsonResult ApDungMaGiamGia(string code)
         {
+            if (!DaDangNhap())
+                return YeuCauDangNhapJson(Url.Action("Checkout", "Cart"));
+
             Cart cart = LayGioHang();
             decimal tienHang = cart.TongThanhTien();
             decimal phiShip = cart.PhiVanChuyen();
@@ -285,6 +348,9 @@ namespace Website_Giay.Controllers
         [ActionName("Checkout")]
         public ActionResult ThanhToan()
         {
+            if (!DaDangNhap())
+                return ChuyenDenDangNhap(Url.Action("Checkout", "Cart"));
+
             Cart cart = LayGioHang();
             if (cart.List.Count == 0)
             {
@@ -325,6 +391,9 @@ namespace Website_Giay.Controllers
         [ActionName("Checkout")]
         public async Task<ActionResult> ThanhToan(CheckoutViewModel model)
         {
+            if (!DaDangNhap())
+                return ChuyenDenDangNhap(Url.Action("Checkout", "Cart"));
+
             Cart cart = LayGioHang();
             model.Cart = cart;
             model.AvailableVouchers = VoucherService.LayDanhSachVoucherHoatDong(db, "Order");

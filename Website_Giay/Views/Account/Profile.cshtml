@@ -10,7 +10,7 @@
 
 @section styles {
     <link rel="stylesheet"
-          href="@Url.Content("~/assets/css/pages/profile.css")">
+          href="@Url.Content("~/assets/css/pages/profile.css")?v=20261208-4">
 }
 
 <div class="container py-5">
@@ -50,6 +50,70 @@
                     </div>
 
                 </div>
+
+                <div class="modal fade" id="reviewOrderModal" tabindex="-1" aria-labelledby="reviewOrderModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content rounded-4 border-0 shadow">
+                            <div class="modal-header">
+                                <h5 class="modal-title fw-bold" id="reviewOrderModalLabel">Đánh giá sản phẩm</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                            </div>
+                            <form id="reviewOrderForm">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" id="reviewOrderId" name="orderId">
+                                <input type="hidden" id="reviewProductId" name="productId">
+                                <div class="modal-body">
+                                    <p class="fw-bold mb-3" id="reviewProductName"></p>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold">Số sao</label>
+                                        <select id="reviewRating" name="rating" class="form-select" required>
+                                            <option value="5">5 sao - Rất hài lòng</option>
+                                            <option value="4">4 sao - Hài lòng</option>
+                                            <option value="3">3 sao - Bình thường</option>
+                                            <option value="2">2 sao - Chưa hài lòng</option>
+                                            <option value="1">1 sao - Rất không hài lòng</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="form-label fw-bold">Nội dung đánh giá</label>
+                                        <textarea id="reviewComment" name="comment" class="form-control" rows="4" maxlength="1000" required></textarea>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+                                    <button type="submit" class="btn btn-danh-gia-don">Gửi đánh giá</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                @section scripts {
+                    <script>
+                        function moFormDanhGia(orderId, productId, productName) {
+                            document.getElementById("reviewOrderId").value = orderId;
+                            document.getElementById("reviewProductId").value = productId;
+                            document.getElementById("reviewProductName").textContent = productName;
+                            document.getElementById("reviewComment").value = "";
+                            new bootstrap.Modal(document.getElementById("reviewOrderModal")).show();
+                        }
+
+                        document.getElementById("reviewOrderForm").addEventListener("submit", function (e) {
+                            e.preventDefault();
+                            const formData = new FormData(this);
+                            fetch("@Url.Action("SubmitProductReview", "Account")", {
+                                method: "POST",
+                                body: formData
+                            })
+                            .then(res => res.json())
+                            .then(data => {
+                                alert(data.message);
+                                if (data.success) location.reload();
+                            })
+                            .catch(() => alert("Không thể gửi đánh giá. Vui lòng thử lại."));
+                        });
+                    </script>
+                }
 
                 <h4 class="fw-bold mb-1">
                     @Model.User.FullName
@@ -309,6 +373,18 @@
                                                 @d.Total.ToString("N0")đ
 
                                             </strong>
+
+                                            @if (d.CanReview)
+                                            {
+                                                <button type="button" class="btn btn-sm ms-2 btn-danh-gia-don"
+                                                        onclick="moFormDanhGia(@order.OrderId, @d.ProductId, '@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(d.ProductName))')">
+                                                    Đánh giá
+                                                </button>
+                                            }
+                                            else if (d.HasReviewed)
+                                            {
+                                                <span class="badge bg-secondary ms-2">Đã đánh giá</span>
+                                            }
 
                                         </div>
                                     }

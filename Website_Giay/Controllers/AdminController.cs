@@ -203,7 +203,26 @@ namespace Website_Giay.Controllers
             }
 
             // Gán dữ liệu đánh giá, banner, liên hệ, cài đặt
-            model.Reviews = staticReviews.OrderByDescending(r => r.ReviewId).ToList();
+            var dbReviews = db.ProductReviews
+                .Include(r => r.Product)
+                .Include(r => r.User)
+                .OrderByDescending(r => r.CreatedDate)
+                .ToList()
+                .Select(r => new AdminReviewViewModel
+                {
+                    ReviewId = r.ReviewId,
+                    ProductId = r.ProductId,
+                    CustomerName = string.IsNullOrWhiteSpace(r.CustomerName)
+                        ? (r.User != null ? r.User.FullName : "Khách hàng")
+                        : r.CustomerName,
+                    ProductName = r.Product != null ? r.Product.ProductName : ("Sản phẩm #" + r.ProductId),
+                    Rating = r.Rating,
+                    Comment = r.Comment,
+                    CreatedDate = r.CreatedDate,
+                    IsApproved = r.IsApproved
+                })
+                .ToList();
+            model.Reviews = dbReviews.Concat(staticReviews).OrderByDescending(r => r.CreatedDate).ToList();
             model.Banners = staticBanners.OrderBy(b => b.DisplayOrder).ToList();
             model.Contacts = staticContacts.OrderByDescending(c => c.ContactId).ToList();
             model.WebsiteSettings = staticSettings;
@@ -677,6 +696,14 @@ namespace Website_Giay.Controllers
         {
             try
             {
+                var dbReview = db.ProductReviews.Find(reviewId);
+                if (dbReview != null)
+                {
+                    dbReview.IsApproved = isApproved;
+                    db.SaveChanges();
+                    RecalculateProductRating(dbReview.ProductId);
+                    return Json(new { success = true, message = isApproved ? "Đã duyệt hiển thị đánh giá!" : "Đã ẩn đánh giá này!" });
+                }
                 var r = staticReviews.FirstOrDefault(x => x.ReviewId == reviewId);
                 if (r != null)
                 {
@@ -696,6 +723,15 @@ namespace Website_Giay.Controllers
         {
             try
             {
+                var dbReview = db.ProductReviews.Find(id);
+                if (dbReview != null)
+                {
+                    int productId = dbReview.ProductId;
+                    db.ProductReviews.Remove(dbReview);
+                    db.SaveChanges();
+                    RecalculateProductRating(productId);
+                    return Json(new { success = true, message = "Đã xóa đánh giá thành công!" });
+                }
                 var r = staticReviews.FirstOrDefault(x => x.ReviewId == id);
                 if (r != null)
                 {
@@ -708,6 +744,53 @@ namespace Website_Giay.Controllers
             {
                 return Json(new { success = false, message = "Lỗi: " + ex.Message });
             }
+        }
+
+        [HttpPost]
+        public JsonResult AddReview(int productId, string customerName, int rating, string comment)
+        {
+            try
+            {
+                var product = db.Products.Find(productId);
+                if (product == null)
+                    return Json(new { success = false, message = "Không tìm thấy sản phẩm." });
+                if (rating < 1 || rating > 5)
+                    return Json(new { success = false, message = "Số sao phải từ 1 đến 5." });
+                if (string.IsNullOrWhiteSpace(customerName) || string.IsNullOrWhiteSpace(comment))
+                    return Json(new { success = false, message = "Vui lòng nhập tên khách hàng và nội dung đánh giá." });
+
+                db.ProductReviews.Add(new ProductReview
+                {
+                    ProductId = productId,
+                    CustomerName = customerName.Trim(),
+                    Rating = rating,
+                    Comment = comment.Trim(),
+                    IsApproved = true,
+                    CreatedDate = DateTime.Now
+                });
+                db.SaveChanges();
+                RecalculateProductRating(productId);
+                return Json(new { success = true, message = "Đã thêm và hiển thị đánh giá!" });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "Lỗi: " + ex.Message });
+            }
+        }
+
+        private void RecalculateProductRating(int productId)
+        {
+            var product = db.Products.Find(productId);
+            if (product == null) return;
+
+            var approved = db.ProductReviews
+                .Where(r => r.ProductId == productId && r.IsApproved)
+                .Select(r => (int?)r.Rating)
+                .ToList();
+
+            product.ReviewCount = approved.Count;
+            product.Rating = approved.Count > 0 ? approved.Average() : 0;
+            db.SaveChanges();
         }
 
         // ==========================================

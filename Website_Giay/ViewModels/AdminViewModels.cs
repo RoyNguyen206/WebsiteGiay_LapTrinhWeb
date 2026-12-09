@@ -46,6 +46,7 @@ namespace Website_Giay.ViewModels
     public class AdminReviewViewModel
     {
         public int ReviewId { get; set; }
+        public int ProductId { get; set; }
         public string CustomerName { get; set; }
         public string ProductName { get; set; }
         public int Rating { get; set; }

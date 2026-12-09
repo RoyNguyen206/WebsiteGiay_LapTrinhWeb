@@ -541,22 +541,22 @@ a {
 
 /* Auth layout refinements */
 .container {
-    width: 1100px;
-    height: 680px;
+    width: 1000px;
+    height: 640px;
     max-width: 100%;
 }
 
 .auth-topbar {
-    padding: 0 40px;
-    height: 64px;
+    padding: 0 36px;
+    height: 60px;
 }
 
 .form-container form {
-    padding: 70px 44px 24px;
+    padding: 66px 36px 20px;
 }
 
 .form-content {
-    max-width: 440px;
+    max-width: 420px;
 }
 
 .login-container form {
@@ -569,11 +569,11 @@ a {
 }
 
 .form-heading {
-    margin-bottom: 20px;
+    margin-bottom: 16px;
 }
 
     .form-heading h1 {
-        font-size: 32px;
+        font-size: 30px;
         letter-spacing: -1.2px;
     }
 
@@ -583,7 +583,7 @@ a {
     }
 
 .form-group {
-    margin-bottom: 11px;
+    margin-bottom: 9px;
 }
 
     .form-group label {
@@ -592,7 +592,7 @@ a {
     }
 
 .form-control {
-    height: 45px;
+    height: 42px;
     font-size: 13px;
     padding-left: 40px;
     padding-right: 36px;
@@ -627,13 +627,13 @@ a {
     }
 
 .submit-btn {
-    min-height: 46px;
+    min-height: 43px;
     font-size: 14px;
-    margin-top: 14px;
+    margin-top: 11px;
 }
 
 .overlay-panel {
-    padding: 42px;
+    padding: 36px;
 }
 
     .overlay-panel h2 {
@@ -642,10 +642,13 @@ a {
 
     .overlay-panel p {
         font-size: 14px;
+        margin: 18px 0 24px;
     }
 
 .ghost {
     font-size: 14px;
+    width: 200px;
+    height: 42px;
 }
 
 @media (max-width: 760px) {

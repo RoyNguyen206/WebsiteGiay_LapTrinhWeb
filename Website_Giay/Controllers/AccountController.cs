@@ -514,6 +514,7 @@ namespace Website_Giay.Controllers
                         d => d.Product
                     )
                 )
+                .Include(o => o.Payments)
                 .Where(o => o.UserId == user.UserId)
                 .OrderByDescending(o => o.OrderDate)
                 .ToList();
@@ -546,7 +547,16 @@ namespace Website_Giay.Controllers
                             SelectedColor = d.SelectedColor,
                             SelectedSize = d.SelectedSize,
                             Quantity = d.Quantity,
-                            UnitPrice = d.UnitPrice
+                            UnitPrice = d.UnitPrice,
+                            HasReviewed = db.ProductReviews.Any(r =>
+                                r.ProductId == d.ProductId &&
+                                r.UserId == user.UserId),
+                            CanReview = o.OrderStatus == "Đã giao" &&
+                                (o.PaymentMethod == "COD" ||
+                                 o.Payments.Any(p => p.Status == "Đã thanh toán" || p.Status == "PAID")) &&
+                                !db.ProductReviews.Any(r =>
+                                    r.ProductId == d.ProductId &&
+                                    r.UserId == user.UserId)
                         })
                         .ToList()
                 })
@@ -721,6 +731,56 @@ namespace Website_Giay.Controllers
                 + "Vui lòng đăng nhập lại.";
 
             return RedirectToAction("Login");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public JsonResult SubmitProductReview(int orderId, int productId, int rating, string comment)
+        {
+            if (Session["UserId"] == null)
+                return Json(new { success = false, message = "Vui lòng đăng nhập để đánh giá." });
+
+            User user = LayNguoiDungHienTai();
+            if (user == null)
+                return Json(new { success = false, message = "Phiên đăng nhập không hợp lệ." });
+
+            if (rating < 1 || rating > 5)
+                return Json(new { success = false, message = "Số sao phải từ 1 đến 5." });
+            if (string.IsNullOrWhiteSpace(comment))
+                return Json(new { success = false, message = "Vui lòng nhập nội dung đánh giá." });
+
+            var order = db.Orders
+                .Include(o => o.Payments)
+                .Include(o => o.OrderDetails)
+                .FirstOrDefault(o => o.OrderId == orderId && o.UserId == user.UserId);
+
+            if (order == null || order.OrderStatus != "Đã giao")
+                return Json(new { success = false, message = "Chỉ có thể đánh giá đơn hàng đã giao." });
+
+            bool paid = order.PaymentMethod == "COD" ||
+                        order.Payments.Any(p => p.Status == "Đã thanh toán" || p.Status == "PAID");
+            if (!paid)
+                return Json(new { success = false, message = "Đơn hàng chưa được thanh toán." });
+
+            if (!order.OrderDetails.Any(d => d.ProductId == productId))
+                return Json(new { success = false, message = "Sản phẩm không thuộc đơn hàng này." });
+
+            if (db.ProductReviews.Any(r => r.UserId == user.UserId && r.ProductId == productId))
+                return Json(new { success = false, message = "Bạn đã đánh giá sản phẩm này." });
+
+            db.ProductReviews.Add(new ProductReview
+            {
+                ProductId = productId,
+                UserId = user.UserId,
+                CustomerName = user.FullName,
+                Rating = rating,
+                Comment = comment.Trim(),
+                IsApproved = false,
+                CreatedDate = DateTime.Now
+            });
+            db.SaveChanges();
+
+            return Json(new { success = true, message = "Đã gửi đánh giá sản phẩm thành công." });
         }
 
         // =========================================

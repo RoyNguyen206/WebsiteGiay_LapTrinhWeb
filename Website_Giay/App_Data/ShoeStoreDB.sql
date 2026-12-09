@@ -693,34 +693,31 @@ BEGIN
     (
         N'SALE CUỐI TUẦN - GIẢM ĐẾN 30%',
         N'Khám phá các mẫu giày thể thao yêu thích.',
-        N'~/assets/img/Untitled - June 20, 2026 at 02.06.14 (4) (16).png',
+        N'~/assets/img/Nike_SuKienSale_1.png',
         NULL, NULL, 1, 1
     ),
     (
         N'ƯU ĐÃI SINH NHẬT - GIẢM ĐẾN 20%',
         N'Chương trình ưu đãi dành cho khách hàng.',
-        N'~/assets/img/image (5).png',
+        N'~/assets/img/UuDaiSinhNhat_SuKien_3.avif',
         NULL, NULL, 2, 1
     ),
     (
         N'BỘ SƯU TẬP SNEAKER MỚI',
         N'Cập nhật xu hướng giày thời trang mới.',
-        N'~/assets/img/image (4).png',
+        N'~/assets/img/BoSuuTap_SuKien_2.png',
         NULL, NULL, 3, 1
     ),
     (
         N'KHÁM PHÁ PHONG CÁCH STREETWEAR',
         N'Những mẫu sneaker phù hợp phong cách của bạn.',
-        N'~/assets/img/mr530asm_nb_03_i.webp',
+        N'~/assets/img/KhanPhaKhongGian_SuKien_3.png',
         NULL, NULL, 4, 1
     );
 END
 GO
 
-update Promotions
-set ImageUrl = N'~/assets/img/UuDaiSinhNhat_SuKien_3.avif'
-where title = N'ƯU ĐÃI SINH NHẬT - GIẢM ĐẾN 20%'
-GO
+
 
 -- =============================================
 -- 9. BANG DICH VU SPA & CHAM SOC GIAY (SPA SERVICES)

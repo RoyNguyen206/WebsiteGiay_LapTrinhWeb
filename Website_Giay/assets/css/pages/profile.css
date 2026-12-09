@@ -993,3 +993,48 @@ body {
     mix-blend-mode: multiply !important; /* Tự động lọc bỏ nền trắng của ảnh, giúp ăn theo màu nền của div chính */
   }
 }
+
+#thanh-danh-muc .nav-item {
+  display: block;
+  gap: normal;
+  padding: 0;
+  border: 0;
+  transition: none;
+}
+
+#thanh-danh-muc .nav-item:hover {
+  background-color: transparent;
+}
+
+.btn-danh-gia-don {
+  border: 1px solid #d70018;
+  color: #d70018;
+  background: transparent;
+  font-weight: 600;
+  font-family: inherit;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-danh-gia-don:hover,
+.btn-danh-gia-don:focus-visible {
+  border-color: #b90014;
+  color: #b90014;
+  background: #fff5f5;
+}
+
+.hanh-dong-header .nut-dang-nhap,
+.hanh-dong-header #hanh-dong-nguoi-dung > .btn {
+  min-height: 36px;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.875rem;
+}
+
+.hanh-dong-header #hanh-dong-nguoi-dung .dropdown-menu [href*="Logout"] {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+#thanh-dieu-huong,
+#thanh-danh-muc {
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif, Times, serif;
+}

@@ -150,65 +150,32 @@
         </div>
 
         <div class="bo-cuc-mua-hang">
-            <!-- Bộ lọc: GET form gửi đúng các tham số brand / category / audience / price / sort về Product/Index -->
+            <!-- Bộ lọc dùng chung với trang tất cả sản phẩm -->
             <aside id="bang-bo-loc" class="cot-bo-loc" aria-labelledby="tieu-de-bo-loc">
-                <form class="hop-bo-loc" method="get" action="@Url.Action("Index", "Product")">
-                    <div class="dau-bo-loc">
-                        <h3 id="tieu-de-bo-loc">Bộ lọc</h3>
-                        <a id="nut-xoa-bo-loc" class="btn btn-link p-0" href="@Url.Action("Index", "Home")">Xóa lọc</a>
-                        <button id="nut-dong-bo-loc" class="btn nut-dong-bo-loc" type="button" aria-label="Đóng bộ lọc">
-                            <i class="bi bi-x-lg"></i>
-                        </button>
-                    </div>
-
-                    <div class="nhom-bo-loc">
-                        <h4>Thương hiệu</h4>
-                        @foreach (var brand in Model.Brands)
-                        {
-                            <label><input class="loc-thuong-hieu" type="radio" name="brand" value="@brand.BrandName" @(qBrand == brand.BrandName ? "checked" : "")> @brand.BrandName</label>
-                        }
-                    </div>
-
-                    <div class="nhom-bo-loc">
-                        <h4>Loại sản phẩm</h4>
-                        @foreach (var cat in Model.Categories)
-                        {
-                            <label><input class="loc-danh-muc" type="radio" name="category" value="@cat.CategoryName" @(qCategory == cat.CategoryName ? "checked" : "")> @cat.CategoryName</label>
-                        }
-                    </div>
-
-                    <div class="nhom-bo-loc">
-                        <h4>Đối tượng</h4>
-                        <label><input class="loc-doi-tuong" type="radio" name="audience" value="Nam" @(qAudience == "Nam" ? "checked" : "")> Nam</label>
-                        <label><input class="loc-doi-tuong" type="radio" name="audience" value="Nữ" @(qAudience == "Nữ" ? "checked" : "")> Nữ</label>
-                        <label><input class="loc-doi-tuong" type="radio" name="audience" value="Unisex" @(qAudience == "Unisex" ? "checked" : "")> Unisex</label>
-                    </div>
-
-                    <div class="nhom-bo-loc">
-                        <h4>Khoảng giá</h4>
-                        <select id="loc-khoang-gia" name="price" class="form-select">
-                            <option value="">Tất cả</option>
-                            <option value="duoi-1tr" @(qPrice == "duoi-1tr" ? "selected" : "")>Dưới 1.000.000đ</option>
-                            <option value="1tr-2tr" @(qPrice == "1tr-2tr" ? "selected" : "")>1.000.000đ - 2.000.000đ</option>
-                            <option value="2tr-3tr" @(qPrice == "2tr-3tr" ? "selected" : "")>2.000.000đ - 3.000.000đ</option>
-                            <option value="tren-3tr" @(qPrice == "tren-3tr" ? "selected" : "")>Trên 3.000.000đ</option>
-                        </select>
-                    </div>
-
-                    <div class="nhom-bo-loc pt-2 mt-1 border-top">
-                        <h4>Sắp xếp sản phẩm</h4>
-                        <select id="sap-xep-san-pham" name="sort" class="form-select" aria-label="Sắp xếp sản phẩm">
-                            <option value="">Sản phẩm nổi bật</option>
-                            <option value="moi-nhat" @(qSort == "moi-nhat" ? "selected" : "")>Mới nhất</option>
-                            <option value="gia-tang" @(qSort == "gia-tang" ? "selected" : "")>Giá thấp đến cao</option>
-                            <option value="gia-giam" @(qSort == "gia-giam" ? "selected" : "")>Giá cao đến thấp</option>
-                            <option value="danh-gia" @(qSort == "danh-gia" ? "selected" : "")>Đánh giá cao</option>
-                            <option value="ban-chay" @(qSort == "ban-chay" ? "selected" : "")>Bán chạy nhất</option>
-                        </select>
-                    </div>
-
-                    <button type="submit" class="btn btn-dark w-100 mt-3">Áp dụng bộ lọc</button>
-                </form>
+                @{
+                    var homeFilter = new Website_Giay.ViewModels.ProductListViewModel();
+                    homeFilter.SelectedBrand = qBrand;
+                    homeFilter.SelectedCategory = qCategory;
+                    homeFilter.SelectedAudience = qAudience;
+                    homeFilter.PriceRange = qPrice;
+                    homeFilter.SortBy = qSort;
+                    homeFilter.Brands = Model.Brands.Select(b => new Website_Giay.ViewModels.BrandFilterViewModel
+                    {
+                        BrandName = b.BrandName,
+                        IsSelected = qBrand == b.BrandName,
+                        Count = Model.AllProducts.Count(p => p.BrandName == b.BrandName)
+                    }).ToList();
+                    homeFilter.Categories = Model.Categories.Select(c => new Website_Giay.ViewModels.CategoryFilterViewModel
+                    {
+                        CategoryName = c.CategoryName,
+                        Slug = c.Slug,
+                        IsSelected = qCategory == c.CategoryName,
+                        Count = Model.AllProducts.Count(p => p.CategoryName == c.CategoryName)
+                    }).ToList();
+                    homeFilter.Sizes = Model.AllProducts.Where(p => p.Stock > 0).Select(p => p.Id.ToString()).Distinct().ToList();
+                    homeFilter.Colors = new List<string>();
+                }
+                @Html.Partial("_SidebarFilter", homeFilter)
             </aside>
 
             <!-- Danh sách sản phẩm -->

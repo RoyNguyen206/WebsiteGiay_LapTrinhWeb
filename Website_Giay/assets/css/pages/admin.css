@@ -374,6 +374,7 @@ body.sidebar-collapsed .admin-main-wrapper {
 }
 
 .admin-kpi-icon {
+    display: none !important;
     width: 48px;
     height: 48px;
     border-radius: 14px;

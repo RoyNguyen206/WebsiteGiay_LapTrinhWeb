@@ -88,7 +88,7 @@
                             <div class="vung-lua-chon mb-3">
                                 <div class="dau-lua-chon d-flex justify-content-between mb-2">
                                     <label class="fw-bold">MÀU SẮC:</label>
-                                    <span id="mau-dang-chon" class="text-primary fw-bold">@Model.Colors.First().ColorName</span>
+                                    <span id="mau-dang-chon" class="d-none">@Model.Colors.First().ColorName</span>
                                 </div>
                                 <div id="nhom-mau-sac" class="nhom-mau-sac d-flex flex-wrap gap-2">
                                     @for (int i = 0; i < Model.Colors.Count; i++)
@@ -115,7 +115,7 @@
                             <div class="vung-lua-chon mb-3">
                                 <div class="dau-lua-chon d-flex justify-content-between mb-2">
                                     <label class="fw-bold">KÍCH THƯỚC:</label>
-                                    <span id="size-dang-chon" class="text-primary fw-bold">@Model.Sizes.First()</span>
+                                    <span id="size-dang-chon" class="d-none">@Model.Sizes.First()</span>
                                 </div>
                                 <div id="nhom-kich-thuoc" class="nhom-kich-thuoc d-flex flex-wrap gap-2">
                                     @for (int i = 0; i < Model.Sizes.Count; i++)
@@ -187,20 +187,29 @@
                                 </h2>
                                 <div id="accReviews" class="accordion-collapse collapse" data-bs-parent="#reviewAccordion">
                                     <div class="accordion-body px-0 pt-3 pb-4">
-                                        <div class="p-3 bg-light rounded-3 mb-3">
-                                            <div class="d-flex justify-content-between mb-1">
-                                                <strong>Nguyễn Hoàng Phong</strong>
-                                                <span class="text-warning"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></span>
-                                            </div>
-                                            <p class="mb-0 text-secondary small">Giày đi rất êm chân, màu sắc đúng như hình quảng cáo. Shop giao hàng cực nhanh!</p>
-                                        </div>
-                                        <div class="p-3 bg-light rounded-3">
-                                            <div class="d-flex justify-content-between mb-1">
-                                                <strong>Trần Thị Mai</strong>
-                                                <span class="text-warning"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></span>
-                                            </div>
-                                            <p class="mb-0 text-secondary small">Đóng gói cẩn thận 2 lớp hộp, nhân viên tư vấn size chuẩn xác.</p>
-                                        </div>
+                                        @if (Model.Reviews.Any())
+                                        {
+                                            foreach (var review in Model.Reviews)
+                                            {
+                                                <div class="p-3 bg-light rounded-3 mb-3">
+                                                    <div class="d-flex justify-content-between mb-1">
+                                                        <strong>@review.CustomerName</strong>
+                                                        <span class="text-warning">
+                                                            @for (int i = 1; i <= 5; i++)
+                                                            {
+                                                                <i class="bi @(i <= review.Rating ? "bi-star-fill" : "bi-star")"></i>
+                                                            }
+                                                        </span>
+                                                    </div>
+                                                    <p class="mb-1 text-secondary small">@review.Comment</p>
+                                                    <small class="text-secondary">@review.CreatedDate.ToString("dd/MM/yyyy")</small>
+                                                </div>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <p class="text-secondary mb-0">Chưa có đánh giá hiển thị cho sản phẩm này.</p>
+                                        }
                                     </div>
                                 </div>
                             </div>
@@ -221,7 +230,7 @@
                         Xem thêm <i class="bi bi-chevron-right"></i>
                     </a>
                 </div>
-                <div class="luoi-san-pham">
+                <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 g-lg-4">
                     @foreach (var item in Model.RelatedProducts)
                     {
                         @Html.Partial("_ProductCard", item)
@@ -290,10 +299,23 @@
             })
             .then(res => res.json())
             .then(data => {
+                if (data.requiresLogin) {
+                    alert(data.message);
+                    window.location.href = data.loginUrl;
+                    return;
+                }
+                if (!data.success) {
+                    alert(data.message || "Không thể thêm sản phẩm vào giỏ hàng.");
+                    return;
+                }
+
                 if (data.success) {
                     // Update badge
                     const badge = document.getElementById("so-luong-gio-hang");
-                    if (badge) badge.textContent = data.totalQuantity;
+                    if (badge) {
+                        badge.textContent = data.totalQuantity;
+                        badge.hidden = badge.dataset.authenticated !== "true" || data.totalQuantity <= 0;
+                    }
 
                     // Show toast
                     const toastEl = document.getElementById("thong-bao-nhanh");
@@ -317,10 +339,19 @@
             })
             .then(res => res.json())
             .then(data => {
+                if (data.requiresLogin) {
+                    alert(data.message);
+                    window.location.href = data.loginUrl;
+                    return;
+                }
+                if (!data.success) {
+                    alert(data.message || "Không thể thêm sản phẩm vào giỏ hàng.");
+                    return;
+                }
                 window.location.href = "@Url.Action("Checkout", "Cart")";
             })
             .catch(err => {
-                window.location.href = "@Url.Action("Index", "Cart")";
+                console.error("Không thể thêm sản phẩm vào giỏ hàng:", err);
             });
         }
     </script>

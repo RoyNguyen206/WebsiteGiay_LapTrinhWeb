@@ -636,6 +636,7 @@
     <Content Include="Views\Account\EditProfile.cshtml" />
     <Content Include="Views\Account\OrderDetails.cshtml" />
     <Content Include="Views\Account\Auth.cshtml" />
+    <Content Include="Views\Shared\_SidebarFilter.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Service Include="{508349B6-6B84-4DF5-91F0-309BEEBAD82D}" />

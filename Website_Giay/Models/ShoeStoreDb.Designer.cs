@@ -1,4 +1,4 @@
-﻿// T4 code generation is enabled for model 'D:\BaiTapVeNha\Do An LTW\Website_Giay\Models\ShoeStoreDb.edmx'. 
+﻿// T4 code generation is enabled for model 'E:\STUDY MATERIALS\SEMESTER 5 2026-2027\Lập trình Web\ĐỒ ÁN\Website_Giay\Website_Giay\Models\ShoeStoreDb.edmx'. 
 // To enable legacy code generation, change the value of the 'Code Generation Strategy' designer
 // property to 'Legacy ObjectContext'. This property is available in the Properties Window when the model
 // is open in the designer.

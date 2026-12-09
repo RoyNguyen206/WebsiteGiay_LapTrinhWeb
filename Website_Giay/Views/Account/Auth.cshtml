@@ -7,6 +7,7 @@
         ? ViewData.ModelState[key].Errors.Select(e => e.ErrorMessage).FirstOrDefault()
         : null;
     string loiChung = loi("");
+    string authNotice = TempData["AuthNotice"] as string;
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -15,7 +16,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Tài khoản | SoleStyle</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
-    <link rel="stylesheet" href="@Url.Content("~/assets/css/pages/style1.css?v=20261124-3")" />
+    <link rel="stylesheet" href="@Url.Content("~/assets/css/pages/style1.css?v=20261208-1")" />
 </head>
 <body>
     <main class="container @(dangKy ? "right-panel-active" : "")" id="container">
@@ -110,6 +111,10 @@
                         <h1>Đăng nhập</h1>
                         <p>Tiếp tục hành trình khám phá phong cách cùng SoleStyle.</p>
                     </div>
+                    @if (!string.IsNullOrWhiteSpace(authNotice))
+                    {
+                        <div class="form-alert"><i class="bi bi-info-circle"></i> @authNotice</div>
+                    }
                     @if (!dangKy && !string.IsNullOrEmpty(loiChung))
                     {
                         <div class="form-alert"><i class="bi bi-exclamation-circle"></i> @loiChung</div>

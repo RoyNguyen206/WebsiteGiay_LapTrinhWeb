@@ -51,6 +51,16 @@ namespace Website_Giay.ViewModels
         public List<ProductColorViewModel> Colors { get; set; } = new List<ProductColorViewModel>();
         public List<string> Sizes { get; set; } = new List<string>();
         public List<ProductItemViewModel> RelatedProducts { get; set; } = new List<ProductItemViewModel>();
+        public List<ProductReviewViewModel> Reviews { get; set; } = new List<ProductReviewViewModel>();
+    }
+
+    public class ProductReviewViewModel
+    {
+        public int ReviewId { get; set; }
+        public string CustomerName { get; set; }
+        public int Rating { get; set; }
+        public string Comment { get; set; }
+        public DateTime CreatedDate { get; set; }
     }
 
     public class BrandFilterViewModel
@@ -84,5 +94,18 @@ namespace Website_Giay.ViewModels
         public string SortBy { get; set; }
 
         public int TotalItems { get; set; }
+        // Danh sách kích thước và màu sắc
+        public List<string> Sizes { get; set; }
+            = new List<string>();
+
+        public List<string> Colors { get; set; }
+            = new List<string>();
+
+        // Điều kiện bộ lọc được chọn
+        public string SelectedSize { get; set; }
+        public string SelectedColor { get; set; }
+        public string SelectedStock { get; set; }
+        public bool OnlyDiscount { get; set; }
+        public int? MinRating { get; set; }
     }
 }

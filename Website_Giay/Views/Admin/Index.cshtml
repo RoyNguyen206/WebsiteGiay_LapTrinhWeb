@@ -15,7 +15,7 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="@Url.Content("~/assets/css/pages/admin.css")?v=20261207_adminfull">
+    <link rel="stylesheet" href="@Url.Content("~/assets/css/pages/admin.css")?v=20261208_no-kpi-icons">
 </head>
 <body class="admin-shell" data-page="admin">
     <!-- SIDEBAR TOI CO DINH PHONG CACH PHP -->
@@ -44,6 +44,7 @@
                     <span class="admin-nav-badge bg-warning text-dark">@Model.PendingOrdersCount</span>
                 }
             </a>
+            @*
             <a href="@Url.Action("Index", "AdminSpa")" class="admin-nav-link">
                 <i class="fa-solid fa-wand-magic-sparkles"></i>
                 <span>Đặt lịch Spa giày</span>
@@ -52,6 +53,7 @@
                     <span class="admin-nav-badge bg-success text-white">@Model.PendingSpaCount</span>
                 }
             </a>
+            *@
             <a href="#" class="admin-nav-link" data-target="users-section">
                 <i class="fa-solid fa-users"></i>
                 <span>Tài khoản &amp; Khách hàng</span>
@@ -88,20 +90,24 @@
                 <i class="fa-solid fa-ticket"></i>
                 <span>Mã giảm giá</span>
             </a>
+            @*
             <a href="#" class="admin-nav-link" data-target="banners-section">
                 <i class="fa-solid fa-images"></i>
                 <span>Banner trang chủ</span>
             </a>
+            *@
 
             <div class="admin-sidebar-heading">Hệ thống &amp; Báo cáo</div>
             <a href="#" class="admin-nav-link" data-target="revenue-section">
                 <i class="fa-solid fa-chart-line"></i>
                 <span>Thống kê doanh thu</span>
             </a>
+            @*
             <a href="#" class="admin-nav-link" data-target="contacts-section">
                 <i class="fa-solid fa-envelope"></i>
                 <span>Quản lý liên hệ</span>
             </a>
+            *@
             <a href="#" class="admin-nav-link" data-target="settings-section">
                 <i class="fa-solid fa-gear"></i>
                 <span>Cài đặt website</span>
@@ -162,11 +168,13 @@
                             <div class="fw-bold text-dark small">Quản trị viên SoleStyle</div>
                             <div class="text-muted" style="font-size: 11px;">admin@solestyle.vn</div>
                         </li>
+                        @*
                         <li>
                             <a class="dropdown-item rounded-2 small py-2" href="@Url.Action("Index", "AdminSpa")">
                                 <i class="fa-solid fa-wand-magic-sparkles me-2 text-success"></i>Quản lý Spa giày
                             </a>
                         </li>
+                        *@
                         <li>
                             <a class="dropdown-item rounded-2 small py-2" href="@Url.Action("Index", "Home")">
                                 <i class="fa-solid fa-store me-2 text-primary"></i>Trang chủ cửa hàng
@@ -206,10 +214,12 @@
                     </div>
 
                     <div class="d-flex flex-wrap align-items-center gap-2">
+                        @*
                         <a href="@Url.Action("Index", "AdminSpa")" class="btn btn-sm btn-success fw-semibold rounded-3 px-3 py-2 d-inline-flex align-items-center gap-2">
                             <i class="fa-solid fa-wand-magic-sparkles"></i>
                             <span>Quản lý Spa giày</span>
                         </a>
+                        *@
                         <button type="button" class="btn btn-sm btn-indigo rounded-3 px-3 py-2 d-inline-flex align-items-center gap-2" onclick="switchTab('discounts-section')">
                             <i class="fa-solid fa-ticket"></i>
                             <span>Mã giảm giá</span>
@@ -326,6 +336,7 @@
                                 <span class="badge rounded-pill bg-primary">@Model.PendingOrdersCount</span>
                             </a>
                         </div>
+                        @* Ẩn khu vực quản lý Spa khỏi bảng điều khiển.
                         <div class="col-sm-6 col-lg-3">
                             <a href="@Url.Action("Index", "AdminSpa")" class="admin-urgent-item">
                                 <div class="d-flex align-items-center gap-3">
@@ -340,6 +351,7 @@
                                 <span class="badge rounded-pill bg-success">@Model.PendingSpaCount</span>
                             </a>
                         </div>
+                        *@
                         <div class="col-sm-6 col-lg-3">
                             <a href="#" class="admin-urgent-item" onclick="switchTab('inventory-section'); return false;">
                                 <div class="d-flex align-items-center gap-3">
@@ -812,6 +824,9 @@
                             <h2 class="fs-4 fw-bold text-dark mb-1">Quản lý đánh giá (@revTotal)</h2>
                             <p class="text-muted small mb-0">Duyệt, tạm ẩn hoặc xóa các bình luận đánh giá của khách hàng</p>
                         </div>
+                        <button type="button" class="btn btn-indigo rounded-3 px-4 py-2" data-bs-toggle="modal" data-bs-target="#adminAddReviewModal">
+                            <i class="fa-solid fa-plus me-2"></i>Thêm đánh giá
+                        </button>
                     </div>
 
                     <div class="row g-4 mb-4">
@@ -2666,6 +2681,53 @@
         </div>
     </div>
 
+    <div class="modal fade" id="adminAddReviewModal" tabindex="-1" aria-labelledby="adminAddReviewModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold" id="adminAddReviewModalLabel">Thêm đánh giá sản phẩm</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form id="adminAddReviewForm">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Sản phẩm</label>
+                            <select id="adminReviewProductId" class="form-select" required>
+                                <option value="">Chọn sản phẩm</option>
+                                @foreach (var p in Model.Products)
+                                {
+                                    <option value="@p.Id">@p.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Tên người đánh giá</label>
+                            <input id="adminReviewCustomerName" class="form-control" maxlength="100" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Số sao</label>
+                            <select id="adminReviewRating" class="form-select" required>
+                                <option value="5">5 sao</option>
+                                <option value="4">4 sao</option>
+                                <option value="3">3 sao</option>
+                                <option value="2">2 sao</option>
+                                <option value="1">1 sao</option>
+                            </select>
+                        </div>
+                        <div class="mb-0">
+                            <label class="form-label fw-bold">Nội dung</label>
+                            <textarea id="adminReviewComment" class="form-control" rows="4" maxlength="1000" required></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn btn-indigo" onclick="themReviewAdmin()">Thêm đánh giá</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // =====================================
@@ -2984,6 +3046,28 @@
                         : '<span class="status-pill status-gray"><span class="status-dot"></span>Đã ẩn / Chờ duyệt</span>';
                     if (row) row.dataset.status = isApproved ? "approved" : "hidden";
                 }
+            });
+        }
+
+        function themReviewAdmin() {
+            const productId = document.getElementById("adminReviewProductId").value;
+            const customerName = document.getElementById("adminReviewCustomerName").value;
+            const rating = document.getElementById("adminReviewRating").value;
+            const comment = document.getElementById("adminReviewComment").value;
+            if (!productId || !customerName.trim() || !comment.trim()) {
+                alert("Vui lòng nhập đầy đủ thông tin đánh giá.");
+                return;
+            }
+            const body = `productId=${encodeURIComponent(productId)}&customerName=${encodeURIComponent(customerName)}&rating=${encodeURIComponent(rating)}&comment=${encodeURIComponent(comment)}`;
+            fetch("@Url.Action("AddReview", "Admin")", {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body
+            })
+            .then(res => res.json())
+            .then(data => {
+                alert(data.message);
+                if (data.success) location.reload();
             });
         }
 

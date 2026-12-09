@@ -14,9 +14,14 @@ namespace Website_Giay.Controllers
 
         private const int PageSize = 12;
 
-        public ActionResult Index(string category, string brand, string audience, string price, string search, string sort, int page = 1)
+        public ActionResult Index(string category, string brand, string audience, string price, string search, string sort, string size, string color, string stock, bool discount = false, int? rating = null, int page = 1)
         {
             if (page < 1) page = 1;
+            search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+            if (search != null && search.Length > 100)
+            {
+                search = search.Substring(0, 100);
+            }
 
             var model = new ProductListViewModel
             {
@@ -25,7 +30,13 @@ namespace Website_Giay.Controllers
                 SelectedAudience = audience,
                 PriceRange = IsAll(price) ? null : price,
                 SearchKeyword = search,
-                SortBy = sort
+                SortBy = sort,
+                SelectedSize = size,
+                SelectedColor = color,
+                SelectedStock = stock,
+                OnlyDiscount = discount,
+                MinRating = rating
+
             };
 
             ViewBag.CurrentPage = page;
@@ -51,10 +62,31 @@ namespace Website_Giay.Controllers
                     query = query.Where(p => p.Brand.BrandName.ToLower() == br);
                 }
 
-                if (!string.IsNullOrEmpty(audience))
+                // Lọc theo giới tính
+                if (!string.IsNullOrWhiteSpace(audience))
                 {
                     var aud = audience.Trim().ToLower();
-                    query = query.Where(p => p.TargetAudience.ToLower() == aud || p.TargetAudience == "Unisex");
+
+                    if (aud == "nam" || aud == "men")
+                    {
+                        query = query.Where(p =>
+                            p.TargetAudience != null &&
+                            (p.TargetAudience.Trim().ToLower() == "nam" ||
+                             p.TargetAudience.Trim().ToLower() == "men"));
+                    }
+                    else if (aud == "nữ" || aud == "women")
+                    {
+                        query = query.Where(p =>
+                            p.TargetAudience != null &&
+                            (p.TargetAudience.Trim().ToLower() == "nữ" ||
+                             p.TargetAudience.Trim().ToLower() == "women"));
+                    }
+                    else if (aud == "unisex")
+                    {
+                        query = query.Where(p =>
+                            p.TargetAudience != null &&
+                            p.TargetAudience.Trim().ToLower() == "unisex");
+                    }
                 }
 
                 if (model.PriceRange != null)
@@ -88,15 +120,80 @@ namespace Website_Giay.Controllers
 
                 if (!string.IsNullOrWhiteSpace(search))
                 {
-                    var keyword = search.Trim().ToLower();
-                    query = query.Where(p => p.ProductName.ToLower().Contains(keyword)
-                                          || (p.Description != null && p.Description.ToLower().Contains(keyword))
-                                          || (p.ProductType != null && p.ProductType.ToLower().Contains(keyword))
-                                          || (p.Brand != null && p.Brand.BrandName.ToLower().Contains(keyword)));
+                    var keywords = search.ToLower()
+                        .Split(new[] { ' ' },
+                            StringSplitOptions.RemoveEmptyEntries);
+
+                    foreach (var word in keywords)
+                    {
+                        var keyword = word;
+
+                        query = query.Where(p =>
+                            p.ProductName.ToLower().Contains(keyword)
+
+                            || (p.Description != null &&
+                                p.Description.ToLower().Contains(keyword))
+
+                            || (p.ProductType != null &&
+                                p.ProductType.ToLower().Contains(keyword))
+
+                            || (p.Brand != null &&
+                                p.Brand.BrandName.ToLower().Contains(keyword))
+
+                            || (p.Category != null &&
+                                p.Category.CategoryName.ToLower().Contains(keyword))
+
+                            || (p.TargetAudience != null &&
+                                p.TargetAudience.ToLower().Contains(keyword))
+                        );
+                    }
+                }
+
+                // Lọc theo kích thước
+                if (!string.IsNullOrWhiteSpace(size))
+                {
+                    query = query.Where(p =>
+                        p.ProductSizes.Any(s => s.SizeValue == size));
+                }
+
+                // Lọc theo màu sắc
+                if (!string.IsNullOrWhiteSpace(color))
+                {
+                    query = query.Where(p =>
+                        p.ProductColors.Any(c => c.ColorName == color));
+                }
+
+                // Lọc theo tồn kho
+                if (stock == "con-hang")
+                {
+                    query = query.Where(p => p.Stock > 0);
+                }
+                else if (stock == "het-hang")
+                {
+                    query = query.Where(p => p.Stock <= 0);
+                }
+
+                // Lọc sản phẩm đang giảm giá
+                if (discount)
+                {
+                    query = query.Where(p =>
+                        p.OldPrice > p.Price && p.Price > 0);
+                }
+
+                // Lọc theo điểm đánh giá
+                if (rating.HasValue &&
+                    rating.Value >= 1 &&
+                    rating.Value <= 5)
+                {
+                    query = query.Where(p =>
+                        p.ReviewCount > 0 &&
+                        p.Rating >= rating.Value);
                 }
 
                 switch (sort)
                 {
+
+
                     case "gia-tang":
                         query = query.OrderBy(p => p.Price).ThenByDescending(p => p.ProductId);
                         break;
@@ -109,20 +206,28 @@ namespace Website_Giay.Controllers
                                      .ThenByDescending(p => p.ProductId);
                         break;
                     case "moi-nhat":
-                        query = query.OrderByDescending(p => p.ProductId);
+                        query = query.OrderByDescending(p => p.CreatedDate)
+                                     .ThenByDescending(p => p.ProductId);
                         break;
                     case "danh-gia":
                         query = query.OrderByDescending(p => p.Rating).ThenByDescending(p => p.ReviewCount);
                         break;
                     case "ban-chay":
-                        query = query.OrderByDescending(p => p.ReviewCount).ThenByDescending(p => p.ProductId);
+                        query = query.OrderByDescending(p =>
+                            p.OrderDetails
+                                .Where(d => d.Order.OrderStatus == "Đã giao")
+                                .Sum(d => (int?)d.Quantity) ?? 0)
+                            .ThenByDescending(p => p.ProductId);
                         break;
                     default:
-                        query = query.OrderByDescending(p => p.Rating)
+                        query = query.OrderByDescending(p => p.IsFeatured)
+                                     .ThenByDescending(p => p.Rating)
                                      .ThenByDescending(p => p.ReviewCount)
                                      .ThenByDescending(p => p.ProductId);
                         break;
                 }
+
+
 
                 model.TotalItems = query.Count();
 
@@ -144,6 +249,30 @@ namespace Website_Giay.Controllers
                     Badge = p.Badge,
                     ImageUrl = p.ImageUrl
                 }).ToList();
+
+                // Lấy danh sách kích thước
+                model.Sizes = db.ProductSizes
+                    .Where(s => s.Product.IsActive == true)
+                    .Select(s => s.SizeValue)
+                    .Distinct()
+                    .OrderBy(s => s)
+                    .ToList();
+
+                // Lấy danh sách màu sắc
+                model.Colors = db.ProductColors
+                    .Where(c => c.Product.IsActive == true)
+                    .Select(c => c.ColorName)
+                    .Distinct()
+                    .OrderBy(c => c)
+                    .ToList();
+
+                // Lấy danh sách đối tượng
+                model.Audiences = new List<string>
+                {
+                    "Nam",
+                    "Nữ",
+                    "Unisex"
+                };
 
                 var brandCounts = db.Products.Where(p => p.IsActive == true)
                     .GroupBy(p => p.BrandId)
@@ -174,9 +303,15 @@ namespace Website_Giay.Controllers
                                      || string.Equals(model.SelectedCategory, c.Slug, StringComparison.OrdinalIgnoreCase))
                 }).ToList();
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                model = BuildFallbackListWithFilters(model, page);
+                System.Diagnostics.Debug.WriteLine(ex.ToString());
+
+                model.Products.Clear();
+                model.TotalItems = 0;
+
+                ViewBag.SearchError =
+                    "Không thể tải dữ liệu sản phẩm. Vui lòng thử lại sau.";
             }
 
             return View(model);
@@ -222,6 +357,20 @@ namespace Website_Giay.Controllers
                     }).ToList(),
                     Sizes = p.ProductSizes.Select(s => s.SizeValue).ToList()
                 };
+
+                model.Reviews = db.ProductReviews
+                    .Where(r => r.ProductId == id && r.IsApproved)
+                    .OrderByDescending(r => r.CreatedDate)
+                    .ToList()
+                    .Select(r => new ProductReviewViewModel
+                    {
+                        ReviewId = r.ReviewId,
+                        CustomerName = string.IsNullOrWhiteSpace(r.CustomerName) ? "Khách hàng" : r.CustomerName,
+                        Rating = r.Rating,
+                        Comment = r.Comment,
+                        CreatedDate = r.CreatedDate
+                    })
+                    .ToList();
 
                 var related = db.Products
                     .Include(x => x.Brand)

@@ -226,7 +226,7 @@
           <Property Name="IsActive" Type="bit" Nullable="false" />
           <Property Name="CreatedDate" Type="datetime" Nullable="false" />
         </EntityType>
-        <Association Name="FK__Contacts__UserId__1BC821DD">
+        <Association Name="FK__Contacts__UserId__68487DD7">
           <End Role="Users" Type="Self.Users" Multiplicity="0..1" />
           <End Role="Contacts" Type="Self.Contacts" Multiplicity="*" />
           <ReferentialConstraint>
@@ -238,7 +238,7 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
-        <Association Name="FK__OrderDeta__Order__59063A47">
+        <Association Name="FK__OrderDeta__Order__31EC6D26">
           <End Role="Orders" Type="Self.Orders" Multiplicity="1">
             <OnDelete Action="Cascade" />
           </End>
@@ -252,7 +252,7 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
-        <Association Name="FK__OrderDeta__Produ__59FA5E80">
+        <Association Name="FK__OrderDeta__Produ__32E0915F">
           <End Role="Products" Type="Self.Products" Multiplicity="1" />
           <End Role="OrderDetails" Type="Self.OrderDetails" Multiplicity="*" />
           <ReferentialConstraint>
@@ -264,7 +264,7 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
-        <Association Name="FK__Orders__UserId__52593CB8">
+        <Association Name="FK__Orders__UserId__2B3F6F97">
           <End Role="Users" Type="Self.Users" Multiplicity="0..1" />
           <End Role="Orders" Type="Self.Orders" Multiplicity="*" />
           <ReferentialConstraint>
@@ -276,7 +276,7 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
-        <Association Name="FK__Payments__OrderI__151B244E">
+        <Association Name="FK__Payments__OrderI__619B8048">
           <End Role="Orders" Type="Self.Orders" Multiplicity="1">
             <OnDelete Action="Cascade" />
           </End>
@@ -290,7 +290,7 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
-        <Association Name="FK__ProductCo__Produ__4CA06362">
+        <Association Name="FK__ProductCo__Produ__25869641">
           <End Role="Products" Type="Self.Products" Multiplicity="1">
             <OnDelete Action="Cascade" />
           </End>
@@ -304,7 +304,7 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
-        <Association Name="FK__ProductRe__Produ__01142BA1">
+        <Association Name="FK__ProductRe__Produ__4D94879B">
           <End Role="Products" Type="Self.Products" Multiplicity="1">
             <OnDelete Action="Cascade" />
           </End>
@@ -318,7 +318,7 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
-        <Association Name="FK__ProductRe__UserI__02084FDA">
+        <Association Name="FK__ProductRe__UserI__4E88ABD4">
           <End Role="Users" Type="Self.Users" Multiplicity="0..1" />
           <End Role="ProductReviews" Type="Self.ProductReviews" Multiplicity="*" />
           <ReferentialConstraint>
@@ -330,7 +330,7 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
-        <Association Name="FK__Products__BrandI__403A8C7D">
+        <Association Name="FK__Products__BrandI__1920BF5C">
           <End Role="Brands" Type="Self.Brands" Multiplicity="1">
             <OnDelete Action="Cascade" />
           </End>
@@ -344,7 +344,7 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
-        <Association Name="FK__Products__Catego__412EB0B6">
+        <Association Name="FK__Products__Catego__1A14E395">
           <End Role="Categories" Type="Self.Categories" Multiplicity="1">
             <OnDelete Action="Cascade" />
           </End>
@@ -358,7 +358,7 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
-        <Association Name="FK__ProductSi__Produ__4F7CD00D">
+        <Association Name="FK__ProductSi__Produ__286302EC">
           <End Role="Products" Type="Self.Products" Multiplicity="1">
             <OnDelete Action="Cascade" />
           </End>
@@ -372,7 +372,7 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
-        <Association Name="FK__ServiceBo__Servi__787EE5A0">
+        <Association Name="FK__ServiceBo__Servi__44FF419A">
           <End Role="SpaServices" Type="Self.SpaServices" Multiplicity="0..1" />
           <End Role="ServiceBookings" Type="Self.ServiceBookings" Multiplicity="*" />
           <ReferentialConstraint>
@@ -384,7 +384,7 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
-        <Association Name="FK__ServiceBo__UserI__778AC167">
+        <Association Name="FK__ServiceBo__UserI__440B1D61">
           <End Role="Users" Type="Self.Users" Multiplicity="0..1" />
           <End Role="ServiceBookings" Type="Self.ServiceBookings" Multiplicity="*" />
           <ReferentialConstraint>
@@ -424,55 +424,55 @@
           <EntitySet Name="SpaServices" EntityType="Self.SpaServices" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="Users" EntityType="Self.Users" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="Vouchers" EntityType="Self.Vouchers" Schema="dbo" store:Type="Tables" />
-          <AssociationSet Name="FK__Contacts__UserId__1BC821DD" Association="Self.FK__Contacts__UserId__1BC821DD">
+          <AssociationSet Name="FK__Contacts__UserId__68487DD7" Association="Self.FK__Contacts__UserId__68487DD7">
             <End Role="Users" EntitySet="Users" />
             <End Role="Contacts" EntitySet="Contacts" />
           </AssociationSet>
-          <AssociationSet Name="FK__OrderDeta__Order__59063A47" Association="Self.FK__OrderDeta__Order__59063A47">
+          <AssociationSet Name="FK__OrderDeta__Order__31EC6D26" Association="Self.FK__OrderDeta__Order__31EC6D26">
             <End Role="Orders" EntitySet="Orders" />
             <End Role="OrderDetails" EntitySet="OrderDetails" />
           </AssociationSet>
-          <AssociationSet Name="FK__OrderDeta__Produ__59FA5E80" Association="Self.FK__OrderDeta__Produ__59FA5E80">
+          <AssociationSet Name="FK__OrderDeta__Produ__32E0915F" Association="Self.FK__OrderDeta__Produ__32E0915F">
             <End Role="Products" EntitySet="Products" />
             <End Role="OrderDetails" EntitySet="OrderDetails" />
           </AssociationSet>
-          <AssociationSet Name="FK__Orders__UserId__52593CB8" Association="Self.FK__Orders__UserId__52593CB8">
+          <AssociationSet Name="FK__Orders__UserId__2B3F6F97" Association="Self.FK__Orders__UserId__2B3F6F97">
             <End Role="Users" EntitySet="Users" />
             <End Role="Orders" EntitySet="Orders" />
           </AssociationSet>
-          <AssociationSet Name="FK__Payments__OrderI__151B244E" Association="Self.FK__Payments__OrderI__151B244E">
+          <AssociationSet Name="FK__Payments__OrderI__619B8048" Association="Self.FK__Payments__OrderI__619B8048">
             <End Role="Orders" EntitySet="Orders" />
             <End Role="Payments" EntitySet="Payments" />
           </AssociationSet>
-          <AssociationSet Name="FK__ProductCo__Produ__4CA06362" Association="Self.FK__ProductCo__Produ__4CA06362">
+          <AssociationSet Name="FK__ProductCo__Produ__25869641" Association="Self.FK__ProductCo__Produ__25869641">
             <End Role="Products" EntitySet="Products" />
             <End Role="ProductColors" EntitySet="ProductColors" />
           </AssociationSet>
-          <AssociationSet Name="FK__ProductRe__Produ__01142BA1" Association="Self.FK__ProductRe__Produ__01142BA1">
+          <AssociationSet Name="FK__ProductRe__Produ__4D94879B" Association="Self.FK__ProductRe__Produ__4D94879B">
             <End Role="Products" EntitySet="Products" />
             <End Role="ProductReviews" EntitySet="ProductReviews" />
           </AssociationSet>
-          <AssociationSet Name="FK__ProductRe__UserI__02084FDA" Association="Self.FK__ProductRe__UserI__02084FDA">
+          <AssociationSet Name="FK__ProductRe__UserI__4E88ABD4" Association="Self.FK__ProductRe__UserI__4E88ABD4">
             <End Role="Users" EntitySet="Users" />
             <End Role="ProductReviews" EntitySet="ProductReviews" />
           </AssociationSet>
-          <AssociationSet Name="FK__Products__BrandI__403A8C7D" Association="Self.FK__Products__BrandI__403A8C7D">
+          <AssociationSet Name="FK__Products__BrandI__1920BF5C" Association="Self.FK__Products__BrandI__1920BF5C">
             <End Role="Brands" EntitySet="Brands" />
             <End Role="Products" EntitySet="Products" />
           </AssociationSet>
-          <AssociationSet Name="FK__Products__Catego__412EB0B6" Association="Self.FK__Products__Catego__412EB0B6">
+          <AssociationSet Name="FK__Products__Catego__1A14E395" Association="Self.FK__Products__Catego__1A14E395">
             <End Role="Categories" EntitySet="Categories" />
             <End Role="Products" EntitySet="Products" />
           </AssociationSet>
-          <AssociationSet Name="FK__ProductSi__Produ__4F7CD00D" Association="Self.FK__ProductSi__Produ__4F7CD00D">
+          <AssociationSet Name="FK__ProductSi__Produ__286302EC" Association="Self.FK__ProductSi__Produ__286302EC">
             <End Role="Products" EntitySet="Products" />
             <End Role="ProductSizes" EntitySet="ProductSizes" />
           </AssociationSet>
-          <AssociationSet Name="FK__ServiceBo__Servi__787EE5A0" Association="Self.FK__ServiceBo__Servi__787EE5A0">
+          <AssociationSet Name="FK__ServiceBo__Servi__44FF419A" Association="Self.FK__ServiceBo__Servi__44FF419A">
             <End Role="SpaServices" EntitySet="SpaServices" />
             <End Role="ServiceBookings" EntitySet="ServiceBookings" />
           </AssociationSet>
-          <AssociationSet Name="FK__ServiceBo__UserI__778AC167" Association="Self.FK__ServiceBo__UserI__778AC167">
+          <AssociationSet Name="FK__ServiceBo__UserI__440B1D61" Association="Self.FK__ServiceBo__UserI__440B1D61">
             <End Role="Users" EntitySet="Users" />
             <End Role="ServiceBookings" EntitySet="ServiceBookings" />
           </AssociationSet>

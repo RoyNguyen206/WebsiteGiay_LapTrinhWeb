@@ -5,7 +5,6 @@ using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
 using System.Linq;
 using System.Web.Mvc;
-using System.Web.UI.WebControls;
 using Website_Giay.Models;
 using Website_Giay.Services;
 using Website_Giay.ViewModels;
@@ -14,7 +13,7 @@ namespace Website_Giay.Controllers
 {
     public class AccountController : Controller
     {
-        private readonly ShoeStoreDBEntities  db =
+        private readonly ShoeStoreDBEntities db =
             new ShoeStoreDBEntities();
 
         // =========================================
@@ -328,14 +327,17 @@ namespace Website_Giay.Controllers
                     u => u.Email == email
                 );
                 bool hopLe = user != null
-                    && user.Password == model.Password;
+                    && PasswordService.VerifyPassword(
+                        model.Password,
+                        user.Password
+                    );
                 if (!hopLe)
                 {
                     ModelState.AddModelError(
                         "",
                         "Email hoặc mật khẩu không chính xác."
                     );
-                    return View("Auth", new AuthViewModels  
+                    return View("Auth", new AuthViewModels
                     {
                         Login = model,
                         ActiveForm = "login"
@@ -419,7 +421,9 @@ namespace Website_Giay.Controllers
                 {
                     FullName = model.FullName.Trim(),
                     Email = email,
-                    Password = model.Password,
+                    Password = PasswordService.HashPassword(
+                        model.Password
+                    ),
                     PhoneNumber = model.PhoneNumber.Trim(),
                     Address = model.Address,
                     Role = "Customer",
@@ -661,7 +665,7 @@ namespace Website_Giay.Controllers
                 return RedirectToAction("Login");
             }
 
-            return View(new ChangePassword());
+            return View(new ChangePasswordViewModel());
         }
 
         // =========================================

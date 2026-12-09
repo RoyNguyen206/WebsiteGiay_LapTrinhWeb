@@ -4,6 +4,7 @@ using System.Data.Entity;
 using System.Linq;
 using System.Web.Mvc;
 using Website_Giay.Models;
+using Website_Giay.Services;
 using Website_Giay.ViewModels;
 
 namespace Website_Giay.Controllers
@@ -495,7 +496,7 @@ namespace Website_Giay.Controllers
                 {
                     FullName = fullName,
                     Email = email.Trim(),
-                    Password = password,
+                    Password = PasswordService.HashPassword(password),
                     PhoneNumber = phoneNumber,
                     Address = address,
                     Role = string.IsNullOrEmpty(role) ? "Customer" : role,

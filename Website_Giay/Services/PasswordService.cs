@@ -28,6 +28,15 @@ namespace Website_Giay.Services
                 return false;
             }
 
+            if (!IsBcryptHash(hash))
+            {
+                return string.Equals(
+                    password,
+                    hash,
+                    StringComparison.Ordinal
+                );
+            }
+
             try
             {
                 return BCrypt.Net.BCrypt.Verify(
@@ -39,6 +48,13 @@ namespace Website_Giay.Services
             {
                 return false;
             }
+        }
+
+        private static bool IsBcryptHash(string value)
+        {
+            return value.StartsWith("$2a$", StringComparison.Ordinal)
+                || value.StartsWith("$2b$", StringComparison.Ordinal)
+                || value.StartsWith("$2y$", StringComparison.Ordinal);
         }
     }
 }

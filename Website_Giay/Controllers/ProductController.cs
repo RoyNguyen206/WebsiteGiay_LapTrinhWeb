@@ -193,7 +193,6 @@ namespace Website_Giay.Controllers
                 switch (sort)
                 {
 
-
                     case "gia-tang":
                         query = query.OrderBy(p => p.Price).ThenByDescending(p => p.ProductId);
                         break;
@@ -226,8 +225,6 @@ namespace Website_Giay.Controllers
                                      .ThenByDescending(p => p.ProductId);
                         break;
                 }
-
-
 
                 model.TotalItems = query.Count();
 

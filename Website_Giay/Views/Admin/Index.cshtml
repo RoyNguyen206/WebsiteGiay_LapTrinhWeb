@@ -44,7 +44,6 @@
                     <span class="admin-nav-badge bg-warning text-dark">@Model.PendingOrdersCount</span>
                 }
             </a>
-            @*
             <a href="@Url.Action("Index", "AdminSpa")" class="admin-nav-link">
                 <i class="fa-solid fa-wand-magic-sparkles"></i>
                 <span>Đặt lịch Spa giày</span>
@@ -53,7 +52,6 @@
                     <span class="admin-nav-badge bg-success text-white">@Model.PendingSpaCount</span>
                 }
             </a>
-            *@
             <a href="#" class="admin-nav-link" data-target="users-section">
                 <i class="fa-solid fa-users"></i>
                 <span>Tài khoản &amp; Khách hàng</span>
@@ -168,13 +166,11 @@
                             <div class="fw-bold text-dark small">Quản trị viên SoleStyle</div>
                             <div class="text-muted" style="font-size: 11px;">admin@solestyle.vn</div>
                         </li>
-                        @*
                         <li>
                             <a class="dropdown-item rounded-2 small py-2" href="@Url.Action("Index", "AdminSpa")">
                                 <i class="fa-solid fa-wand-magic-sparkles me-2 text-success"></i>Quản lý Spa giày
                             </a>
                         </li>
-                        *@
                         <li>
                             <a class="dropdown-item rounded-2 small py-2" href="@Url.Action("Index", "Home")">
                                 <i class="fa-solid fa-store me-2 text-primary"></i>Trang chủ cửa hàng
@@ -214,12 +210,10 @@
                     </div>
 
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        @*
                         <a href="@Url.Action("Index", "AdminSpa")" class="btn btn-sm btn-success fw-semibold rounded-3 px-3 py-2 d-inline-flex align-items-center gap-2">
                             <i class="fa-solid fa-wand-magic-sparkles"></i>
                             <span>Quản lý Spa giày</span>
                         </a>
-                        *@
                         <button type="button" class="btn btn-sm btn-indigo rounded-3 px-3 py-2 d-inline-flex align-items-center gap-2" onclick="switchTab('discounts-section')">
                             <i class="fa-solid fa-ticket"></i>
                             <span>Mã giảm giá</span>
@@ -336,7 +330,6 @@
                                 <span class="badge rounded-pill bg-primary">@Model.PendingOrdersCount</span>
                             </a>
                         </div>
-                        @* Ẩn khu vực quản lý Spa khỏi bảng điều khiển.
                         <div class="col-sm-6 col-lg-3">
                             <a href="@Url.Action("Index", "AdminSpa")" class="admin-urgent-item">
                                 <div class="d-flex align-items-center gap-3">
@@ -351,7 +344,6 @@
                                 <span class="badge rounded-pill bg-success">@Model.PendingSpaCount</span>
                             </a>
                         </div>
-                        *@
                         <div class="col-sm-6 col-lg-3">
                             <a href="#" class="admin-urgent-item" onclick="switchTab('inventory-section'); return false;">
                                 <div class="d-flex align-items-center gap-3">

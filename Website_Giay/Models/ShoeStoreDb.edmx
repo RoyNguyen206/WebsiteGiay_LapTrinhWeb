@@ -96,6 +96,15 @@
           <Property Name="HexCode" Type="nvarchar" MaxLength="50" />
           <Property Name="ImageUrl" Type="nvarchar" MaxLength="255" />
         </EntityType>
+        <EntityType Name="ProductFavorites">
+          <Key>
+            <PropertyRef Name="UserId" />
+            <PropertyRef Name="ProductId" />
+          </Key>
+          <Property Name="UserId" Type="int" Nullable="false" />
+          <Property Name="ProductId" Type="int" Nullable="false" />
+          <Property Name="CreatedDate" Type="datetime" Nullable="false" />
+        </EntityType>
         <EntityType Name="ProductReviews">
           <Key>
             <PropertyRef Name="ReviewId" />
@@ -304,6 +313,34 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
+        <Association Name="FK__ProductFa__Produ__6E01572D">
+          <End Role="Products" Type="Self.Products" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="ProductFavorites" Type="Self.ProductFavorites" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Products">
+              <PropertyRef Name="ProductId" />
+            </Principal>
+            <Dependent Role="ProductFavorites">
+              <PropertyRef Name="ProductId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__ProductFa__UserI__6D0D32F4">
+          <End Role="Users" Type="Self.Users" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="ProductFavorites" Type="Self.ProductFavorites" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Users">
+              <PropertyRef Name="UserId" />
+            </Principal>
+            <Dependent Role="ProductFavorites">
+              <PropertyRef Name="UserId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
         <Association Name="FK__ProductRe__Produ__4D94879B">
           <End Role="Products" Type="Self.Products" Multiplicity="1">
             <OnDelete Action="Cascade" />
@@ -416,6 +453,7 @@
           <EntitySet Name="Orders" EntityType="Self.Orders" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="Payments" EntityType="Self.Payments" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="ProductColors" EntityType="Self.ProductColors" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="ProductFavorites" EntityType="Self.ProductFavorites" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="ProductReviews" EntityType="Self.ProductReviews" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="Products" EntityType="Self.Products" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="ProductSizes" EntityType="Self.ProductSizes" Schema="dbo" store:Type="Tables" />
@@ -447,6 +485,14 @@
           <AssociationSet Name="FK__ProductCo__Produ__25869641" Association="Self.FK__ProductCo__Produ__25869641">
             <End Role="Products" EntitySet="Products" />
             <End Role="ProductColors" EntitySet="ProductColors" />
+          </AssociationSet>
+          <AssociationSet Name="FK__ProductFa__Produ__6E01572D" Association="Self.FK__ProductFa__Produ__6E01572D">
+            <End Role="Products" EntitySet="Products" />
+            <End Role="ProductFavorites" EntitySet="ProductFavorites" />
+          </AssociationSet>
+          <AssociationSet Name="FK__ProductFa__UserI__6D0D32F4" Association="Self.FK__ProductFa__UserI__6D0D32F4">
+            <End Role="Users" EntitySet="Users" />
+            <End Role="ProductFavorites" EntitySet="ProductFavorites" />
           </AssociationSet>
           <AssociationSet Name="FK__ProductRe__Produ__4D94879B" Association="Self.FK__ProductRe__Produ__4D94879B">
             <End Role="Products" EntitySet="Products" />
@@ -580,6 +626,7 @@
           <NavigationProperty Name="ProductColors" Relationship="Self.FK_dbo_ProductColors_dbo_Products_ProductId" FromRole="Products" ToRole="ProductColors" />
           <NavigationProperty Name="ProductSizes" Relationship="Self.FK_dbo_ProductSizes_dbo_Products_ProductId" FromRole="Products" ToRole="ProductSizes" />
           <NavigationProperty Name="ProductReviews" Relationship="ShoeStoreDBModel.FK__ProductRe__Produ__01142BA1" FromRole="Product" ToRole="ProductReview" />
+          <NavigationProperty Name="ProductFavorites" Relationship="ShoeStoreDBModel.FK__ProductFa__Produ__6E01572D" FromRole="Product" ToRole="ProductFavorite" />
         </EntityType>
         <EntityType Name="ProductSize">
           <Key>
@@ -620,6 +667,7 @@
           <NavigationProperty Name="ServiceBookings" Relationship="ShoeStoreDBModel.FK__ServiceBo__UserI__778AC167" FromRole="User" ToRole="ServiceBooking" />
           <NavigationProperty Name="Contacts" Relationship="ShoeStoreDBModel.FK__Contacts__UserId__1BC821DD" FromRole="User" ToRole="Contact" />
           <NavigationProperty Name="ProductReviews" Relationship="ShoeStoreDBModel.FK__ProductRe__UserI__02084FDA" FromRole="User" ToRole="ProductReview" />
+          <NavigationProperty Name="ProductFavorites" Relationship="ShoeStoreDBModel.FK__ProductFa__UserI__6D0D32F4" FromRole="User" ToRole="ProductFavorite" />
         </EntityType>
         <Association Name="FK_dbo_Products_dbo_Brands_BrandId">
           <End Role="Brands" Type="Self.Brand" Multiplicity="1">
@@ -786,6 +834,15 @@
           <AssociationSet Name="FK__ProductRe__UserI__02084FDA" Association="ShoeStoreDBModel.FK__ProductRe__UserI__02084FDA">
             <End Role="User" EntitySet="Users" />
             <End Role="ProductReview" EntitySet="ProductReviews" />
+          </AssociationSet>
+          <EntitySet Name="ProductFavorites" EntityType="ShoeStoreDBModel.ProductFavorite" />
+          <AssociationSet Name="FK__ProductFa__Produ__6E01572D" Association="ShoeStoreDBModel.FK__ProductFa__Produ__6E01572D">
+            <End Role="Product" EntitySet="Products" />
+            <End Role="ProductFavorite" EntitySet="ProductFavorites" />
+          </AssociationSet>
+          <AssociationSet Name="FK__ProductFa__UserI__6D0D32F4" Association="ShoeStoreDBModel.FK__ProductFa__UserI__6D0D32F4">
+            <End Role="User" EntitySet="Users" />
+            <End Role="ProductFavorite" EntitySet="ProductFavorites" />
           </AssociationSet>
         </EntityContainer>
         <EntityType Name="ServiceBooking">
@@ -985,6 +1042,45 @@
               <PropertyRef Name="UserId" />
             </Principal>
             <Dependent Role="ProductReview">
+              <PropertyRef Name="UserId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <EntityType Name="ProductFavorite">
+          <Key>
+            <PropertyRef Name="UserId" />
+            <PropertyRef Name="ProductId" />
+          </Key>
+          <Property Name="UserId" Type="Int32" Nullable="false" />
+          <Property Name="ProductId" Type="Int32" Nullable="false" />
+          <Property Name="CreatedDate" Type="DateTime" Nullable="false" Precision="3" />
+          <NavigationProperty Name="Product" Relationship="ShoeStoreDBModel.FK__ProductFa__Produ__6E01572D" FromRole="ProductFavorite" ToRole="Product" />
+          <NavigationProperty Name="User" Relationship="ShoeStoreDBModel.FK__ProductFa__UserI__6D0D32F4" FromRole="ProductFavorite" ToRole="User" />
+        </EntityType>
+        <Association Name="FK__ProductFa__Produ__6E01572D">
+          <End Type="ShoeStoreDBModel.Product" Role="Product" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Type="ShoeStoreDBModel.ProductFavorite" Role="ProductFavorite" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Product">
+              <PropertyRef Name="ProductId" />
+            </Principal>
+            <Dependent Role="ProductFavorite">
+              <PropertyRef Name="ProductId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__ProductFa__UserI__6D0D32F4">
+          <End Type="ShoeStoreDBModel.User" Role="User" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Type="ShoeStoreDBModel.ProductFavorite" Role="ProductFavorite" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="User">
+              <PropertyRef Name="UserId" />
+            </Principal>
+            <Dependent Role="ProductFavorite">
               <PropertyRef Name="UserId" />
             </Dependent>
           </ReferentialConstraint>
@@ -1228,6 +1324,15 @@
                 <ScalarProperty Name="Description" ColumnName="Description" />
                 <ScalarProperty Name="Code" ColumnName="Code" />
                 <ScalarProperty Name="VoucherId" ColumnName="VoucherId" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="ProductFavorites">
+            <EntityTypeMapping TypeName="ShoeStoreDBModel.ProductFavorite">
+              <MappingFragment StoreEntitySet="ProductFavorites">
+                <ScalarProperty Name="CreatedDate" ColumnName="CreatedDate" />
+                <ScalarProperty Name="ProductId" ColumnName="ProductId" />
+                <ScalarProperty Name="UserId" ColumnName="UserId" />
               </MappingFragment>
             </EntityTypeMapping>
           </EntitySetMapping>

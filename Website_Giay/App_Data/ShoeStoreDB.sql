@@ -924,8 +924,6 @@ BEGIN
 END
 GO
 
-PRINT N'Hoàn tất khởi tạo/cập nhật ShoeStoreDB (15 bảng) thành công!';
-GO
 
 IF OBJECT_ID('dbo.ProductFavorites', 'U') IS NULL
 BEGIN
@@ -942,3 +940,6 @@ BEGIN
 END
 GO
 SELECT * FROM ProductFavorites;
+
+PRINT N'Hoàn tất khởi tạo/cập nhật ShoeStoreDB (16 bảng) thành công!';
+GO

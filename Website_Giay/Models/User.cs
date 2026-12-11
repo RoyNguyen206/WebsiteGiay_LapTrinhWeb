@@ -21,6 +21,7 @@ namespace Website_Giay.Models
             this.ServiceBookings = new HashSet<ServiceBooking>();
             this.Contacts = new HashSet<Contact>();
             this.ProductReviews = new HashSet<ProductReview>();
+            this.ProductFavorites = new HashSet<ProductFavorite>();
         }
     
         public int UserId { get; set; }
@@ -40,5 +41,7 @@ namespace Website_Giay.Models
         public virtual ICollection<Contact> Contacts { get; set; }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<ProductReview> ProductReviews { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<ProductFavorite> ProductFavorites { get; set; }
     }
 }

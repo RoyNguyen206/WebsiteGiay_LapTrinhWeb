@@ -83,6 +83,12 @@
   top: 130px;
 }
 
+.checkout-order-summary {
+  position: sticky;
+  top: 90px;
+  z-index: 1;
+}
+
 .checkout-panel {
   min-width: 0;
   padding: 1.4rem;
@@ -626,7 +632,7 @@
   .checkout-grid {
     grid-template-columns: 1fr;
   }
-  .checkout-sidebar {
+  .checkout-order-summary {
     position: static;
   }
 }

@@ -34,6 +34,9 @@
         <AssociationConnector Association="ShoeStoreDBModel.FK_Orders_Vouchers" />
         <AssociationConnector Association="ShoeStoreDBModel.FK__ProductRe__Produ__01142BA1" />
         <AssociationConnector Association="ShoeStoreDBModel.FK__ProductRe__UserI__02084FDA" />
+        <EntityTypeShape EntityType="ShoeStoreDBModel.ProductFavorite" Width="1.5" PointX="8.25" PointY="12.125" />
+        <AssociationConnector Association="ShoeStoreDBModel.FK__ProductFa__Produ__6E01572D" />
+        <AssociationConnector Association="ShoeStoreDBModel.FK__ProductFa__UserI__6D0D32F4" />
       </Diagram>
     </edmx:Diagrams>
   </edmx:Designer>

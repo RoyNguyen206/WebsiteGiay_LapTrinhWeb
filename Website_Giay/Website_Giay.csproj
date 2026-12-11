@@ -171,6 +171,9 @@
     <Compile Include="Models\ProductColor.cs">
       <DependentUpon>ShoeStoreDb.tt</DependentUpon>
     </Compile>
+    <Compile Include="Models\ProductFavorite.cs">
+      <DependentUpon>ShoeStoreDb.tt</DependentUpon>
+    </Compile>
     <Compile Include="Models\ProductReview.cs">
       <DependentUpon>ShoeStoreDb.tt</DependentUpon>
     </Compile>

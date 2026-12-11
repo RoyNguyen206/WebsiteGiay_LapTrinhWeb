@@ -40,5 +40,6 @@ namespace Website_Giay.Models
         public virtual DbSet<Payment> Payments { get; set; }
         public virtual DbSet<ProductReview> ProductReviews { get; set; }
         public virtual DbSet<Voucher> Vouchers { get; set; }
+        public virtual DbSet<ProductFavorite> ProductFavorites { get; set; }
     }
 }

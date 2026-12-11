@@ -21,6 +21,7 @@ namespace Website_Giay.Models
             this.ProductColors = new HashSet<ProductColor>();
             this.ProductSizes = new HashSet<ProductSize>();
             this.ProductReviews = new HashSet<ProductReview>();
+            this.ProductFavorites = new HashSet<ProductFavorite>();
         }
     
         public int ProductId { get; set; }
@@ -51,5 +52,7 @@ namespace Website_Giay.Models
         public virtual ICollection<ProductSize> ProductSizes { get; set; }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<ProductReview> ProductReviews { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<ProductFavorite> ProductFavorites { get; set; }
     }
 }

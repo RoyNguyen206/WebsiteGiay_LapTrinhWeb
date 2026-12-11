@@ -48,8 +48,10 @@
     border-radius: 1.5rem;
 }
 
-.cart-page .checkout-summary-card.sticky-top {
-    z-index: 1010 !important;
+.cart-order-summary {
+    position: sticky;
+    top: 90px;
+    z-index: 1;
 }
 
 .cart-title {
@@ -137,5 +139,8 @@
     }
     .checkout-summary-card {
         border-radius: 1.25rem;
+    }
+    .cart-order-summary {
+        position: static;
     }
 }

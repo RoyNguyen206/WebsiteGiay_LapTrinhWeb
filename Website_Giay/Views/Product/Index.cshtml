@@ -148,16 +148,18 @@
                 else if (Model.Products != null && Model.Products.Any())
                 {
                     var products = Model.Products.ToList();
-                    <div id="luoi-san-pham" data-server-rendered="true" class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3 g-lg-4">
-                        @for (int i = 0; i < products.Count; i++)
-                        {
-                            if (currentPage > 1 && i == (currentPage - 1) * pageSize)
-                            {
-                                <div id="vi-tri-them" class="col-12 p-0 m-0" style="height:0;"></div>
-                            }
-                            @Html.Partial("_ProductCard", products[i])
-                        }
-                    </div>
+            <div id="luoi-san-pham" data-server-rendered="true" class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3 g-lg-4">
+                @for (int i = 0; i < products.Count; i++)
+                {
+                    if (currentPage > 1 && i == (currentPage - 1) * pageSize)
+                    {
+                        <div id="vi-tri-them"
+                             style="position:absolute; width:0; height:0; padding:0; margin:0;">
+                        </div>
+                    }
+                    @Html.Partial("_ProductCard", products[i])
+                }
+            </div>
                 }
                 else
                 {

@@ -45,6 +45,14 @@
                 @Model.OrderDate.ToString("dd/MM/yyyy HH:mm")
             </p>
 
+            @if (!string.IsNullOrWhiteSpace(Model.CancellationReason))
+            {
+                <p class="mb-0">
+                    <strong>Lý do hủy:</strong>
+                    @Model.CancellationReason
+                </p>
+            }
+
         </div>
 
     </div>

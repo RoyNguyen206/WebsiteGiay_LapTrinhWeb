@@ -79,8 +79,16 @@ const nutThanhToanTrang = document.querySelector("#nut-thanh-toan-trang");
 const thongBaoTrang = document.querySelector("#thong-bao-trang");
 const trangHienTai = document.body.dataset.page || "";
 const dinhDangSo = new Intl.NumberFormat("vi-VN");
+const nguoiDungDangXacThuc = soLuongGioHang?.dataset.authenticated === "true";
 
-let gioHang = docLuuTru(khoaLuuTru.gioHang, []);
+let gioHang = nguoiDungDangXacThuc ? docLuuTru(khoaLuuTru.gioHang, []) : [];
+if (!nguoiDungDangXacThuc) {
+    try {
+        localStorage.removeItem(khoaLuuTru.gioHang);
+    } catch (error) {
+        console.error("Không thể xóa giỏ hàng cũ của khách chưa đăng nhập:", error);
+    }
+}
 let taiKhoan = docLuuTru(khoaLuuTru.taiKhoan, []);
 let nguoiDungHienTai = docLuuTru(khoaLuuTru.nguoiDung, null);
 let donHang = docLuuTru(khoaLuuTru.donHang, []);
@@ -488,6 +496,11 @@ function veGioHang() {
     }
     if (!danhSachGioHang) return;
 
+    if (!nguoiDungDangXacThuc) {
+        danhSachGioHang.innerHTML = '<div class="gio-hang-trong p-3 text-center text-muted">Giỏ hàng đang trống. Vui lòng đăng nhập để mua sản phẩm.</div>';
+        return;
+    }
+
     if (gioHang.length === 0) {
         danhSachGioHang.innerHTML = '<div class="gio-hang-trong p-3 text-center text-muted">Giỏ hàng đang trống.</div>';
         return;
@@ -596,6 +609,15 @@ function kiemTraLuaChon() {
 }
 
 function themVaoGioHang(sanPham, soLuong, mauSac = luaChonMau, kichThuoc = luaChonSize) {
+    if (!nguoiDungDangXacThuc) {
+        const nutGioHang = document.querySelector("#nut-mo-gio-hang");
+        alert("Vui lòng đăng nhập để mua sản phẩm.");
+        if (nutGioHang?.dataset.loginUrl) {
+            window.location.href = nutGioHang.dataset.loginUrl;
+        }
+        return;
+    }
+
     const maDong = `${sanPham.ma}-${mauSac}-${kichThuoc}`;
     const monTrongGio = gioHang.find((monHang) => monHang.maDong === maDong);
 
@@ -895,7 +917,8 @@ nutGiamSoLuong?.addEventListener("click", () => {
     soLuongMua.value = Math.max(1, Number(soLuongMua.value) - 1);
 });
 nutTangSoLuong?.addEventListener("click", () => {
-    soLuongMua.value = Math.min(10, Number(soLuongMua.value) + 1);
+    const soLuongToiDa = Number(soLuongMua.max) || Number.MAX_SAFE_INTEGER;
+    soLuongMua.value = Math.min(soLuongToiDa, Number(soLuongMua.value) + 1);
 });
 
 danhSachGioHang?.addEventListener("click", (suKien) => {

@@ -533,6 +533,7 @@ namespace Website_Giay.Controllers
                     ShippingAddress = o.ShippingAddress,
                     PaymentMethod = o.PaymentMethod,
                     OrderStatus = o.OrderStatus,
+                    CancellationReason = OrderCancellationNote.GetReason(o.Note),
                     TotalAmount = o.TotalAmount,
 
                     Details = o.OrderDetails
@@ -844,6 +845,7 @@ namespace Website_Giay.Controllers
                 ShippingAddress = order.ShippingAddress,
                 PaymentMethod = order.PaymentMethod,
                 OrderStatus = order.OrderStatus,
+                CancellationReason = OrderCancellationNote.GetReason(order.Note),
                 TotalAmount = order.TotalAmount,
 
                 Details = order.OrderDetails
@@ -868,6 +870,71 @@ namespace Website_Giay.Controllers
             };
 
             return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public JsonResult CancelOrder(int orderId, string reason)
+        {
+            if (Session["UserId"] == null)
+            {
+                return Json(new { success = false, message = "Vui lòng đăng nhập để hủy đơn hàng." });
+            }
+
+            User user = LayNguoiDungHienTai();
+            if (user == null)
+            {
+                return Json(new { success = false, message = "Phiên đăng nhập không hợp lệ." });
+            }
+
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length > 1000)
+            {
+                return Json(new { success = false, message = "Vui lòng nhập lý do hủy (tối đa 1000 ký tự)." });
+            }
+
+            Order order = db.Orders
+                .Include(o => o.OrderDetails)
+                .FirstOrDefault(o => o.OrderId == orderId && o.UserId == user.UserId);
+
+            if (order == null)
+            {
+                return Json(new { success = false, message = "Không tìm thấy đơn hàng." });
+            }
+
+            if (!string.Equals(order.PaymentMethod, "COD", StringComparison.OrdinalIgnoreCase))
+            {
+                return Json(new { success = false, message = "Chỉ có thể hủy đơn thanh toán khi nhận hàng (COD)." });
+            }
+
+            if (order.OrderStatus != "Đang xử lý" && order.OrderStatus != "Chờ xác nhận")
+            {
+                return Json(new { success = false, message = "Đơn hàng không còn ở trạng thái có thể hủy." });
+            }
+
+            int maxReasonLength = OrderCancellationNote.GetMaxReasonLength(order.Note);
+            if (maxReasonLength == 0 || reason.Trim().Length > maxReasonLength)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Lý do hủy vượt quá dung lượng ghi chú còn lại của đơn hàng (tối đa "
+                        + maxReasonLength + " ký tự)."
+                });
+            }
+
+            order.OrderStatus = "Đã hủy";
+            order.Note = OrderCancellationNote.Append(order.Note, reason);
+            foreach (OrderDetail detail in order.OrderDetails)
+            {
+                Product product = db.Products.Find(detail.ProductId);
+                if (product != null)
+                {
+                    product.Stock = (product.Stock ?? 0) + detail.Quantity;
+                }
+            }
+
+            db.SaveChanges();
+            return Json(new { success = true, message = "Đã hủy đơn hàng và ghi nhận lý do." });
         }
 
         // =========================================

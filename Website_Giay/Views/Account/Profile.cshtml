@@ -10,7 +10,7 @@
 
 @section styles {
     <link rel="stylesheet"
-          href="@Url.Content("~/assets/css/pages/profile.css")?v=20261208-4">
+          href="@Url.Content("~/assets/css/pages/profile.css")?v=20261211-1">
 }
 
 <div class="container py-5">
@@ -88,6 +88,62 @@
                     </div>
                 </div>
 
+                <div class="modal fade" id="cancelOrderModal" tabindex="-1" aria-labelledby="cancelOrderModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content rounded-4 border-0 shadow">
+                            <div class="modal-header">
+                                <h5 class="modal-title fw-bold" id="cancelOrderModalLabel">Hủy đơn hàng</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                            </div>
+                            <form id="cancelOrderForm">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" id="cancelOrderId" name="orderId">
+                                <div class="modal-body text-start">
+                                    <fieldset class="mb-3">
+                                        <legend class="fs-6 fw-bold">Vui lòng chọn lý do hủy đơn</legend>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="reasonOption" id="cancelReasonChangedMind" value="Tôi không còn nhu cầu mua sản phẩm" required>
+                                            <label class="form-check-label" for="cancelReasonChangedMind">Tôi không còn nhu cầu mua sản phẩm</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="reasonOption" id="cancelReasonWrongOrder" value="Tôi đặt nhầm đơn hàng">
+                                            <label class="form-check-label" for="cancelReasonWrongOrder">Tôi đặt nhầm đơn hàng</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="reasonOption" id="cancelReasonProduct" value="Tôi muốn thay đổi sản phẩm, kích thước hoặc màu sắc">
+                                            <label class="form-check-label" for="cancelReasonProduct">Tôi muốn thay đổi sản phẩm, kích thước hoặc màu sắc</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="reasonOption" id="cancelReasonAddress" value="Tôi muốn thay đổi địa chỉ hoặc thông tin nhận hàng">
+                                            <label class="form-check-label" for="cancelReasonAddress">Tôi muốn thay đổi địa chỉ hoặc thông tin nhận hàng</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="reasonOption" id="cancelReasonPayment" value="Tôi muốn thay đổi phương thức thanh toán">
+                                            <label class="form-check-label" for="cancelReasonPayment">Tôi muốn thay đổi phương thức thanh toán</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="reasonOption" id="cancelReasonDelivery" value="Thời gian giao hàng dự kiến quá lâu">
+                                            <label class="form-check-label" for="cancelReasonDelivery">Thời gian giao hàng dự kiến quá lâu</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="reasonOption" id="cancelReasonOther" value="other">
+                                            <label class="form-check-label" for="cancelReasonOther">Khác</label>
+                                        </div>
+                                    </fieldset>
+                                    <div id="cancelOrderOtherReasonWrap" class="d-none">
+                                        <label for="cancelOrderOtherReason" class="form-label fw-bold">Vui lòng nhập lý do khác</label>
+                                        <textarea id="cancelOrderOtherReason" class="form-control" rows="3" maxlength="457"></textarea>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Quay lại</button>
+                                    <button type="submit" class="btn btn-danger">Xác nhận hủy</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
                 @section scripts {
                     <script>
                         function moFormDanhGia(orderId, productId, productName) {
@@ -111,6 +167,76 @@
                                 if (data.success) location.reload();
                             })
                             .catch(() => alert("Không thể gửi đánh giá. Vui lòng thử lại."));
+                        });
+
+                        const cancelOrderForm = document.getElementById("cancelOrderForm");
+                        const cancelReasonOptions = cancelOrderForm.querySelectorAll('input[name="reasonOption"]');
+                        const cancelOtherReasonWrap = document.getElementById("cancelOrderOtherReasonWrap");
+                        const cancelOtherReasonInput = document.getElementById("cancelOrderOtherReason");
+
+                        function capNhatLyDoHuyKhac() {
+                            const selectedReason = cancelOrderForm.querySelector('input[name="reasonOption"]:checked');
+                            const isOtherReason = selectedReason && selectedReason.value === "other";
+                            cancelOtherReasonWrap.classList.toggle("d-none", !isOtherReason);
+                            cancelOtherReasonInput.required = Boolean(isOtherReason);
+                            if (!isOtherReason) cancelOtherReasonInput.value = "";
+                        }
+
+                        cancelReasonOptions.forEach(option => {
+                            option.addEventListener("change", capNhatLyDoHuyKhac);
+                        });
+
+                        function moFormHuyDon(orderId) {
+                            document.getElementById("cancelOrderId").value = orderId;
+                            cancelReasonOptions.forEach(option => {
+                                option.checked = false;
+                            });
+                            cancelOtherReasonInput.value = "";
+                            cancelOtherReasonInput.required = false;
+                            cancelOtherReasonWrap.classList.add("d-none");
+                            new bootstrap.Modal(document.getElementById("cancelOrderModal")).show();
+                        }
+
+                        cancelOrderForm.addEventListener("submit", function (e) {
+                            e.preventDefault();
+                            const form = this;
+                            const selectedReason = form.querySelector('input[name="reasonOption"]:checked');
+                            if (!selectedReason) {
+                                alert("Vui lòng chọn lý do hủy đơn.");
+                                return;
+                            }
+
+                            let reason = selectedReason.value;
+                            if (reason === "other") {
+                                const otherReason = cancelOtherReasonInput.value.trim();
+                                if (!otherReason) {
+                                    cancelOtherReasonInput.focus();
+                                    alert("Vui lòng nhập lý do hủy đơn.");
+                                    return;
+                                }
+                                reason = "Lý do khác: " + otherReason;
+                            }
+
+                            const submitButton = form.querySelector('button[type="submit"]');
+                            submitButton.disabled = true;
+                            const formData = new FormData(form);
+                            formData.set("reason", reason);
+                            fetch("@Url.Action("CancelOrder", "Account")", {
+                                method: "POST",
+                                body: formData
+                            })
+                            .then(res => res.json())
+                            .then(data => {
+                                alert(data.message);
+                                if (data.success) location.reload();
+                            })
+                            .catch(error => {
+                                console.error("Không thể hủy đơn hàng:", error);
+                                alert("Không thể hủy đơn hàng lúc này. Vui lòng thử lại.");
+                            })
+                            .finally(() => {
+                                submitButton.disabled = false;
+                            });
                         });
                     </script>
                 }
@@ -391,6 +517,13 @@
 
                                 </div>
 
+                                @if (!string.IsNullOrWhiteSpace(order.CancellationReason))
+                                {
+                                    <div class="alert alert-warning py-2 small" role="status">
+                                        <strong>Lý do hủy:</strong> @order.CancellationReason
+                                    </div>
+                                }
+
                                 <!-- TONG TIEN DON HANG -->
 
                                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
@@ -431,6 +564,17 @@
                                         Xem chi tiết đơn hàng
 
                                     </a>
+
+                                    @if (order.PaymentMethod == "COD"
+                                        && (order.OrderStatus == "Đang xử lý" || order.OrderStatus == "Chờ xác nhận"))
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger ms-2"
+                                                onclick="moFormHuyDon(@order.OrderId)">
+                                            <i class="bi bi-x-circle me-1"></i>
+                                            Hủy đơn
+                                        </button>
+                                    }
 
                                 </div>
 

@@ -127,42 +127,59 @@
                         </div>
                     }
 
-                    <button id="nut-mo-gio-hang" class="btn btn-dark position-relative nut-gio-hang" type="button"
-                            data-bs-toggle="offcanvas" data-bs-target="#khung-gio-hang" aria-controls="khung-gio-hang"
-                            data-login-required="@(currentUser == null ? "true" : "false")"
-                            data-login-url="@Url.Action("Login", "Account", new { returnUrl = Url.Action("Index", "Cart") })">
-                        <i class="bi bi-bag"></i>
-                        <span class="chu-gio-hang ms-1">Giỏ hàng</span>
-                        <span id="so-luong-gio-hang"
-                              class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark"
-                              data-authenticated="@(currentUser != null ? "true" : "false")"
-                              @(currentUser == null || cartCount == 0 ? "hidden" : "")>@cartCount</span>
+                    @if (currentUser == null)
+                    {
+                        <a id="nut-mo-gio-hang" class="btn btn-dark position-relative nut-gio-hang"
+                           href="@Url.Action("Login", "Account", new { returnUrl = Url.Action("Index", "Cart") })"
+                           data-login-required="true"
+                           data-login-url="@Url.Action("Login", "Account", new { returnUrl = Url.Action("Index", "Cart") })">
+                            <i class="bi bi-bag"></i>
+                            <span class="chu-gio-hang ms-1">Giỏ hàng</span>
+                            <span id="so-luong-gio-hang"
+                                  class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark"
+                                  data-authenticated="false"
+                                  hidden>0</span>
+                        </a>
+                    }
+                    else
+                    {
+                        <button id="nut-mo-gio-hang" class="btn btn-dark position-relative nut-gio-hang" type="button"
+                                data-bs-toggle="offcanvas" data-bs-target="#khung-gio-hang" aria-controls="khung-gio-hang"
+                                data-login-required="false"
+                                data-login-url="@Url.Action("Login", "Account", new { returnUrl = Url.Action("Index", "Cart") })">
+                            <i class="bi bi-bag"></i>
+                            <span class="chu-gio-hang ms-1">Giỏ hàng</span>
+                            <span id="so-luong-gio-hang"
+                                  class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark"
+                                  data-authenticated="true"
+                                  @(cartCount == 0 ? "hidden" : "")>@cartCount</span>
                         </button>
-                    </div>
-                </div>
-            </nav>
-
-            <nav id="thanh-danh-muc" class="thanh-dieu-huong thanh-danh-muc navbar navbar-expand-lg sticky-top">
-                <div class="container">
-                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#khung-menu"
-                            aria-controls="khung-menu" aria-expanded="false" aria-label="Mở menu">
-                        <span class="navbar-toggler-icon"></span>
-                    </button>
-                    <div class="collapse navbar-collapse" id="khung-menu">
-                        <ul class="navbar-nav danh-sach-danh-muc mx-auto mb-2 mb-lg-0 align-items-lg-center">
-                            <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Home")">Trang chủ</a></li>
-                            <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Product")">Tất cả sản phẩm</a></li>
-                            <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Product", new { category = "Giày" })">Giày</a></li>
-                            <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Product", new { category = "Dép" })">Dép</a></li>
-                            <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Product", new { category = "Nón" })">Nón</a></li>
-                            <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Product", new { category = "Phụ kiện" })">Phụ kiện</a></li>
-                            <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Home")#khu-flash-deal">Ưu đãi</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#chan-trang">Liên hệ</a></li>
-                        </ul>
+                    }
                     </div>
                 </div>
             </nav>
         </header>
+
+        <nav id="thanh-danh-muc" class="thanh-dieu-huong thanh-danh-muc navbar navbar-expand-lg sticky-top">
+            <div class="container">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#khung-menu"
+                        aria-controls="khung-menu" aria-expanded="false" aria-label="Mở menu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="khung-menu">
+                    <ul class="navbar-nav danh-sach-danh-muc mx-auto mb-2 mb-lg-0 align-items-lg-center">
+                        <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Home")">Trang chủ</a></li>
+                        <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Product")">Tất cả sản phẩm</a></li>
+                        <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Product", new { category = "Giày" })">Giày</a></li>
+                        <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Product", new { category = "Dép" })">Dép</a></li>
+                        <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Product", new { category = "Nón" })">Nón</a></li>
+                        <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Product", new { category = "Phụ kiện" })">Phụ kiện</a></li>
+                        <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Home")#khu-flash-deal">Ưu đãi</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#chan-trang">Liên hệ</a></li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
 
         <!-- OFFCANVAS GIỎ HÀNG -->
         <div class="offcanvas offcanvas-end" tabindex="-1" id="khung-gio-hang" aria-labelledby="tieu-de-gio-hang">
@@ -174,22 +191,32 @@
             </div>
             <div class="offcanvas-body d-flex flex-column">
                 <div id="danh-sach-gio-hang" class="danh-sach-gio-hang flex-grow-1 overflow-auto">
-                    <!-- Dynamic render from cart session or ajax -->
+                    @if (currentUser == null)
+                    {
+                        <div class="text-center py-5 text-secondary">
+                            <i class="bi bi-bag-x fs-1 d-block mb-2"></i>
+                            <p class="mb-2">Giỏ hàng của bạn đang trống.</p>
+                            <a href="@Url.Action("Login", "Account", new { returnUrl = Url.Action("Index", "Cart") })"
+                               data-login-required="true"
+                               data-login-url="@Url.Action("Login", "Account", new { returnUrl = Url.Action("Index", "Cart") })">
+                                Vui lòng đăng nhập để mua sản phẩm.
+                            </a>
+                        </div>
+                    }
                 </div>
-                <div class="tong-gio-hang mt-auto pt-3 border-top">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <span class="text-secondary">Tạm tính:</span>
-                        <strong id="tong-tien-gio-hang" class="fs-5 text-danger">0đ</strong>
+                @if (currentUser != null)
+                {
+                    <div class="tong-gio-hang mt-auto pt-3 border-top">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="text-secondary">Tạm tính:</span>
+                            <strong id="tong-tien-gio-hang" class="fs-5 text-danger">0đ</strong>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <a href="@Url.Action("Index", "Cart")" class="btn btn-outline-dark">Xem chi tiết giỏ hàng</a>
+                            <a href="@Url.Action("Checkout", "Cart")" class="btn btn-dark">Tiến hành thanh toán</a>
+                        </div>
                     </div>
-                    <div class="d-grid gap-2">
-                        <a href="@Url.Action("Index", "Cart")" class="btn btn-outline-dark"
-                           data-login-required="@(currentUser == null ? "true" : "false")"
-                           data-login-url="@Url.Action("Login", "Account", new { returnUrl = Url.Action("Index", "Cart") })">Xem chi tiết giỏ hàng</a>
-                        <a href="@Url.Action("Checkout", "Cart")" class="btn btn-dark"
-                           data-login-required="@(currentUser == null ? "true" : "false")"
-                           data-login-url="@Url.Action("Login", "Account", new { returnUrl = Url.Action("Checkout", "Cart") })">Tiến hành thanh toán</a>
-                    </div>
-                </div>
+                }
             </div>
         </div>
 
@@ -309,7 +336,7 @@
 
         <!-- Theme Scripts -->
         <script src="@Url.Content("~/assets/js/data/products.js")"></script>
-        <script src="@Url.Content("~/assets/js/core/common.js")?v=5"></script>
+        <script src="@Url.Content("~/assets/js/core/common.js")?v=6"></script>
 
         <!-- Global Cart Offcanvas Ajax Sync -->
         <script>
@@ -321,13 +348,34 @@
 
                 event.preventDefault();
                 event.stopPropagation();
-                alert("Vui lòng đăng nhập để sử dụng giỏ hàng.");
+                event.stopImmediatePropagation();
+                alert("Vui lòng đăng nhập để mua sản phẩm.");
                 window.location.href = gatedAction.dataset.loginUrl;
             }, true);
 
+            const initialBadge = document.getElementById("so-luong-gio-hang");
+            if (initialBadge && initialBadge.dataset.authenticated === "true") {
+                fetch("@Url.Action("GetCartJson", "Cart")")
+                    .then(res => res.json())
+                    .then(data => {
+                        if (!data.requiresLogin) {
+                            initialBadge.textContent = data.totalQuantity;
+                            initialBadge.hidden = data.totalQuantity <= 0;
+                        }
+                    })
+                    .catch(err => console.error("Cart restore error:", err));
+            }
+
             const khungGioHangEl = document.getElementById("khung-gio-hang");
             if (khungGioHangEl) {
-                khungGioHangEl.addEventListener("show.bs.offcanvas", function () {
+                khungGioHangEl.addEventListener("show.bs.offcanvas", function (event) {
+                    if (!initialBadge || initialBadge.dataset.authenticated !== "true") {
+                        event.preventDefault();
+                        alert("Vui lòng đăng nhập để mua sản phẩm.");
+                        window.location.href = "@Url.Action("Login", "Account", new { returnUrl = Url.Action("Index", "Cart") })";
+                        return;
+                    }
+
                     fetch("@Url.Action("GetCartJson", "Cart")")
                         .then(res => res.json())
                         .then(data => {

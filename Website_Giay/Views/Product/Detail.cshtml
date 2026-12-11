@@ -136,22 +136,25 @@
                             <label class="form-label fw-bold mb-2">SỐ LƯỢNG:</label>
                             <div class="chon-so-luong d-inline-flex border rounded-3 overflow-hidden">
                                 <button id="nut-giam-so-luong" class="btn btn-light border-0 px-3 py-2" type="button" aria-label="Giảm"><i class="bi bi-dash"></i></button>
-                                <input id="so-luong-mua" class="form-control text-center border-0 fw-bold bg-white" style="width: 60px;" type="number" value="1" min="1" max="10" readonly>
-                                <button id="nut-tang-so-luong" class="btn btn-light border-0 px-3 py-2" type="button" aria-label="Tăng"><i class="bi bi-plus"></i></button>
+                                <input id="so-luong-mua" class="form-control text-center border-0 fw-bold bg-white" style="width: 60px;" type="number" value="1" min="1" max="@Math.Max(1, Model.Stock)" readonly>
+                                <button id="nut-tang-so-luong" class="btn btn-light border-0 px-3 py-2" type="button" aria-label="Tăng" @(Model.Stock <= 0 ? "disabled" : "")><i class="bi bi-plus"></i></button>
                             </div>
                         </div>
 
                         <div id="loi-lua-chon" class="thong-bao-loi text-danger fw-medium mb-3 d-none"></div>
 
                         <!-- Các nút mua hàng -->
-                        <div class="action-row d-flex flex-wrap gap-3 mb-5">
-                            <button id="nut-mua-ngay" class="btn btn-danger btn-lg flex-fill rounded-pill fw-bold" style="min-height: 54px;" type="button" onclick="muaNgaySanPham(@Model.Id)">
-                                <i class="bi bi-lightning-charge me-2"></i> Mua ngay
-                            </button>
-                            <button id="nut-them-vao-gio" class="btn btn-outline-dark btn-lg flex-fill rounded-pill fw-bold" style="min-height: 54px;" type="button" onclick="themVaoGioSanPham(@Model.Id)">
-                                <i class="bi bi-bag-plus me-2"></i> Thêm vào giỏ
-                            </button>
-                        </div>
+                        @if (Model.Stock > 0)
+                        {
+                            <div class="action-row d-flex flex-wrap gap-3 mb-5">
+                                <button id="nut-mua-ngay" class="btn btn-danger btn-lg flex-fill rounded-pill fw-bold" style="min-height: 54px;" type="button" onclick="muaNgaySanPham(@Model.Id)">
+                                    <i class="bi bi-lightning-charge me-2"></i> Mua ngay
+                                </button>
+                                <button id="nut-them-vao-gio" class="btn btn-outline-dark btn-lg flex-fill rounded-pill fw-bold" style="min-height: 54px;" type="button" onclick="themVaoGioSanPham(@Model.Id)">
+                                    <i class="bi bi-bag-plus me-2"></i> Thêm vào giỏ
+                                </button>
+                            </div>
+                        }
 
                         <!-- Thông số kỹ thuật -->
                         <div class="accordion product-accordion" id="productAccordion">
@@ -244,17 +247,6 @@
 @section scripts {
     <!-- product-detail.js disabled to prevent overwriting server-rendered model -->
     <script>
-        // Quantity Controls
-        const qtyInput = document.getElementById("so-luong-mua");
-        document.getElementById("nut-giam-so-luong")?.addEventListener("click", () => {
-            let val = parseInt(qtyInput.value) || 1;
-            if (val > 1) qtyInput.value = val - 1;
-        });
-        document.getElementById("nut-tang-so-luong")?.addEventListener("click", () => {
-            let val = parseInt(qtyInput.value) || 1;
-            if (val < 10) qtyInput.value = val + 1;
-        });
-
         // Color selection
         document.querySelectorAll(".nut-mau-sac").forEach(btn => {
             btn.addEventListener("click", function () {

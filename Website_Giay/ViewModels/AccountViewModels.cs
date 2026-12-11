@@ -79,9 +79,48 @@ namespace Website_Giay.ViewModels
         public string ShippingAddress { get; set; }
         public string PaymentMethod { get; set; }
         public string OrderStatus { get; set; }
+        public string CancellationReason { get; set; }
         public decimal TotalAmount { get; set; }
         public List<OrderDetailItemViewModel> Details { get; set; } = new List<OrderDetailItemViewModel>();
     }
+
+    public static class OrderCancellationNote
+    {
+        private const string Marker = "[[ORDER_CANCELLATION_REASON]]";
+
+        public static int GetMaxReasonLength(string note)
+        {
+            string originalNote = (note ?? "").TrimEnd();
+            int storedPrefixLength = Marker.Length + Environment.NewLine.Length;
+            if (originalNote.Length > 0)
+            {
+                storedPrefixLength += originalNote.Length + 2 * Environment.NewLine.Length;
+            }
+
+            return Math.Max(0, 500 - storedPrefixLength);
+        }
+
+        public static string Append(string note, string reason)
+        {
+            string originalNote = (note ?? "").TrimEnd();
+            return (originalNote.Length == 0 ? "" : originalNote + Environment.NewLine + Environment.NewLine)
+                + Marker + Environment.NewLine + reason.Trim();
+        }
+
+        public static string GetReason(string note)
+        {
+            if (string.IsNullOrEmpty(note))
+            {
+                return null;
+            }
+
+            int markerIndex = note.IndexOf(Marker, StringComparison.Ordinal);
+            return markerIndex < 0
+                ? null
+                : note.Substring(markerIndex + Marker.Length).Trim();
+        }
+    }
+
     public class ProfileViewModel
     {
         public UserViewModel User { get; set; } = new UserViewModel();

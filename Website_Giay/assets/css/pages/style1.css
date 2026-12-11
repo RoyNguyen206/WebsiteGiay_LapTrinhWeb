@@ -185,6 +185,10 @@ a {
     position: relative;
 }
 
+.input-wrapper input[type="password"]::-ms-reveal {
+    display: none !important;
+}
+
     .input-wrapper > i {
         position: absolute;
         top: 50%;

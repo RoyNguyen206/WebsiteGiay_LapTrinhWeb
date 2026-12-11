@@ -120,6 +120,7 @@ namespace Website_Giay.Controllers
                     ShippingAddress = o.ShippingAddress,
                     PaymentMethod = o.PaymentMethod,
                     OrderStatus = o.OrderStatus,
+                    CancellationReason = OrderCancellationNote.GetReason(o.Note),
                     TotalAmount = o.TotalAmount,
                     Details = o.OrderDetails.Select(d => new OrderDetailItemViewModel
                     {

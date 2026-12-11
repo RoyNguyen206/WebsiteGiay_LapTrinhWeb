@@ -1,4 +1,5 @@
 using Newtonsoft.Json.Linq;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Data.Entity;
@@ -6,6 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Web;
 using System.Web.Mvc;
 using Website_Giay.Models;
 using Website_Giay.Services;
@@ -24,8 +26,37 @@ namespace Website_Giay.Controllers
             Cart cart = (Cart)Session["cart"];
             if (cart == null)
             {
-                cart = new Cart();
+                cart = TaoGioHangTuCookie();
                 Session["cart"] = cart;
+            }
+            else if (cart.List != null)
+            {
+                bool daSuaTenMau = false;
+                foreach (CartItem item in cart.List)
+                {
+                    if (item == null || !CartItem.CoDauHieuLoiMaHoaTenMau(item.MauSac))
+                    {
+                        continue;
+                    }
+
+                    CartItem itemChuan = new CartItem(
+                        item.MaSP,
+                        item.MauSac,
+                        item.KichThuoc,
+                        item.SoLuong
+                    );
+                    if (itemChuan.MaSP > 0
+                        && !string.Equals(item.MauSac, itemChuan.MauSac, StringComparison.Ordinal))
+                    {
+                        item.MauSac = itemChuan.MauSac;
+                        daSuaTenMau = true;
+                    }
+                }
+
+                if (daSuaTenMau)
+                {
+                    LuuCookieGioHang(cart);
+                }
             }
             return cart;
         }
@@ -34,6 +65,140 @@ namespace Website_Giay.Controllers
         private void LuuGioHang(Cart cart)
         {
             Session["cart"] = cart;
+            LuuCookieGioHang(cart);
+        }
+
+        private Cart TaoGioHangTuCookie()
+        {
+            Cart cart = new Cart();
+            string cookieName = LayTenCookieGioHang();
+            if (string.IsNullOrEmpty(cookieName))
+            {
+                return cart;
+            }
+
+            HttpCookie cookie = Request.Cookies[cookieName];
+            if (cookie == null || string.IsNullOrWhiteSpace(cookie.Value))
+            {
+                return cart;
+            }
+
+            try
+            {
+                List<CartCookieItem> savedItems =
+                    JsonConvert.DeserializeObject<List<CartCookieItem>>(cookie.Value);
+
+                if (savedItems != null)
+                {
+                    foreach (CartCookieItem item in savedItems)
+                    {
+                        if (item != null && item.ProductId > 0 && item.Quantity > 0)
+                        {
+                            cart.ThemVaoGioHang(
+                                item.ProductId,
+                                item.Color,
+                                item.Size,
+                                item.Quantity
+                            );
+                        }
+                    }
+                }
+
+                LuuCookieGioHang(cart);
+            }
+            catch (JsonException)
+            {
+                XoaCookieGioHang(cookieName);
+            }
+
+            return cart;
+        }
+
+        private void LuuCookieGioHang(Cart cart)
+        {
+            string cookieName = LayTenCookieGioHang();
+            if (string.IsNullOrEmpty(cookieName))
+            {
+                return;
+            }
+
+            if (cart == null || cart.List == null || cart.List.Count == 0)
+            {
+                XoaCookieGioHang(cookieName);
+                return;
+            }
+
+            List<CartCookieItem> savedItems = cart.List.Select(item => new CartCookieItem
+            {
+                ProductId = item.MaSP,
+                Color = item.MauSac,
+                Size = item.KichThuoc,
+                Quantity = item.SoLuong
+            }).ToList();
+
+            HttpCookie cookie = new HttpCookie(
+                cookieName,
+                JsonConvert.SerializeObject(savedItems)
+            )
+            {
+                Path = "/",
+                HttpOnly = true,
+                Secure = Request.IsSecureConnection,
+                Expires = DateTime.Now.AddDays(365)
+            };
+
+            Response.Cookies.Set(cookie);
+        }
+
+        private string LayTenCookieGioHang(int? userId = null)
+        {
+            if (userId.HasValue && userId.Value > 0)
+            {
+                return "SoleStyleCart_" + userId.Value;
+            }
+
+            int currentUserId;
+            if (Session["UserId"] == null ||
+                !int.TryParse(Session["UserId"].ToString(), out currentUserId))
+            {
+                return null;
+            }
+
+            return "SoleStyleCart_" + currentUserId;
+        }
+
+        private void XoaCookieGioHang(string cookieName)
+        {
+            Response.Cookies.Set(new HttpCookie(cookieName, "")
+            {
+                Path = "/",
+                Expires = DateTime.Now.AddDays(-1)
+            });
+        }
+
+        private void XoaGioHangSauDatHang(int? userId = null)
+        {
+            Session["cart"] = null;
+            string cookieName = LayTenCookieGioHang(userId);
+            if (!string.IsNullOrEmpty(cookieName))
+            {
+                XoaCookieGioHang(cookieName);
+            }
+        }
+
+        private class CartCookieItem
+        {
+            [JsonProperty("p")]
+            public int ProductId { get; set; }
+
+            [JsonProperty("c")]
+            public string Color { get; set; }
+
+            [JsonProperty("s")]
+            public string Size { get; set; }
+
+            [JsonProperty("q")]
+            public int Quantity { get; set; }
         }
 
         private bool DaDangNhap()
@@ -43,7 +208,7 @@ namespace Website_Giay.Controllers
 
         private ActionResult ChuyenDenDangNhap(string returnUrl)
         {
-            TempData["AuthNotice"] = "Vui lòng đăng nhập để sử dụng giỏ hàng.";
+            TempData["AuthNotice"] = "Vui lòng đăng nhập để mua sản phẩm.";
             return RedirectToAction("Login", "Account", new { returnUrl = returnUrl });
         }
 
@@ -53,7 +218,7 @@ namespace Website_Giay.Controllers
             {
                 success = false,
                 requiresLogin = true,
-                message = "Vui lòng đăng nhập để sử dụng giỏ hàng.",
+                message = "Vui lòng đăng nhập để mua sản phẩm.",
                 loginUrl = Url.Action("Login", "Account", new { returnUrl = returnUrl })
             });
         }
@@ -260,7 +425,7 @@ namespace Website_Giay.Controllers
                 {
                     success = false,
                     requiresLogin = true,
-                    message = "Vui lòng đăng nhập để sử dụng giỏ hàng.",
+                    message = "Vui lòng đăng nhập để mua sản phẩm.",
                     loginUrl = Url.Action("Login", "Account", new { returnUrl = Url.Action("Index", "Cart") })
                 }, JsonRequestBehavior.AllowGet);
             }
@@ -548,7 +713,7 @@ namespace Website_Giay.Controllers
                         donHang.OrderStatus = "Đã thanh toán";
                         db.SaveChanges();
                         tran.Commit();
-                        Session["cart"] = null;
+                        XoaGioHangSauDatHang();
                         return RedirectToAction("OrderSuccess", new { id = donHang.OrderId });
                     }
 
@@ -621,7 +786,7 @@ namespace Website_Giay.Controllers
 
                     // Hoàn tất đặt hàng COD và xóa giỏ hàng
                     tran.Commit();
-                    Session["cart"] = null;
+                    XoaGioHangSauDatHang();
                     return RedirectToAction("OrderSuccess", new { id = donHang.OrderId });
                 }
                 catch (Exception ex)
@@ -702,7 +867,7 @@ namespace Website_Giay.Controllers
                     db.SaveChanges();
                 }
 
-                Session["cart"] = null;
+                XoaGioHangSauDatHang(donHang?.UserId);
                 Session["PendingPayOSOrderId"] = null;
                 Session["PendingPayOSOrderCode"] = null;
                 TempData["PaymentNotice"] = "Thanh toán qua PayOS đã được xác nhận thành công!";

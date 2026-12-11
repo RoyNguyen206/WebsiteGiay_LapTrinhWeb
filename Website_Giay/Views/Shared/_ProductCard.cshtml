@@ -76,20 +76,30 @@
                 </div>
 
                 <div class="d-flex gap-2 mt-1 hanh-dong-card-san-pham">
-                    <button class="btn btn-light border rounded-circle p-2 d-flex align-items-center justify-content-center nut-gio-card"
-                            data-ma-san-pham="@Model.Id"
-                            style="width: 40px; height: 40px;"
-                            type="button"
-                            @(Model.Stock == 0 ? "disabled" : "")
-                            title="Thêm vào giỏ">
-                        <i class="bi bi-bag-plus fs-6 text-dark"></i>
-                    </button>
+                    @if (Model.Stock > 0)
+                    {
+                        <button class="btn btn-light border rounded-circle p-2 d-flex align-items-center justify-content-center nut-gio-card"
+                                data-ma-san-pham="@Model.Id"
+                                style="width: 40px; height: 40px;"
+                                type="button"
+                                title="Thêm vào giỏ">
+                            <i class="bi bi-bag-plus fs-6 text-dark"></i>
+                        </button>
 
-                    <a href="@(Model.Stock == 0 ? "#" : Url.Action("Detail", "Product", new { id = Model.Id }))"
-                       class="btn text-white fw-bold flex-grow-1 d-flex align-items-center justify-content-center rounded-3 nut-mua-ngay-card @(Model.Stock == 0 ? "disabled" : "")"
-                       style="background-color: #f97316; border: none; height: 40px; font-size: 14px;">
-                        Mua ngay
-                    </a>
+                        <a href="@Url.Action("Detail", "Product", new { id = Model.Id })"
+                           class="btn text-white fw-bold flex-grow-1 d-flex align-items-center justify-content-center rounded-3 nut-mua-ngay-card"
+                           style="background-color: #f97316; border: none; height: 40px; font-size: 14px;">
+                            Mua ngay
+                        </a>
+                    }
+                    else
+                    {
+                        <a href="@Url.Action("Detail", "Product", new { id = Model.Id })"
+                           class="btn btn-secondary fw-bold flex-grow-1 d-flex align-items-center justify-content-center rounded-3"
+                           style="height: 40px; font-size: 14px;">
+                            Đã hết hàng
+                        </a>
+                    }
                 </div>
             </div>
         </div>

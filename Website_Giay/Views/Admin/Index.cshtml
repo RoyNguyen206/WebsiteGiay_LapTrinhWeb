@@ -537,14 +537,14 @@
                     </div>
 
                     <div class="spa-filter-box mb-4">
-                        <div class="row g-2 align-items-center">
-                            <div class="col-md-7 col-xl-6">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-6 col-xl-5">
                                 <div class="spa-input-icon-wrap">
                                     <i class="fa-solid fa-magnifying-glass"></i>
                                     <input type="text" id="orderSearchInput" class="form-control" placeholder="Tìm theo mã đơn, tên khách hàng, SĐT, tên giày..." oninput="locBangDonHang()" />
                                 </div>
                             </div>
-                            <div class="col-sm-8 col-md-4 col-xl-5">
+                            <div class="col-md-6 col-xl-2">
                                 <div class="spa-input-icon-wrap">
                                     <i class="fa-solid fa-filter"></i>
                                     <select id="orderStatusFilter" class="form-select" onchange="locBangDonHang()">
@@ -557,7 +557,15 @@
                                     </select>
                                 </div>
                             </div>
-                            <div class="col-sm-4 col-md-1">
+                            <div class="col-sm-6 col-md-5 col-xl-2">
+                                <label for="orderDateFrom" class="form-label small mb-1">Từ ngày đặt</label>
+                                <input type="date" id="orderDateFrom" class="form-control" onchange="locBangDonHang()" />
+                            </div>
+                            <div class="col-sm-6 col-md-5 col-xl-2">
+                                <label for="orderDateTo" class="form-label small mb-1">Đến ngày đặt</label>
+                                <input type="date" id="orderDateTo" class="form-control" onchange="locBangDonHang()" />
+                            </div>
+                            <div class="col-md-2 col-xl-1">
                                 <button type="button" class="btn btn-light border w-100 rounded-3 text-secondary" title="Đặt lại bộ lọc" onclick="resetLocDonHang()">
                                     <i class="fa-solid fa-rotate-left"></i>
                                 </button>
@@ -582,7 +590,7 @@
                                 <tbody id="order-table-body">
                                     @foreach (var o in Model.Orders)
                                     {
-                                        <tr id="order-row-@o.OrderId" class="order-row" data-status="@o.OrderStatus">
+                                        <tr id="order-row-@o.OrderId" class="order-row" data-status="@o.OrderStatus" data-date="@o.OrderDate.ToString("yyyy-MM-dd")" data-cancel-reason="@o.CancellationReason">
                                             <td class="ps-4 text-nowrap">
                                                 <span class="admin-code-chip text-primary fw-bold">#@o.OrderId</span>
                                             </td>
@@ -604,6 +612,7 @@
                                                             <div class="small" style="min-width: 0;">
                                                                 <div class="fw-semibold text-dark text-truncate" style="max-width: 220px;">@item.ProductName</div>
                                                                 <span class="text-muted" style="font-size: 11px;">Size @item.SelectedSize • @item.SelectedColor • SL: <strong class="text-dark">@item.Quantity</strong></span>
+                                                                <div class="text-danger fw-semibold" style="font-size: 11px;">@item.UnitPrice.ToString("N0")đ × @item.Quantity = @((item.UnitPrice * item.Quantity).ToString("N0"))đ</div>
                                                             </div>
                                                         </div>
                                                     }
@@ -624,6 +633,9 @@
                                             </td>
                                             <td class="text-center pe-4 text-nowrap">
                                                 <div class="d-inline-flex align-items-center gap-1">
+                                                    <button type="button" class="btn btn-outline-secondary btn-action-square" title="Xem chi tiết hóa đơn" onclick="xemChiTietDonHang(@o.OrderId)">
+                                                        <i class="fa-solid fa-eye"></i>
+                                                    </button>
                                                     <button type="button" class="btn btn-outline-primary btn-action-square" title="Lưu trạng thái" onclick="capNhatTrangThaiDonHang(@o.OrderId)">
                                                         <i class="fa-solid fa-check"></i>
                                                     </button>
@@ -877,14 +889,14 @@
                     </div>
 
                     <div class="spa-filter-box mb-4">
-                        <div class="row g-2 align-items-center">
-                            <div class="col-md-5">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-6 col-xl-3">
                                 <div class="spa-input-icon-wrap">
                                     <i class="fa-solid fa-magnifying-glass"></i>
                                     <input type="text" id="reviewSearchInput" class="form-control" placeholder="Tìm theo tên khách, sản phẩm, nội dung..." oninput="locBangDanhGia()" />
                                 </div>
                             </div>
-                            <div class="col-sm-6 col-md-3">
+                            <div class="col-sm-6 col-xl-2">
                                 <div class="spa-input-icon-wrap">
                                     <i class="fa-solid fa-star"></i>
                                     <select id="reviewRatingFilter" class="form-select" onchange="locBangDanhGia()">
@@ -897,7 +909,7 @@
                                     </select>
                                 </div>
                             </div>
-                            <div class="col-sm-6 col-md-3">
+                            <div class="col-sm-6 col-xl-2">
                                 <div class="spa-input-icon-wrap">
                                     <i class="fa-solid fa-circle-dot"></i>
                                     <select id="reviewStatusFilter" class="form-select" onchange="locBangDanhGia()">
@@ -907,7 +919,15 @@
                                     </select>
                                 </div>
                             </div>
-                            <div class="col-md-1">
+                            <div class="col-sm-6 col-xl-2">
+                                <label for="reviewDateFrom" class="form-label small mb-1">Từ ngày gửi</label>
+                                <input type="date" id="reviewDateFrom" class="form-control" onchange="locBangDanhGia()" />
+                            </div>
+                            <div class="col-sm-6 col-xl-2">
+                                <label for="reviewDateTo" class="form-label small mb-1">Đến ngày gửi</label>
+                                <input type="date" id="reviewDateTo" class="form-control" onchange="locBangDanhGia()" />
+                            </div>
+                            <div class="col-md-2 col-xl-1">
                                 <button type="button" class="btn btn-light border w-100 rounded-3 text-secondary" title="Đặt lại bộ lọc" onclick="resetLocDanhGia()">
                                     <i class="fa-solid fa-rotate-left"></i>
                                 </button>
@@ -934,7 +954,7 @@
                                     @foreach (var r in Model.Reviews)
                                     {
                                         string revInitial = !string.IsNullOrWhiteSpace(r.CustomerName) ? r.CustomerName.Trim().Substring(0, 1).ToUpper() : "K";
-                                        <tr id="review-row-@r.ReviewId" class="review-row" data-rating="@r.Rating" data-status="@(r.IsApproved ? "approved" : "hidden")">
+                                        <tr id="review-row-@r.ReviewId" class="review-row" data-rating="@r.Rating" data-status="@(r.IsApproved ? "approved" : "hidden")" data-date="@r.CreatedDate.ToString("yyyy-MM-dd")">
                                             <td class="ps-4 text-nowrap"><span class="admin-code-chip">#@r.ReviewId</span></td>
                                             <td class="text-nowrap">
                                                 <div class="d-flex align-items-center gap-2">
@@ -2330,6 +2350,31 @@
             </main>
     </div>
 
+    <div class="modal fade" id="adminOrderDetailsModal" tabindex="-1" aria-labelledby="adminOrderDetailsTitle" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="adminOrderDetailsTitle">Chi tiết hóa đơn</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6"><strong>Mã đơn:</strong> <span id="adminOrderDetailId"></span></div>
+                        <div class="col-sm-6"><strong>Ngày đặt:</strong> <span id="adminOrderDetailDate"></span></div>
+                        <div class="col-sm-6"><strong>Khách hàng:</strong><div id="adminOrderDetailCustomer"></div></div>
+                        <div class="col-sm-6"><strong>Trạng thái:</strong> <span id="adminOrderDetailStatus"></span></div>
+                        <div class="col-12"><strong>Sản phẩm:</strong><div id="adminOrderDetailProducts" class="mt-2"></div></div>
+                        <div class="col-12"><strong>Tổng tiền / thanh toán:</strong><div id="adminOrderDetailPayment"></div></div>
+                    </div>
+                    <div id="adminOrderCancelReasonBox" class="alert alert-warning d-none mb-0">
+                        <strong>Lý do khách hủy:</strong>
+                        <div id="adminOrderCancelReason" class="mt-1"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL THEM TAI KHOAN -->
     <div class="modal fade" id="userModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-scrollable">
@@ -2794,6 +2839,25 @@
         // =====================================
         // QUAN LY DON HANG
         // =====================================
+        function xemChiTietDonHang(orderId) {
+            const row = document.getElementById(`order-row-${orderId}`);
+            if (!row) return;
+
+            const cells = row.cells;
+            document.getElementById("adminOrderDetailId").textContent = cells[0].textContent.trim();
+            document.getElementById("adminOrderDetailDate").textContent = cells[1].textContent.trim();
+            document.getElementById("adminOrderDetailCustomer").innerHTML = cells[2].innerHTML;
+            document.getElementById("adminOrderDetailProducts").innerHTML = cells[3].innerHTML;
+            document.getElementById("adminOrderDetailPayment").innerHTML = cells[4].innerHTML;
+            document.getElementById("adminOrderDetailStatus").textContent =
+                cells[5].querySelector("select")?.selectedOptions[0]?.textContent.trim() || "";
+
+            const reason = row.dataset.cancelReason || "";
+            document.getElementById("adminOrderCancelReason").textContent = reason;
+            document.getElementById("adminOrderCancelReasonBox").classList.toggle("d-none", !reason.trim());
+            bootstrap.Modal.getOrCreateInstance(document.getElementById("adminOrderDetailsModal")).show();
+        }
+
         function capNhatTrangThaiDonHang(orderId) {
             const select = document.getElementById(`status-select-${orderId}`);
             const status = select.value;
@@ -3347,9 +3411,15 @@
         function locBangDonHang() {
             const kw = (document.getElementById("orderSearchInput")?.value || "").trim().toLowerCase();
             const st = document.getElementById("orderStatusFilter")?.value || "all";
+            const dateFrom = document.getElementById("orderDateFrom")?.value || "";
+            const dateTo = document.getElementById("orderDateTo")?.value || "";
             let count = 0;
             document.querySelectorAll("#order-table-body .order-row").forEach(row => {
-                const ok = (!kw || row.textContent.toLowerCase().includes(kw)) && (st === "all" || row.dataset.status === st);
+                const date = row.dataset.date || "";
+                const ok = (!kw || row.textContent.toLowerCase().includes(kw))
+                    && (st === "all" || row.dataset.status === st)
+                    && (!dateFrom || date >= dateFrom)
+                    && (!dateTo || date <= dateTo);
                 row.style.display = ok ? "" : "none";
                 if (ok) count++;
             });
@@ -3359,6 +3429,8 @@
         function resetLocDonHang() {
             document.getElementById("orderSearchInput").value = "";
             document.getElementById("orderStatusFilter").value = "all";
+            document.getElementById("orderDateFrom").value = "";
+            document.getElementById("orderDateTo").value = "";
             locBangDonHang();
         }
 
@@ -3384,11 +3456,16 @@
             const kw = (document.getElementById("reviewSearchInput")?.value || "").trim().toLowerCase();
             const rating = document.getElementById("reviewRatingFilter")?.value || "all";
             const st = document.getElementById("reviewStatusFilter")?.value || "all";
+            const dateFrom = document.getElementById("reviewDateFrom")?.value || "";
+            const dateTo = document.getElementById("reviewDateTo")?.value || "";
             let count = 0;
             document.querySelectorAll("#review-table-body .review-row").forEach(row => {
+                const date = row.dataset.date || "";
                 const ok = (!kw || row.textContent.toLowerCase().includes(kw))
                     && (rating === "all" || row.dataset.rating === rating)
-                    && (st === "all" || row.dataset.status === st);
+                    && (st === "all" || row.dataset.status === st)
+                    && (!dateFrom || date >= dateFrom)
+                    && (!dateTo || date <= dateTo);
                 row.style.display = ok ? "" : "none";
                 if (ok) count++;
             });
@@ -3399,6 +3476,8 @@
             document.getElementById("reviewSearchInput").value = "";
             document.getElementById("reviewRatingFilter").value = "all";
             document.getElementById("reviewStatusFilter").value = "all";
+            document.getElementById("reviewDateFrom").value = "";
+            document.getElementById("reviewDateTo").value = "";
             locBangDanhGia();
         }
 

@@ -26,8 +26,16 @@
     @RenderSection("styles", required: false)
 </head>
 <body data-page="@(ViewBag.PageName ?? "home")"
+      data-favorite-ids-url="@Url.Action("FavoriteIds", "Product")"
+      data-favorite-set-url="@Url.Action("SetFavorite", "Product")"
+      data-favorite-login-url="@Url.Action("Login", "Account", new { returnUrl = Request.RawUrl })"
+      data-favorite-auth="@(Session["UserId"] != null ? "true" : "false")"
       data-cart-add-url="@Url.Action("AddToCart", "Cart")"
       class="@(ViewBag.IsSubPage == true ? "trang-phu" : "")">
+
+    <div id="favorite-token" hidden>
+        @Html.AntiForgeryToken()
+    </div>
 
     <!-- Floating Contact & Chat AI -->
     <div class="floating-contact-wrapper">
@@ -117,6 +125,13 @@
                                 <li><span id="email-nguoi-dung" class="dropdown-item-text text-secondary small">@currentUser.Email</span></li>
                                 <li><hr class="dropdown-divider"></li>
                                 <li><a class="dropdown-item" href="@Url.Action("Profile", "Account")"><i class="bi bi-person me-2"></i>Hồ sơ</a></li>
+                                <li>
+                                    <a class="dropdown-item"
+                                       href="@Url.Action("Favorites", "Product")">
+                                        <i class="bi bi-heart me-2 text-danger"></i>
+                                        Sản phẩm yêu thích
+                                    </a>
+                                </li>
                                 @if (currentUser.Role == "Admin")
                                 {
                                     <li><a class="dropdown-item text-primary" href="@Url.Action("Index", "Admin")"><i class="bi bi-speedometer2 me-2"></i>Trang quản trị</a></li>

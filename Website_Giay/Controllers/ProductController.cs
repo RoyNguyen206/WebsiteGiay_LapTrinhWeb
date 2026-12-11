@@ -411,6 +411,108 @@ namespace Website_Giay.Controllers
             base.Dispose(disposing);
         }
 
+        [HttpGet]
+        public ActionResult FavoriteIds()
+        {
+            if (Session["UserId"] == null)
+                return Json(new { ids = new int[0] },
+                    JsonRequestBehavior.AllowGet);
+
+            int userId = Convert.ToInt32(Session["UserId"]);
+
+            var ids = db.Database.SqlQuery<int>(
+                "SELECT ProductId FROM dbo.ProductFavorites WHERE UserId = @p0",
+                userId).ToList();
+
+            return Json(new { ids }, JsonRequestBehavior.AllowGet);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult SetFavorite(int id, bool favorite)
+        {
+            if (Session["UserId"] == null)
+                return Json(new { success = false, requiresLogin = true });
+
+            int userId = Convert.ToInt32(Session["UserId"]);
+
+            if (favorite && !db.Products.Any(p =>
+                p.ProductId == id && p.IsActive == true))
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Sản phẩm không tồn tại."
+                });
+            }
+
+            if (favorite)
+            {
+                db.Database.ExecuteSqlCommand(
+                    @"INSERT INTO dbo.ProductFavorites (UserId, ProductId)
+              SELECT @p0, @p1
+              WHERE NOT EXISTS (
+                  SELECT 1 FROM dbo.ProductFavorites
+                  WITH (UPDLOCK, HOLDLOCK)
+                  WHERE UserId = @p0 AND ProductId = @p1
+              )", userId, id);
+            }
+            else
+            {
+                db.Database.ExecuteSqlCommand(
+                    @"DELETE FROM dbo.ProductFavorites
+              WHERE UserId = @p0 AND ProductId = @p1",
+                    userId, id);
+            }
+
+            return Json(new { success = true, favorite });
+        }
+
+        [HttpGet]
+        public ActionResult Favorites()
+        {
+            if (Session["UserId"] == null)
+                return RedirectToAction("Login", "Account",
+                    new
+                    {
+                        returnUrl = Url.Action("Favorites", "Product")
+                    });
+
+            int userId = Convert.ToInt32(Session["UserId"]);
+
+            var ids = db.Database.SqlQuery<int>(
+                @"SELECT ProductId FROM dbo.ProductFavorites
+          WHERE UserId = @p0
+          ORDER BY CreatedDate DESC", userId).ToList();
+
+            var products = db.Products
+                .Include(p => p.Brand)
+                .Include(p => p.Category)
+                .Where(p => p.IsActive == true
+                    && ids.Contains(p.ProductId))
+                .ToList()
+                .OrderBy(p => ids.IndexOf(p.ProductId));
+
+            var model = products.Select(p => new ProductItemViewModel
+            {
+                Id = p.ProductId,
+                Name = p.ProductName,
+                BrandName = p.Brand != null ? p.Brand.BrandName : "",
+                CategoryName = p.Category != null ? p.Category.CategoryName : "",
+                TargetAudience = p.TargetAudience,
+                ProductType = p.ProductType,
+                Price = p.Price,
+                OldPrice = p.OldPrice,
+                Rating = p.Rating ?? 0,
+                ReviewCount = p.ReviewCount ?? 0,
+                Stock = p.Stock ?? 0,
+                Badge = p.Badge,
+                ImageUrl = p.ImageUrl
+            }).ToList();
+
+            return View(model);
+        }
+
         private static bool IsAll(string value)
         {
             return string.IsNullOrWhiteSpace(value) || value.Trim().ToLower() == "tat-ca";

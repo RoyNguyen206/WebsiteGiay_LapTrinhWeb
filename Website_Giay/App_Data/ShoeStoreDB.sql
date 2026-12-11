@@ -926,3 +926,19 @@ GO
 
 PRINT N'Hoàn tất khởi tạo/cập nhật ShoeStoreDB (15 bảng) thành công!';
 GO
+
+IF OBJECT_ID('dbo.ProductFavorites', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ProductFavorites (
+        UserId INT NOT NULL
+            REFERENCES dbo.Users(UserId) ON DELETE CASCADE,
+        ProductId INT NOT NULL
+            REFERENCES dbo.Products(ProductId) ON DELETE CASCADE,
+        CreatedDate DATETIME NOT NULL DEFAULT GETDATE(),
+
+        CONSTRAINT PK_ProductFavorites
+            PRIMARY KEY (UserId, ProductId)
+    );
+END
+GO
+SELECT * FROM ProductFavorites;

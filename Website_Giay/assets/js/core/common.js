@@ -1180,29 +1180,157 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 // Xử lý nút yêu thích trên toàn bộ website
-document.addEventListener("click", function (suKien) {
-    const nutYeuThich = suKien.target.closest(".nut-yeu-thich");
+(function () {
+    const config = document.body.dataset;
+    const favorites = new Set();
+    const pending = new Set();
 
-    if (!nutYeuThich) return;
+    let ready = config.favoriteAuth !== "true";
 
-    suKien.preventDefault();
-    suKien.stopPropagation();
-
-    const daYeuThich = nutYeuThich.classList.toggle("dang-yeu-thich");
-    const icon = nutYeuThich.querySelector("i");
-
-    if (icon) {
-        icon.classList.toggle("bi-heart", !daYeuThich);
-        icon.classList.toggle("bi-heart-fill", daYeuThich);
-        icon.classList.toggle("text-secondary", !daYeuThich);
-        icon.classList.toggle("text-danger", daYeuThich);
+    // Lấy ID sản phẩm
+    function productId(button) {
+        return Number(
+            button.closest("[data-ma-san-pham]")
+                ?.dataset.maSanPham
+        );
     }
 
-    nutYeuThich.setAttribute("aria-pressed", String(daYeuThich));
+    // Cập nhật trạng thái nút tim
+    function paint() {
+        document.querySelectorAll(".nut-yeu-thich")
+            .forEach(button => {
+                const id = productId(button);
+                const active = favorites.has(id);
 
-    hienThongBaoNhanh(
-        daYeuThich
-            ? "Đã thêm vào danh sách yêu thích."
-            : "Đã bỏ khỏi danh sách yêu thích."
+                button.classList.toggle("dang-yeu-thich", active);
+                button.setAttribute("aria-pressed", String(active));
+                button.disabled = pending.has(id);
+
+                const icon = button.querySelector("i");
+
+                if (icon) {
+                    icon.classList.toggle("bi-heart", !active);
+                    icon.classList.toggle("bi-heart-fill", active);
+                    icon.classList.toggle("text-secondary", !active);
+                    icon.classList.toggle("text-danger", active);
+                }
+            });
+    }
+
+    // Lấy danh sách yêu thích từ database
+    async function load() {
+        if (config.favoriteAuth !== "true") return;
+
+        const response = await fetch(
+            config.favoriteIdsUrl,
+            { cache: "no-store" }
+        );
+
+        if (!response.ok)
+            throw new Error("Không tải được danh sách yêu thích");
+
+        const data = await response.json();
+
+        favorites.clear();
+        data.ids.forEach(id => favorites.add(id));
+
+        ready = true;
+        paint();
+    }
+
+    load().catch(() =>
+        console.error("Không tải được danh sách yêu thích.")
     );
-}, true);
+
+    // Cập nhật tim khi danh sách sản phẩm thay đổi
+    new MutationObserver(records => {
+        if (records.some(r => r.addedNodes.length))
+            paint();
+    }).observe(document.body, {
+        childList: true,
+        subtree: true
+    });
+
+    // Xử lý khi người dùng bấm tim
+    document.addEventListener("click", async function (suKien) {
+
+        const nutYeuThich = suKien.target.closest(".nut-yeu-thich");
+
+        if (!nutYeuThich) return;
+
+        suKien.preventDefault();
+        suKien.stopPropagation();
+
+        // Chưa đăng nhập thì yêu cầu đăng nhập
+        if (config.favoriteAuth !== "true") {
+            alert("Vui lòng đăng nhập để lưu sản phẩm yêu thích.");
+            location.href = config.favoriteLoginUrl;
+            return;
+        }
+
+        const id = productId(nutYeuThich);
+
+        if (!Number.isInteger(id) ||
+            id <= 0 || pending.has(id)) return;
+
+        pending.add(id);
+        paint();
+
+        try {
+            if (!ready) await load();
+
+            const token = document.querySelector(
+                '#favorite-token input[name="__RequestVerificationToken"]'
+            ).value;
+
+            // Gửi yêu cầu lưu hoặc xóa yêu thích
+            const response = await fetch(config.favoriteSetUrl, {
+                method: "POST",
+                body: new URLSearchParams({
+                    id: String(id),
+                    favorite: String(!favorites.has(id)),
+                    __RequestVerificationToken: token
+                })
+            });
+
+            if (!response.ok)
+                throw new Error("Không lưu được sản phẩm yêu thích");
+
+            const data = await response.json();
+
+            if (data.requiresLogin) {
+                location.href = config.favoriteLoginUrl;
+                return;
+            }
+
+            if (!data.success)
+                throw new Error(data.message);
+
+            if (data.favorite)
+                favorites.add(id);
+            else
+                favorites.delete(id);
+
+            hienThongBaoNhanh(
+                data.favorite
+                    ? "Đã thêm vào danh sách yêu thích."
+                    : "Đã bỏ khỏi danh sách yêu thích."
+            );
+
+            // Xóa sản phẩm khỏi giao diện trang yêu thích
+            if (!data.favorite &&
+                document.getElementById("favorite-products")) {
+                location.reload();
+            }
+
+        } catch (error) {
+            hienThongBaoNhanh(
+                "Không cập nhật được sản phẩm yêu thích."
+            );
+        } finally {
+            pending.delete(id);
+            paint();
+        }
+
+    }, true);
+})();

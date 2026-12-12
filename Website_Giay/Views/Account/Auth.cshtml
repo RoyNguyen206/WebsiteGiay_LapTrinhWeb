@@ -144,10 +144,13 @@
                     </button>
                     <div class="divider"><span>HOẶC</span></div>
                     <div class="social-login">
-                        <a href="#" class="social-btn" aria-label="Google" title="Google"><i class="bi bi-google"></i></a>
+                        <button type="button" class="social-btn" id="google-auth-button" aria-label="Google" title="Đăng nhập bằng Google" data-auth-url="@Url.Action("GoogleLogin", "Account")">
+                            <i class="bi bi-google"></i>
+                        </button>
                         <a href="#" class="social-btn" aria-label="Facebook" title="Facebook"><i class="bi bi-facebook"></i></a>
                         <a href="#" class="social-btn" aria-label="Apple" title="Apple"><i class="bi bi-apple"></i></a>
                     </div>
+                    <span class="client-error" id="google-auth-error" role="alert"></span>
                     <p class="switch-mobile">Chưa có tài khoản? <a href="@Url.Action("Register", "Account")" data-auth-switch="register">Đăng ký</a></p>
                 </div>
             }
@@ -176,5 +179,73 @@
         </div>
     </main>
     <script src="@Url.Content("~/assets/js/pages/loginstyle.js?v=20261124-3")"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+        import {
+            getAuth,
+            GoogleAuthProvider,
+            signInWithPopup
+        } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDEt3S09zG8UV69cUFPnTL6JUrWNcvNT9g",
+            authDomain: "fir-webgiay.firebaseapp.com",
+            projectId: "fir-webgiay",
+            storageBucket: "fir-webgiay.firebasestorage.app",
+            messagingSenderId: "553331859607",
+            appId: "1:553331859607:web:f34a455f264e2d072f49d2"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const googleProvider = new GoogleAuthProvider();
+        const googleButton = document.getElementById("google-auth-button");
+        const googleError = document.getElementById("google-auth-error");
+        const loginForm = document.getElementById("bieu-mau-dang-nhap");
+
+        googleButton.addEventListener("click", async function () {
+            googleButton.disabled = true;
+            googleError.textContent = "";
+            googleError.classList.remove("show");
+
+            try {
+                const result = await signInWithPopup(auth, googleProvider);
+                const idToken = await result.user.getIdToken();
+                const antiForgeryToken = loginForm.querySelector(
+                    'input[name="__RequestVerificationToken"]'
+                ).value;
+                const returnUrl = loginForm.querySelector(
+                    'input[name="Login.ReturnUrl"]'
+                ).value;
+                const body = new URLSearchParams({
+                    idToken: idToken,
+                    returnUrl: returnUrl,
+                    __RequestVerificationToken: antiForgeryToken
+                });
+
+                const response = await fetch(googleButton.dataset.authUrl, {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded"
+                    },
+                    body: body.toString()
+                });
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    throw new Error(data.message || "Đăng nhập Google thất bại.");
+                }
+
+                window.location.assign(data.redirectUrl);
+            } catch (error) {
+                console.error("Google sign-in failed:", error);
+                googleError.textContent =
+                    error.message || "Đăng nhập Google thất bại. Vui lòng thử lại.";
+                googleError.classList.add("show");
+                googleButton.disabled = false;
+            }
+        });
+    </script>
 </body>
 </html>

@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Data.Entity;
+using System.Diagnostics;
+using System.IO;
 using System.Linq;
+using System.Web;
 using System.Web.Mvc;
 using Website_Giay.Models;
 using Website_Giay.Services;
@@ -360,8 +363,12 @@ namespace Website_Giay.Controllers
         }
 
         [HttpPost]
-        public JsonResult AddBrand(string brandName, string logoUrl, string description)
+        public JsonResult AddBrand(
+            string brandName,
+            string description,
+            HttpPostedFileBase logoFile)
         {
+            string imagePath = null;
             try
             {
                 if (string.IsNullOrWhiteSpace(brandName))
@@ -369,10 +376,20 @@ namespace Website_Giay.Controllers
                     return Json(new { success = false, message = "Tên thương hiệu không được để trống." });
                 }
 
+                string error;
+                if (!LuuAnhQuanTri(
+                    logoFile,
+                    "brands",
+                    out imagePath,
+                    out error))
+                {
+                    return Json(new { success = false, message = error });
+                }
+
                 var brand = new Brand
                 {
                     BrandName = brandName.Trim(),
-                    LogoUrl = string.IsNullOrWhiteSpace(logoUrl) ? "~/assets/img/default.png" : logoUrl.Trim(),
+                    LogoUrl = imagePath,
                     Description = description
                 };
                 db.Brands.Add(brand);
@@ -382,7 +399,9 @@ namespace Website_Giay.Controllers
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "Lỗi: " + ex.Message });
+                XoaAnhQuanTri(imagePath);
+                Trace.TraceError("Could not add brand: {0}", ex);
+                return Json(new { success = false, message = "Không thể thêm thương hiệu lúc này." });
             }
         }
 
@@ -416,13 +435,33 @@ namespace Website_Giay.Controllers
         // 5. QUẢN LÝ SẢN PHẨM
         // ==========================================
         [HttpPost]
-        public JsonResult AddProduct(string productName, int brandId, int categoryId, decimal price, int stock, string description, string targetAudience, string productType, string imageUrl)
+        public JsonResult AddProduct(
+            string productName,
+            int brandId,
+            int categoryId,
+            decimal price,
+            int stock,
+            string description,
+            string targetAudience,
+            string productType,
+            HttpPostedFileBase imageFile)
         {
+            string imagePath = null;
             try
             {
                 if (string.IsNullOrWhiteSpace(productName))
                 {
                     return Json(new { success = false, message = "Tên sản phẩm không được để trống." });
+                }
+
+                string error;
+                if (!LuuAnhQuanTri(
+                    imageFile,
+                    "products",
+                    out imagePath,
+                    out error))
+                {
+                    return Json(new { success = false, message = error });
                 }
 
                 var p = new Product
@@ -436,7 +475,7 @@ namespace Website_Giay.Controllers
                     Description = description,
                     TargetAudience = string.IsNullOrEmpty(targetAudience) ? "Unisex" : targetAudience,
                     ProductType = string.IsNullOrEmpty(productType) ? "Giày" : productType,
-                    ImageUrl = string.IsNullOrWhiteSpace(imageUrl) ? "~/assets/img/default.png" : imageUrl.Trim(),
+                    ImageUrl = imagePath,
                     IsActive = true,
                     IsFeatured = false,
                     Rating = 5.0,
@@ -451,7 +490,113 @@ namespace Website_Giay.Controllers
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "Lỗi: " + ex.Message });
+                XoaAnhQuanTri(imagePath);
+                Trace.TraceError("Could not add product: {0}", ex);
+                return Json(new { success = false, message = "Không thể thêm sản phẩm lúc này." });
+            }
+        }
+
+        private bool LuuAnhQuanTri(
+            HttpPostedFileBase file,
+            string imageFolder,
+            out string imagePath,
+            out string error)
+        {
+            imagePath = null;
+            error = null;
+
+            if (file == null || file.ContentLength <= 0)
+            {
+                error = "Vui lòng chọn hình ảnh.";
+                return false;
+            }
+
+            const int maxFileSize = 5 * 1024 * 1024;
+            if (file.ContentLength > maxFileSize)
+            {
+                error = "Dung lượng ảnh tối đa là 5MB.";
+                return false;
+            }
+
+            string extension = Path.GetExtension(file.FileName)
+                .ToLowerInvariant();
+            if (extension != ".jpg"
+                && extension != ".jpeg"
+                && extension != ".png"
+                && extension != ".webp")
+            {
+                error = "Chỉ chấp nhận ảnh JPG, PNG hoặc WEBP.";
+                return false;
+            }
+
+            byte[] header = new byte[12];
+            int bytesRead = file.InputStream.Read(header, 0, header.Length);
+            file.InputStream.Position = 0;
+
+            bool isJpeg = bytesRead >= 3
+                && header[0] == 0xFF
+                && header[1] == 0xD8
+                && header[2] == 0xFF;
+            bool isPng = bytesRead >= 8
+                && header[0] == 0x89
+                && header[1] == 0x50
+                && header[2] == 0x4E
+                && header[3] == 0x47
+                && header[4] == 0x0D
+                && header[5] == 0x0A
+                && header[6] == 0x1A
+                && header[7] == 0x0A;
+            bool isWebp = bytesRead >= 12
+                && header[0] == 'R'
+                && header[1] == 'I'
+                && header[2] == 'F'
+                && header[3] == 'F'
+                && header[8] == 'W'
+                && header[9] == 'E'
+                && header[10] == 'B'
+                && header[11] == 'P';
+
+            bool validImage =
+                ((extension == ".jpg" || extension == ".jpeg") && isJpeg)
+                || (extension == ".png" && isPng)
+                || (extension == ".webp" && isWebp);
+            if (!validImage)
+            {
+                error = "Nội dung file không đúng định dạng ảnh.";
+                return false;
+            }
+
+            string relativeFolder = "~/assets/img/uploads/" + imageFolder + "/";
+            string physicalFolder = Server.MapPath(relativeFolder);
+            if (!Directory.Exists(physicalFolder))
+            {
+                Directory.CreateDirectory(physicalFolder);
+            }
+
+            string fileName = Guid.NewGuid().ToString("N") + extension;
+            file.SaveAs(Path.Combine(physicalFolder, fileName));
+            imagePath = relativeFolder + fileName;
+            return true;
+        }
+
+        private void XoaAnhQuanTri(string imagePath)
+        {
+            if (string.IsNullOrWhiteSpace(imagePath))
+            {
+                return;
+            }
+
+            try
+            {
+                string physicalPath = Server.MapPath(imagePath);
+                if (System.IO.File.Exists(physicalPath))
+                {
+                    System.IO.File.Delete(physicalPath);
+                }
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError("Could not remove uploaded admin image: {0}", ex);
             }
         }
 

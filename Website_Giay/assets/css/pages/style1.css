@@ -363,6 +363,13 @@ a {
     transition: .2s;
 }
 
+button.social-btn {
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+    font-family: inherit;
+}
+
     .social-btn:hover {
         color: #fff;
         background: #4bb6b7;

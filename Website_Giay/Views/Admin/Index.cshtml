@@ -2474,8 +2474,9 @@
                                 </select>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-bold text-uppercase" style="font-size: 11px;">Đường dẫn ảnh</label>
-                                <input type="text" class="form-control rounded-3" id="modalProdImage" placeholder="~/assets/img/..." value="~/assets/img/nike-purple.png" />
+                                <label class="form-label fw-bold text-uppercase" style="font-size: 11px;">Hình ảnh sản phẩm <span class="text-danger">*</span></label>
+                                <input type="file" class="form-control rounded-3" id="modalProdImage" accept=".jpg,.jpeg,.png,.webp" required />
+                                <small class="text-muted">Hỗ trợ JPG, PNG, WEBP. Dung lượng tối đa 5MB.</small>
                             </div>
                             <div class="col-12">
                                 <label class="form-label fw-bold text-uppercase" style="font-size: 11px;">Mô tả sản phẩm</label>
@@ -2535,8 +2536,9 @@
                             <input type="text" class="form-control rounded-3" id="modalBrandName" placeholder="Ví dụ: Asics, Jordan..." required />
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-bold text-uppercase" style="font-size: 11px;">Đường dẫn logo</label>
-                            <input type="text" class="form-control rounded-3" id="modalBrandLogo" placeholder="~/assets/img/logoNike.png" />
+                            <label class="form-label fw-bold text-uppercase" style="font-size: 11px;">Logo thương hiệu <span class="text-danger">*</span></label>
+                            <input type="file" class="form-control rounded-3" id="modalBrandLogo" accept=".jpg,.jpeg,.png,.webp" required />
+                            <small class="text-muted">Hỗ trợ JPG, PNG, WEBP. Dung lượng tối đa 5MB.</small>
                         </div>
                         <div class="mb-0">
                             <label class="form-label fw-bold text-uppercase" style="font-size: 11px;">Mô tả</label>
@@ -2964,20 +2966,21 @@
 
         document.getElementById("addBrandForm").addEventListener("submit", function(e) {
             e.preventDefault();
-            const name = document.getElementById("modalBrandName").value;
-            const logo = document.getElementById("modalBrandLogo").value;
-            const desc = document.getElementById("modalBrandDesc").value;
+            const formData = new FormData();
+            formData.append("brandName", document.getElementById("modalBrandName").value);
+            formData.append("logoFile", document.getElementById("modalBrandLogo").files[0]);
+            formData.append("description", document.getElementById("modalBrandDesc").value);
 
             fetch("@Url.Action("AddBrand", "Admin")", {
                 method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: `brandName=${encodeURIComponent(name)}&logoUrl=${encodeURIComponent(logo)}&description=${encodeURIComponent(desc)}`
+                body: formData
             })
             .then(res => res.json())
             .then(data => {
                 alert(data.message);
                 if (data.success) location.reload();
-            });
+            })
+            .catch(() => alert("Không thể kết nối máy chủ. Vui lòng thử lại."));
         });
 
         function xoaThuongHieu(id) {
@@ -3002,27 +3005,27 @@
         // =====================================
         document.getElementById("addProductForm").addEventListener("submit", function(e) {
             e.preventDefault();
-            const name = document.getElementById("modalProdName").value;
-            const brandId = document.getElementById("modalProdBrand").value;
-            const categoryId = document.getElementById("modalProdCategory").value;
-            const price = document.getElementById("modalProdPrice").value;
-            const stock = document.getElementById("modalProdStock").value;
-            const audience = document.getElementById("modalProdAudience").value;
-            const image = document.getElementById("modalProdImage").value;
-            const desc = document.getElementById("modalProdDesc").value;
-
-            const params = `productName=${encodeURIComponent(name)}&brandId=${brandId}&categoryId=${categoryId}&price=${price}&stock=${stock}&targetAudience=${encodeURIComponent(audience)}&productType=Giày&imageUrl=${encodeURIComponent(image)}&description=${encodeURIComponent(desc)}`;
+            const formData = new FormData();
+            formData.append("productName", document.getElementById("modalProdName").value);
+            formData.append("brandId", document.getElementById("modalProdBrand").value);
+            formData.append("categoryId", document.getElementById("modalProdCategory").value);
+            formData.append("price", document.getElementById("modalProdPrice").value);
+            formData.append("stock", document.getElementById("modalProdStock").value);
+            formData.append("targetAudience", document.getElementById("modalProdAudience").value);
+            formData.append("productType", "Giày");
+            formData.append("imageFile", document.getElementById("modalProdImage").files[0]);
+            formData.append("description", document.getElementById("modalProdDesc").value);
 
             fetch("@Url.Action("AddProduct", "Admin")", {
                 method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: params
+                body: formData
             })
             .then(res => res.json())
             .then(data => {
                 alert(data.message);
                 if (data.success) location.reload();
-            });
+            })
+            .catch(() => alert("Không thể kết nối máy chủ. Vui lòng thử lại."));
         });
 
         function xoaSanPham(id) {

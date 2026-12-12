@@ -1,10 +1,17 @@
 
 using System;
 using System.Collections.Generic;
+using System.Configuration;
 using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
+using System.Diagnostics;
 using System.Linq;
+using System.Net.Http;
+using System.Text;
+using System.Threading.Tasks;
 using System.Web.Mvc;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Website_Giay.Models;
 using Website_Giay.Services;
 using Website_Giay.ViewModels;
@@ -13,6 +20,9 @@ namespace Website_Giay.Controllers
 {
     public class AccountController : Controller
     {
+        private static readonly HttpClient FirebaseHttpClient =
+            new HttpClient();
+
         private readonly ShoeStoreDBEntities db =
             new ShoeStoreDBEntities();
 
@@ -453,6 +463,208 @@ namespace Website_Giay.Controllers
             {
                 Register = model,
                 ActiveForm = "register"
+            });
+        }
+
+
+        // FIREBASE GOOGLE LOGIN
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> GoogleLogin(
+            string idToken,
+            string returnUrl)
+        {
+            if (string.IsNullOrWhiteSpace(idToken)
+                || idToken.Length > 8192)
+            {
+                Response.StatusCode = 400;
+                Response.TrySkipIisCustomErrors = true;
+                return Json(new
+                {
+                    success = false,
+                    message = "Không nhận được thông tin đăng nhập Google."
+                });
+            }
+
+            string apiKey = ConfigurationManager.AppSettings["FirebaseApiKey"];
+            if (string.IsNullOrWhiteSpace(apiKey))
+            {
+                Response.StatusCode = 500;
+                Response.TrySkipIisCustomErrors = true;
+                return Json(new
+                {
+                    success = false,
+                    message = "Website chưa được cấu hình Firebase."
+                });
+            }
+
+            string lookupUrl =
+                "https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="
+                + Uri.EscapeDataString(apiKey);
+
+            string requestJson = JsonConvert.SerializeObject(new
+            {
+                idToken = idToken
+            });
+
+            JObject lookupResult;
+            try
+            {
+                using (var content = new StringContent(
+                    requestJson,
+                    Encoding.UTF8,
+                    "application/json"))
+                using (HttpResponseMessage response =
+                    await FirebaseHttpClient.PostAsync(lookupUrl, content))
+                {
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        Response.StatusCode = (int)response.StatusCode >= 500
+                            ? 503
+                            : 401;
+                        Response.TrySkipIisCustomErrors = true;
+                        return Json(new
+                        {
+                            success = false,
+                            message = (int)response.StatusCode >= 500
+                                ? "Dịch vụ xác thực Google đang gặp sự cố. Vui lòng thử lại."
+                                : "Thông tin đăng nhập Google không hợp lệ."
+                        });
+                    }
+
+                    string responseJson =
+                        await response.Content.ReadAsStringAsync();
+                    lookupResult = JObject.Parse(responseJson);
+                }
+            }
+            catch (HttpRequestException ex)
+            {
+                Trace.TraceError("Firebase token lookup failed: {0}", ex);
+                Response.StatusCode = 503;
+                Response.TrySkipIisCustomErrors = true;
+                return Json(new
+                {
+                    success = false,
+                    message = "Không thể kết nối dịch vụ xác thực. Vui lòng thử lại."
+                });
+            }
+            catch (TaskCanceledException ex)
+            {
+                Trace.TraceError("Firebase token lookup timed out: {0}", ex);
+                Response.StatusCode = 503;
+                Response.TrySkipIisCustomErrors = true;
+                return Json(new
+                {
+                    success = false,
+                    message = "Dịch vụ xác thực phản hồi quá lâu. Vui lòng thử lại."
+                });
+            }
+            catch (JsonReaderException ex)
+            {
+                Trace.TraceError("Firebase returned an invalid response: {0}", ex);
+                Response.StatusCode = 502;
+                Response.TrySkipIisCustomErrors = true;
+                return Json(new
+                {
+                    success = false,
+                    message = "Không đọc được phản hồi xác thực. Vui lòng thử lại."
+                });
+            }
+
+            JArray firebaseUsers = lookupResult["users"] as JArray;
+            JObject firebaseUser = firebaseUsers != null
+                ? firebaseUsers.FirstOrDefault() as JObject
+                : null;
+
+            JArray providers = firebaseUser != null
+                ? firebaseUser["providerUserInfo"] as JArray
+                : null;
+            bool signedInWithGoogle = providers != null
+                && providers.Any(provider =>
+                    string.Equals(
+                        (string)provider["providerId"],
+                        "google.com",
+                        StringComparison.Ordinal));
+
+            string email = firebaseUser != null
+                ? (string)firebaseUser["email"]
+                : null;
+            bool emailVerified = firebaseUser != null
+                && (bool?)firebaseUser["emailVerified"] == true;
+
+            if (!signedInWithGoogle
+                || !emailVerified
+                || string.IsNullOrWhiteSpace(email)
+                || email.Length > 150)
+            {
+                Response.StatusCode = 401;
+                Response.TrySkipIisCustomErrors = true;
+                return Json(new
+                {
+                    success = false,
+                    message = "Tài khoản Google không hợp lệ hoặc email chưa được xác minh."
+                });
+            }
+
+            email = email.Trim().ToLowerInvariant();
+            User user = db.Users.FirstOrDefault(u => u.Email == email);
+
+            if (user == null)
+            {
+                string fullName = (string)firebaseUser["displayName"];
+                if (string.IsNullOrWhiteSpace(fullName))
+                {
+                    fullName = email.Split('@')[0];
+                }
+
+                fullName = fullName.Trim();
+                if (fullName.Length > 100)
+                {
+                    fullName = fullName.Substring(0, 100);
+                }
+
+                user = new User
+                {
+                    FullName = fullName,
+                    Email = email,
+                    Password = PasswordService.HashPassword(
+                        Guid.NewGuid().ToString("N")),
+                    Role = "Customer",
+                    CreatedDate = DateTime.Now
+                };
+
+                db.Users.Add(user);
+                try
+                {
+                    db.SaveChanges();
+                }
+                catch (DbUpdateException ex)
+                {
+                    Trace.TraceError("Could not create Firebase user: {0}", ex);
+                    Response.StatusCode = 500;
+                    Response.TrySkipIisCustomErrors = true;
+                    return Json(new
+                    {
+                        success = false,
+                        message = "Không thể tạo tài khoản. Vui lòng thử lại."
+                    });
+                }
+            }
+
+            Session.Clear();
+            LuuSession(user);
+
+            string redirectUrl = user.Role == "Admin"
+                ? Url.Action("Index", "Admin")
+                : (!string.IsNullOrWhiteSpace(returnUrl)
+                    && Url.IsLocalUrl(returnUrl)
+                    ? returnUrl
+                    : Url.Action("Index", "Home"));
+
+            return Json(new
+            {
+                success = true,
+                redirectUrl = redirectUrl
             });
         }
 

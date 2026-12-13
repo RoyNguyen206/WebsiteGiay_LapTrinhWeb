@@ -184,7 +184,8 @@
         import {
             getAuth,
             GoogleAuthProvider,
-            signInWithPopup
+            signInWithPopup,
+            signOut
         } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
         const firebaseConfig = {
@@ -199,9 +200,19 @@
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const googleProvider = new GoogleAuthProvider();
+        googleProvider.setCustomParameters({
+            prompt: "select_account"
+        });
         const googleButton = document.getElementById("google-auth-button");
         const googleError = document.getElementById("google-auth-error");
         const loginForm = document.getElementById("bieu-mau-dang-nhap");
+
+        const switchingGoogleAccount =
+            new URLSearchParams(window.location.search).get("switchAccount") === "1";
+
+        if (switchingGoogleAccount) {
+            signOut(auth).catch(function () {});
+        }
 
         googleButton.addEventListener("click", async function () {
             googleButton.disabled = true;

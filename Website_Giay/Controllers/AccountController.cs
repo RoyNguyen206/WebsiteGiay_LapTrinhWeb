@@ -59,7 +59,7 @@ namespace Website_Giay.Controllers
         }
 
         // Lưu thông tin người dùng vào session.
-        private void LuuSession(User user)
+        private void LuuSession(User user, string authProvider = "local")
         {
             Session["User"] = new User
             {
@@ -76,6 +76,63 @@ namespace Website_Giay.Controllers
             Session["UserName"] = user.FullName;
             Session["UserEmail"] = user.Email;
             Session["UserRole"] = user.Role;
+            Session["AuthProvider"] = authProvider;
+        }
+
+        private bool CoMatKhauUngDung(int userId)
+        {
+            try
+            {
+                db.Database.ExecuteSqlCommand(
+                    "IF OBJECT_ID('dbo.UserAuthProviders', 'U') IS NULL "
+                    + "BEGIN "
+                    + "CREATE TABLE dbo.UserAuthProviders ("
+                    + "UserAuthProviderId INT IDENTITY(1,1) PRIMARY KEY, "
+                    + "UserId INT NOT NULL, "
+                    + "ProviderName NVARCHAR(20) NOT NULL, "
+                    + "HasPassword BIT NOT NULL DEFAULT 0, "
+                    + "CONSTRAINT UQ_UserAuthProviders_User_Provider "
+                    + "UNIQUE (UserId, ProviderName), "
+                    + "CONSTRAINT FK_UserAuthProviders_Users "
+                    + "FOREIGN KEY (UserId) REFERENCES dbo.Users(UserId)"
+                    + "); "
+                    + "END"
+                );
+
+                int count = db.Database.SqlQuery<int>(
+                    "SELECT COUNT(*) FROM dbo.UserAuthProviders "
+                    + "WHERE UserId = @p0 "
+                    + "AND ProviderName = @p1 "
+                    + "AND HasPassword = 1",
+                    userId,
+                    "local"
+                ).FirstOrDefault();
+
+                return count > 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private void LuuTrangThaiMatKhauUngDung(int userId)
+        {
+            db.Database.ExecuteSqlCommand(
+                "IF EXISTS ("
+                + "SELECT 1 FROM dbo.UserAuthProviders "
+                + "WHERE UserId = @p0 AND ProviderName = @p1"
+                + ") "
+                + "UPDATE dbo.UserAuthProviders "
+                + "SET HasPassword = 1 "
+                + "WHERE UserId = @p0 AND ProviderName = @p1 "
+                + "ELSE "
+                + "INSERT INTO dbo.UserAuthProviders "
+                + "(UserId, ProviderName, HasPassword) "
+                + "VALUES (@p0, @p1, 1)",
+                userId,
+                "local"
+            );
         }
 
         // Đăng nhập bằng biểu mẫu GET (đoạn mã hiện đã vô hiệu hóa).
@@ -340,7 +397,7 @@ namespace Website_Giay.Controllers
                     });
                 }
                 Session.Clear();
-                LuuSession(user);
+                LuuSession(user, "local");
                 if (user.Role == "Admin")
                     return RedirectToAction("Index", "Admin");
                 if (!string.IsNullOrWhiteSpace(model.ReturnUrl)
@@ -638,7 +695,7 @@ namespace Website_Giay.Controllers
             }
 
             Session.Clear();
-            LuuSession(user);
+            LuuSession(user, "google");
 
             string redirectUrl = user.Role == "Admin"
                 ? Url.Action("Index", "Admin")
@@ -665,6 +722,24 @@ namespace Website_Giay.Controllers
             return RedirectToAction(
                 "Index",
                 "Home"
+            );
+        }
+
+        // Dang xuat va mo lai man hinh de chon tai khoan Google khac.
+        [HttpGet]
+        public ActionResult SwitchGoogleAccount()
+        {
+            if (Session["UserId"] == null)
+            {
+                return RedirectToAction("Login");
+            }
+
+            Session.Clear();
+            Session.Abandon();
+
+            return RedirectToAction(
+                "Login",
+                new { switchAccount = "1" }
             );
         }
 
@@ -833,6 +908,77 @@ namespace Website_Giay.Controllers
             return RedirectToAction("Profile");
         }
 
+        // Tao mat khau local cho tai khoan dang nhap bang Google.
+        [HttpGet]
+        public ActionResult SetLocalPassword()
+        {
+            if (Session["UserId"] == null)
+            {
+                return RedirectToAction("Login");
+            }
+
+            int userId = (int)Session["UserId"];
+            ViewBag.HasLocalPassword = CoMatKhauUngDung(userId);
+
+            return View(new SetLocalPasswordViewModel());
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult SetLocalPassword(
+            SetLocalPasswordViewModel model)
+        {
+            if (Session["UserId"] == null)
+            {
+                return new HttpStatusCodeResult(401);
+            }
+
+            if (!ModelState.IsValid)
+            {
+                int userId = (int)Session["UserId"];
+                ViewBag.HasLocalPassword = CoMatKhauUngDung(userId);
+                return View(model);
+            }
+
+            User user = LayNguoiDungHienTai();
+            if (user == null)
+            {
+                return new HttpStatusCodeResult(401);
+            }
+
+            bool daCoMatKhau =
+                CoMatKhauUngDung(user.UserId);
+
+            if (daCoMatKhau)
+            {
+                bool matKhauCuDung =
+                    PasswordService.VerifyPassword(
+                        model.OldPassword,
+                        user.Password);
+
+                if (!matKhauCuDung)
+                {
+                    ModelState.AddModelError(
+                        "OldPassword",
+                        "Mật khẩu hiện tại không chính xác.");
+
+                    ViewBag.HasLocalPassword = true;
+                    return View(model);
+                }
+            }
+
+            user.Password = PasswordService.HashPassword(model.NewPassword);
+            db.SaveChanges();
+            LuuTrangThaiMatKhauUngDung(user.UserId);
+            LuuSession(user, "google");
+
+            TempData["Success"] =
+                "Tạo mật khẩu ứng dụng thành công. "
+                + "Bạn có thể đăng nhập bằng email và mật khẩu.";
+
+            return RedirectToAction("Profile");
+        }
+
         // Hiển thị biểu mẫu đổi mật khẩu.
         [HttpGet]
         public ActionResult ChangePassword()
@@ -840,6 +986,14 @@ namespace Website_Giay.Controllers
             if (Session["UserId"] == null)
             {
                 return RedirectToAction("Login");
+            }
+
+            if (string.Equals(
+                Session["AuthProvider"] as string,
+                "google",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                return RedirectToAction("SetLocalPassword");
             }
 
             User user = LayNguoiDungHienTai();

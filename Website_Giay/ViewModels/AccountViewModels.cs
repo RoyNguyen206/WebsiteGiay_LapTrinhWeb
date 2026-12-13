@@ -163,6 +163,27 @@ namespace Website_Giay.ViewModels
         public string ConfirmPassword { get; set; }
     }
 
+    public class SetLocalPasswordViewModel
+    {
+        [DataType(DataType.Password)]
+        [Display(Name = "Mật khẩu hiện tại")]
+        public string OldPassword { get; set; }
+
+        [Required(ErrorMessage = "Vui lòng nhập mật khẩu mới")]
+        [StringLength(72, MinimumLength = 8,
+            ErrorMessage = "Mật khẩu phải có từ 8 đến 72 ký tự")]
+        [DataType(DataType.Password)]
+        [Display(Name = "Mật khẩu mới")]
+        public string NewPassword { get; set; }
+
+        [Required(ErrorMessage = "Vui lòng xác nhận mật khẩu mới")]
+        [DataType(DataType.Password)]
+        [Compare("NewPassword",
+            ErrorMessage = "Mật khẩu xác nhận không khớp")]
+        [Display(Name = "Xác nhận mật khẩu")]
+        public string ConfirmPassword { get; set; }
+    }
+
     public class ForgotPasswordViewModel
     {
         [Required(ErrorMessage = "Vui lòng nhập email")]

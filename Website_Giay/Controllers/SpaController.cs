@@ -157,7 +157,7 @@ namespace Website_Giay.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [ActionName("Book")]
-        public JsonResult DatLichSpa(SpaBookingRequest req)
+        public ActionResult DatLichSpa(SpaBookingRequest req)
         {
             if (req == null)
             {
@@ -281,7 +281,7 @@ namespace Website_Giay.Controllers
         // Kiểm tra mã giảm giá Spa bằng AJAX từ CSDL
         [HttpPost]
         [ActionName("ValidateVoucher")]
-        public JsonResult KiemTraMaGiamGiaSpa(string code, decimal subtotal = 0)
+        public ActionResult KiemTraMaGiamGiaSpa(string code, decimal subtotal = 0)
         {
             VoucherValidationResult kq = VoucherService.KiemTraVaTinhGiamGia(db, code, "Spa", subtotal);
             if (!kq.Success)

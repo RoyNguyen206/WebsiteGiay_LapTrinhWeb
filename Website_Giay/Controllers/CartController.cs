@@ -212,7 +212,7 @@ namespace Website_Giay.Controllers
             return RedirectToAction("Login", "Account", new { returnUrl = returnUrl });
         }
 
-        private JsonResult YeuCauDangNhapJson(string returnUrl)
+        private ActionResult YeuCauDangNhapJson(string returnUrl)
         {
             return Json(new
             {
@@ -223,9 +223,7 @@ namespace Website_Giay.Controllers
             });
         }
 
-        // ==========================================
-        // Trang giỏ hàng và các thao tác cơ bản
-        // ==========================================
+        // Hiển thị giỏ hàng và xử lý các thao tác cơ bản.
         public ActionResult Index()
         {
             if (!DaDangNhap())
@@ -324,11 +322,10 @@ namespace Website_Giay.Controllers
             return RedirectToAction("Checkout");
         }
 
-        // Các action AJAX dùng cho giỏ hàng nổi và trang chi tiết
-
+        // Thêm sản phẩm vào giỏ hàng qua AJAX.
         [HttpPost]
         [ActionName("AddToCart")]
-        public JsonResult ThemGioHangAjax(int productId, string color = null, string size = null, int quantity = 1)
+        public ActionResult ThemGioHangAjax(int productId, string color = null, string size = null, int quantity = 1)
         {
             if (!DaDangNhap())
                 return YeuCauDangNhapJson(Url.Action("Detail", "Product", new { id = productId }));
@@ -374,9 +371,10 @@ namespace Website_Giay.Controllers
             });
         }
 
+        // Cập nhật số lượng sản phẩm trong giỏ hàng qua AJAX.
         [HttpPost]
         [ActionName("UpdateQuantity")]
-        public JsonResult CapNhatSoLuongAjax(int productId, string color, string size, int quantity)
+        public ActionResult CapNhatSoLuongAjax(int productId, string color, string size, int quantity)
         {
             if (!DaDangNhap())
                 return YeuCauDangNhapJson(Url.Action("Index", "Cart"));
@@ -395,9 +393,10 @@ namespace Website_Giay.Controllers
             });
         }
 
+        // Xóa sản phẩm khỏi giỏ hàng qua AJAX.
         [HttpPost]
         [ActionName("RemoveItem")]
-        public JsonResult XoaSanPhamAjax(int productId, string color, string size)
+        public ActionResult XoaSanPhamAjax(int productId, string color, string size)
         {
             if (!DaDangNhap())
                 return YeuCauDangNhapJson(Url.Action("Index", "Cart"));
@@ -416,8 +415,9 @@ namespace Website_Giay.Controllers
             });
         }
 
+        // Trả thông tin giỏ hàng dưới dạng JSON.
         [ActionName("GetCartJson")]
-        public JsonResult LayGioHangJson()
+        public ActionResult LayGioHangJson()
         {
             if (!DaDangNhap())
             {
@@ -460,11 +460,10 @@ namespace Website_Giay.Controllers
             }, JsonRequestBehavior.AllowGet);
         }
 
-        // Áp dụng mã giảm giá và xử lý đặt hàng (COD hoặc PayOS)
-
+        // Kiểm tra và áp dụng mã giảm giá cho giỏ hàng.
         [HttpPost]
         [ActionName("ApplyVoucher")]
-        public JsonResult ApDungMaGiamGia(string code)
+        public ActionResult ApDungMaGiamGia(string code)
         {
             if (!DaDangNhap())
                 return YeuCauDangNhapJson(Url.Action("Checkout", "Cart"));

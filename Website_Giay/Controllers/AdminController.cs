@@ -61,9 +61,7 @@ namespace Website_Giay.Controllers
             }
         }
 
-        // ==========================================
-        // 1. TRANG TỔNG QUAN & DỮ LIỆU CÁC TAB
-        // ==========================================
+        // Hiển thị trang tổng quan và dữ liệu các tab quản trị.
         public ActionResult Index()
         {
             var model = new AdminDashboardViewModel();
@@ -235,11 +233,9 @@ namespace Website_Giay.Controllers
             return View(model);
         }
 
-        // ==========================================
-        // 2. QUẢN LÝ ĐƠN HÀNG (STT 1)
-        // ==========================================
+        // Cập nhật trạng thái đơn hàng.
         [HttpPost]
-        public JsonResult UpdateOrderStatus(int orderId, string status)
+        public ActionResult UpdateOrderStatus(int orderId, string status)
         {
             try
             {
@@ -258,8 +254,9 @@ namespace Website_Giay.Controllers
             }
         }
 
+        // Xóa đơn hàng và các chi tiết liên quan.
         [HttpPost]
-        public JsonResult DeleteOrder(int id)
+        public ActionResult DeleteOrder(int id)
         {
             try
             {
@@ -282,11 +279,9 @@ namespace Website_Giay.Controllers
             }
         }
 
-        // ==========================================
-        // 3. QUẢN LÝ KHO HÀNG (STT 2)
-        // ==========================================
+        // Cập nhật số lượng tồn kho.
         [HttpPost]
-        public JsonResult UpdateStock(int productId, int stock)
+        public ActionResult UpdateStock(int productId, int stock)
         {
             try
             {
@@ -305,11 +300,9 @@ namespace Website_Giay.Controllers
             }
         }
 
-        // ==========================================
-        // 4. QUẢN LÝ DANH MỤC & THƯƠNG HIỆU (STT 3 & 4)
-        // ==========================================
+        // Thêm danh mục sản phẩm.
         [HttpPost]
-        public JsonResult AddCategory(string categoryName, string description)
+        public ActionResult AddCategory(string categoryName, string description)
         {
             try
             {
@@ -336,8 +329,9 @@ namespace Website_Giay.Controllers
             }
         }
 
+        // Xóa danh mục nếu không còn sản phẩm sử dụng.
         [HttpPost]
-        public JsonResult DeleteCategory(int id)
+        public ActionResult DeleteCategory(int id)
         {
             try
             {
@@ -362,8 +356,9 @@ namespace Website_Giay.Controllers
             }
         }
 
+        // Thêm thương hiệu và tải ảnh logo.
         [HttpPost]
-        public JsonResult AddBrand(
+        public ActionResult AddBrand(
             string brandName,
             string description,
             HttpPostedFileBase logoFile)
@@ -405,8 +400,9 @@ namespace Website_Giay.Controllers
             }
         }
 
+        // Xóa thương hiệu nếu không còn sản phẩm sử dụng.
         [HttpPost]
-        public JsonResult DeleteBrand(int id)
+        public ActionResult DeleteBrand(int id)
         {
             try
             {
@@ -431,11 +427,9 @@ namespace Website_Giay.Controllers
             }
         }
 
-        // ==========================================
-        // 5. QUẢN LÝ SẢN PHẨM
-        // ==========================================
+        // Thêm sản phẩm và tải ảnh sản phẩm.
         [HttpPost]
-        public JsonResult AddProduct(
+        public ActionResult AddProduct(
             string productName,
             int brandId,
             int categoryId,
@@ -600,8 +594,9 @@ namespace Website_Giay.Controllers
             }
         }
 
+        // Xóa sản phẩm.
         [HttpPost]
-        public JsonResult DeleteProduct(int id)
+        public ActionResult DeleteProduct(int id)
         {
             try
             {
@@ -620,11 +615,9 @@ namespace Website_Giay.Controllers
             }
         }
 
-        // ==========================================
-        // 6. QUẢN LÝ TÀI KHOẢN
-        // ==========================================
+        // Tạo tài khoản người dùng.
         [HttpPost]
-        public JsonResult AddUser(string fullName, string email, string password, string phoneNumber, string address, string role)
+        public ActionResult AddUser(string fullName, string email, string password, string phoneNumber, string address, string role)
         {
             try
             {
@@ -660,8 +653,9 @@ namespace Website_Giay.Controllers
             }
         }
 
+        // Xóa tài khoản người dùng.
         [HttpPost]
-        public JsonResult DeleteUser(int id)
+        public ActionResult DeleteUser(int id)
         {
             try
             {
@@ -683,7 +677,7 @@ namespace Website_Giay.Controllers
         // Quản lý mã giảm giá đọc và lưu từ bảng Vouchers trong CSDL
         [HttpPost]
         [ActionName("AddDiscount")]
-        public JsonResult ThemMaGiamGia(
+        public ActionResult ThemMaGiamGia(
             string code,
             int percent,
             decimal amount,
@@ -776,7 +770,7 @@ namespace Website_Giay.Controllers
         // Bật hoặc khóa nhanh mã giảm giá
         [HttpPost]
         [ActionName("ToggleDiscount")]
-        public JsonResult DoiTrangThaiMaGiamGia(int id)
+        public ActionResult DoiTrangThaiMaGiamGia(int id)
         {
             try
             {
@@ -803,7 +797,7 @@ namespace Website_Giay.Controllers
         // Xóa mã giảm giá (nếu đã dùng trong đơn hàng thì chỉ khóa lại để bảo toàn dữ liệu)
         [HttpPost]
         [ActionName("DeleteDiscount")]
-        public JsonResult XoaMaGiamGia(int id)
+        public ActionResult XoaMaGiamGia(int id)
         {
             try
             {
@@ -835,11 +829,9 @@ namespace Website_Giay.Controllers
             }
         }
 
-        // ==========================================
-        // 8. QUẢN LÝ ĐÁNH GIÁ (STT 6)
-        // ==========================================
+        // Duyệt hoặc ẩn đánh giá.
         [HttpPost]
-        public JsonResult ToggleReview(int reviewId, bool isApproved)
+        public ActionResult ToggleReview(int reviewId, bool isApproved)
         {
             try
             {
@@ -865,8 +857,9 @@ namespace Website_Giay.Controllers
             }
         }
 
+        // Xóa đánh giá.
         [HttpPost]
-        public JsonResult DeleteReview(int id)
+        public ActionResult DeleteReview(int id)
         {
             try
             {
@@ -893,8 +886,9 @@ namespace Website_Giay.Controllers
             }
         }
 
+        // Thêm đánh giá cho sản phẩm.
         [HttpPost]
-        public JsonResult AddReview(int productId, string customerName, int rating, string comment)
+        public ActionResult AddReview(int productId, string customerName, int rating, string comment)
         {
             try
             {
@@ -940,11 +934,9 @@ namespace Website_Giay.Controllers
             db.SaveChanges();
         }
 
-        // ==========================================
-        // 9. CÀI ĐẶT WEBSITE & LIÊN HỆ
-        // ==========================================
+        // Lưu cài đặt website.
         [HttpPost]
-        public JsonResult SaveWebsiteSettings(AdminWebsiteSettingsViewModel settings)
+        public ActionResult SaveWebsiteSettings(AdminWebsiteSettingsViewModel settings)
         {
             try
             {
@@ -961,8 +953,9 @@ namespace Website_Giay.Controllers
             }
         }
 
+        // Đánh dấu trạng thái phản hồi liên hệ.
         [HttpPost]
-        public JsonResult ToggleContactReply(int id)
+        public ActionResult ToggleContactReply(int id)
         {
             try
             {
@@ -980,8 +973,9 @@ namespace Website_Giay.Controllers
             }
         }
 
+        // Xóa tin nhắn liên hệ.
         [HttpPost]
-        public JsonResult DeleteContact(int id)
+        public ActionResult DeleteContact(int id)
         {
             try
             {
@@ -999,8 +993,9 @@ namespace Website_Giay.Controllers
             }
         }
 
+        // Bật hoặc tắt banner.
         [HttpPost]
-        public JsonResult ToggleBanner(int id)
+        public ActionResult ToggleBanner(int id)
         {
             try
             {

@@ -24,7 +24,7 @@ namespace Website_Giay.Controllers
         // Gửi tin nhắn người dùng tới Gemini AI và lưu lịch sử vào Session
         [HttpPost]
         [ActionName("Send")]
-        public async Task<JsonResult> GuiTinNhan(string message)
+        public async Task<ActionResult> GuiTinNhan(string message)
         {
             if (string.IsNullOrWhiteSpace(message))
             {
@@ -91,7 +91,7 @@ namespace Website_Giay.Controllers
         // Lấy lại lịch sử chat khi tải lại trang
         [HttpGet]
         [ActionName("History")]
-        public JsonResult LayLichSu()
+        public ActionResult LayLichSu()
         {
             List<ChatTurn> history = LayLichSuChat();
             return Json(new
@@ -104,7 +104,7 @@ namespace Website_Giay.Controllers
         // Xóa lịch sử cuộc trò chuyện hiện tại
         [HttpPost]
         [ActionName("Clear")]
-        public JsonResult XoaLichSu()
+        public ActionResult XoaLichSu()
         {
             Session["GeminiChatHistory"] = null;
             return Json(new { success = true });

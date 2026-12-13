@@ -26,10 +26,7 @@ namespace Website_Giay.Controllers
         private readonly ShoeStoreDBEntities db =
             new ShoeStoreDBEntities();
 
-        // =========================================
-        // HAM HO TRO - LAY TAI KHOAN DANG DANG NHAP
-        // =========================================
-
+        // Lấy thông tin tài khoản đang đăng nhập.
         private User LayNguoiDungHienTai()
         {
             if (Session["UserId"] == null)
@@ -61,10 +58,7 @@ namespace Website_Giay.Controllers
             return user;
         }
 
-        // =========================================
-        // HAM HO TRO - LUU SESSION
-        // =========================================
-
+        // Lưu thông tin người dùng vào session.
         private void LuuSession(User user)
         {
             Session["User"] = new User
@@ -84,9 +78,7 @@ namespace Website_Giay.Controllers
             Session["UserRole"] = user.Role;
         }
 
-        //// =========================================
-        //// DANG NHAP - GET
-        //// =========================================
+        // Đăng nhập bằng biểu mẫu GET (đoạn mã hiện đã vô hiệu hóa).
 
         //[HttpGet]
         //public ActionResult Login(string returnUrl)
@@ -120,9 +112,7 @@ namespace Website_Giay.Controllers
         //    );
         //}
 
-        //// =========================================
-        //// DANG NHAP - POST
-        //// =========================================
+        // Xử lý đăng nhập bằng biểu mẫu POST (đoạn mã hiện đã vô hiệu hóa).
 
         //[HttpPost]
         //[ValidateAntiForgeryToken]
@@ -192,9 +182,7 @@ namespace Website_Giay.Controllers
         //    }
         //}
 
-        //// =========================================
-        //// DANG KY - GET
-        //// =========================================
+        // Đăng ký bằng biểu mẫu GET (đoạn mã hiện đã vô hiệu hóa).
 
         //[HttpGet]
         //public ActionResult Register()
@@ -215,9 +203,7 @@ namespace Website_Giay.Controllers
         //    return View(new RegisterViewModel());
         //}
 
-        //// =========================================
-        //// DANG KY - POST
-        //// =========================================
+        // Xử lý đăng ký bằng biểu mẫu POST (đoạn mã hiện đã vô hiệu hóa).
 
         //[HttpPost]
         //[ValidateAntiForgeryToken]
@@ -669,10 +655,7 @@ namespace Website_Giay.Controllers
         }
 
 
-        // =========================================
-        // DANG XUAT
-        // =========================================
-
+        // Đăng xuất người dùng.
         [HttpGet]
         public ActionResult Logout()
         {
@@ -685,10 +668,7 @@ namespace Website_Giay.Controllers
             );
         }
 
-        // =========================================
-        // HO SO CA NHAN
-        // =========================================
-
+        // Hiển thị hồ sơ và lịch sử mua hàng.
         [HttpGet]
         public new ActionResult Profile()
         {
@@ -782,10 +762,7 @@ namespace Website_Giay.Controllers
             return View(model);
         }
 
-        // =========================================
-        // CHINH SUA HO SO - GET
-        // =========================================
-
+        // Hiển thị biểu mẫu chỉnh sửa hồ sơ.
         [HttpGet]
         public ActionResult EditProfile()
         {
@@ -818,10 +795,7 @@ namespace Website_Giay.Controllers
             return View(model);
         }
 
-        // =========================================
-        // CHINH SUA HO SO - POST
-        // =========================================
-
+        // Lưu thay đổi hồ sơ người dùng.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult EditProfile(
@@ -859,10 +833,7 @@ namespace Website_Giay.Controllers
             return RedirectToAction("Profile");
         }
 
-        // =========================================
-        // DOI MAT KHAU - GET
-        // =========================================
-
+        // Hiển thị biểu mẫu đổi mật khẩu.
         [HttpGet]
         public ActionResult ChangePassword()
         {
@@ -881,10 +852,7 @@ namespace Website_Giay.Controllers
             return View(new ChangePasswordViewModel());
         }
 
-        // =========================================
-        // DOI MAT KHAU - POST
-        // =========================================
-
+        // Cập nhật mật khẩu người dùng.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult ChangePassword(
@@ -950,9 +918,10 @@ namespace Website_Giay.Controllers
             return RedirectToAction("Login");
         }
 
+        // Gửi đánh giá sản phẩm từ đơn hàng đã giao.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public JsonResult SubmitProductReview(int orderId, int productId, int rating, string comment)
+        public ActionResult SubmitProductReview(int orderId, int productId, int rating, string comment)
         {
             if (Session["UserId"] == null)
                 return Json(new { success = false, message = "Vui lòng đăng nhập để đánh giá." });
@@ -1000,10 +969,7 @@ namespace Website_Giay.Controllers
             return Json(new { success = true, message = "Đã gửi đánh giá sản phẩm thành công." });
         }
 
-        // =========================================
-        // LICH SU MUA HANG
-        // =========================================
-
+        // Chuyển đến trang hồ sơ để xem lịch sử mua hàng.
         [HttpGet]
         public ActionResult OrderHistory()
         {
@@ -1013,10 +979,7 @@ namespace Website_Giay.Controllers
             return RedirectToAction("Profile");
         }
 
-        // =========================================
-        // CHI TIET DON HANG
-        // =========================================
-
+        // Hiển thị chi tiết đơn hàng của người dùng.
         [HttpGet]
         public ActionResult OrderDetails(int id)
         {
@@ -1084,9 +1047,10 @@ namespace Website_Giay.Controllers
             return View(model);
         }
 
+        // Hủy đơn hàng và hoàn lại số lượng tồn kho.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public JsonResult CancelOrder(int orderId, string reason)
+        public ActionResult CancelOrder(int orderId, string reason)
         {
             if (Session["UserId"] == null)
             {
@@ -1149,10 +1113,7 @@ namespace Website_Giay.Controllers
             return Json(new { success = true, message = "Đã hủy đơn hàng và ghi nhận lý do." });
         }
 
-        // =========================================
-        // GIAI PHONG DB
-        // =========================================
-
+        // Giải phóng tài nguyên cơ sở dữ liệu.
         protected override void Dispose(bool disposing)
         {
             if (disposing)

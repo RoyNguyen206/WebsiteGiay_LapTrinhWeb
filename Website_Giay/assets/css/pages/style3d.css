@@ -18,6 +18,10 @@
     min-width: 0;
 }
 
+.khu-thuong-hieu .cot-thuong-hieu.chi-co-nut-thuong-hieu {
+    justify-content: flex-end;
+}
+
 .khu-thuong-hieu .cot-thuong-hieu > .nut-thuong-hieu {
     width: 100%;
 }

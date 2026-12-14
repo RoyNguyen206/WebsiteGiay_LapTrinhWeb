@@ -235,6 +235,187 @@ namespace Website_Giay.Controllers
             return View(cart);
         }
 
+        public ActionResult ThemVaoGioHang(int masp, string color = null, string size = null, int quantity = 1)
+        {
+            if (!DaDangNhap())
+                return ChuyenDenDangNhap(Url.Action("Detail", "Product", new { id = masp }));
+
+            Cart cart = LayGioHang();
+            int kq = cart.ThemVaoGioHang(masp, color, size, quantity);
+            if (kq == 1)
+            {
+                LuuGioHang(cart);
+                TempData["CartMessage"] = "Đã thêm sản phẩm vào giỏ hàng.";
+                return RedirectToAction("Index");
+            }
+
+            if (kq == 0)
+            {
+                TempData["CartError"] = "Số lượng sản phẩm trong giỏ đã đạt tối đa tồn kho.";
+                return RedirectToAction("Index");
+            }
+
+            TempData["CartError"] = "Sản phẩm hiện không tồn tại hoặc đã tạm hết hàng.";
+            return RedirectToAction("Detail", "Product", new { id = masp });
+        }
+
+        public ActionResult Tang(int masp, string color = null, string size = null)
+        {
+            if (!DaDangNhap())
+                return ChuyenDenDangNhap(Url.Action("Index", "Cart"));
+
+            Cart cart = LayGioHang();
+            int kq = cart.Tang(masp, color, size);
+            if (kq == 1)
+            {
+                LuuGioHang(cart);
+            }
+            else if (kq == 0)
+            {
+                TempData["CartError"] = "Số lượng đã đạt tối đa tồn kho hiện có.";
+            }
+            return RedirectToAction("Index");
+        }
+
+        public ActionResult Giam(int masp, string color = null, string size = null)
+        {
+            if (!DaDangNhap())
+                return ChuyenDenDangNhap(Url.Action("Index", "Cart"));
+
+            Cart cart = LayGioHang();
+            int kq = cart.Giam(masp, color, size);
+            if (kq == 1)
+            {
+                LuuGioHang(cart);
+            }
+            return RedirectToAction("Index");
+        }
+
+        public ActionResult Xoa(int masp, string color = null, string size = null)
+        {
+            if (!DaDangNhap())
+                return ChuyenDenDangNhap(Url.Action("Index", "Cart"));
+
+            Cart cart = LayGioHang();
+            int kq = cart.Xoa(masp, color, size);
+            if (kq == 1)
+            {
+                LuuGioHang(cart);
+                TempData["CartMessage"] = "Đã xóa sản phẩm khỏi giỏ hàng.";
+            }
+            return RedirectToAction("Index");
+        }
+
+        public ActionResult XoaTatCa()
+        {
+            if (!DaDangNhap())
+                return ChuyenDenDangNhap(Url.Action("Index", "Cart"));
+
+            Cart cart = LayGioHang();
+            cart.XoaTatCa();
+            LuuGioHang(cart);
+            TempData["CartMessage"] = "Đã làm trống giỏ hàng.";
+            return RedirectToAction("Index");
+        }
+
+        [ActionName("Payment")]
+        public ActionResult ChuyenTrangThanhToan()
+        {
+            return RedirectToAction("Checkout");
+        }
+
+        // Các action thêm/sửa/xóa giỏ hàng từ trang chi tiết và giỏ hàng nổi
+
+        [HttpPost]
+        [ActionName("AddToCart")]
+        public JsonResult ThemGioHangAjax(int productId, string color = null, string size = null, int quantity = 1)
+        {
+            if (!DaDangNhap())
+                return YeuCauDangNhapJson(Url.Action("Detail", "Product", new { id = productId }));
+
+            Cart cart = LayGioHang();
+            int kq = cart.ThemVaoGioHang(productId, color, size, quantity);
+
+            if (kq == -1)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Sản phẩm không khả dụng hoặc đã hết hàng.",
+                    totalQuantity = cart.TongSoLuong(),
+                    subTotal = cart.TongThanhTien(),
+                    shippingFee = cart.PhiVanChuyen(),
+                    totalAmount = cart.TongThanhToan()
+                });
+            }
+
+            if (kq == 0)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Số lượng trong giỏ đã đạt tối đa tồn kho.",
+                    totalQuantity = cart.TongSoLuong(),
+                    subTotal = cart.TongThanhTien(),
+                    shippingFee = cart.PhiVanChuyen(),
+                    totalAmount = cart.TongThanhToan()
+                });
+            }
+
+            LuuGioHang(cart);
+            return Json(new
+            {
+                success = true,
+                message = "Đã thêm vào giỏ hàng thành công!",
+                totalQuantity = cart.TongSoLuong(),
+                subTotal = cart.TongThanhTien(),
+                shippingFee = cart.PhiVanChuyen(),
+                totalAmount = cart.TongThanhToan()
+            });
+        }
+
+        [HttpPost]
+        [ActionName("UpdateQuantity")]
+        public JsonResult CapNhatSoLuongAjax(int productId, string color, string size, int quantity)
+        {
+            if (!DaDangNhap())
+                return YeuCauDangNhapJson(Url.Action("Index", "Cart"));
+
+            Cart cart = LayGioHang();
+            int kq = cart.CapNhatSoLuong(productId, color, size, quantity);
+            LuuGioHang(cart);
+
+            return Json(new
+            {
+                success = (kq == 1),
+                totalQuantity = cart.TongSoLuong(),
+                subTotal = cart.TongThanhTien(),
+                shippingFee = cart.PhiVanChuyen(),
+                totalAmount = cart.TongThanhToan()
+            });
+        }
+
+        [HttpPost]
+        [ActionName("RemoveItem")]
+        public JsonResult XoaSanPhamAjax(int productId, string color, string size)
+        {
+            if (!DaDangNhap())
+                return YeuCauDangNhapJson(Url.Action("Index", "Cart"));
+
+            Cart cart = LayGioHang();
+            int kq = cart.Xoa(productId, color, size);
+            LuuGioHang(cart);
+
+            return Json(new
+            {
+                success = (kq == 1),
+                totalQuantity = cart.TongSoLuong(),
+                subTotal = cart.TongThanhTien(),
+                shippingFee = cart.PhiVanChuyen(),
+                totalAmount = cart.TongThanhToan()
+            });
+        }
+
         [ActionName("GetCartJson")]
         public JsonResult LayGioHangJson()
         {

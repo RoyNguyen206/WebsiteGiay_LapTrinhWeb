@@ -155,6 +155,32 @@ namespace Website_Giay.Models
             return 1;
         }
 
+        // Cập nhật số lượng trực tiếp
+        public int CapNhatSoLuong(int id, string color, string size, int quantity)
+        {
+            CartItem sp = TimSanPham(id, color, size);
+            if (sp == null)
+            {
+                return -1;
+            }
+
+            if (quantity <= 0)
+            {
+                List.Remove(sp);
+                return 1;
+            }
+
+            if (sp.TonKho > 0 && quantity > sp.TonKho)
+            {
+                sp.SoLuong = sp.TonKho;
+            }
+            else
+            {
+                sp.SoLuong = quantity;
+            }
+            return 1;
+        }
+
         // Xóa 1 sản phẩm khỏi giỏ
         public int Xoa(int id, string color = null, string size = null)
         {

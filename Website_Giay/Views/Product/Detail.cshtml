@@ -292,8 +292,11 @@
             .then(res => res.json())
             .then(data => {
                 if (data.requiresLogin) {
-                    alert(data.message);
-                    window.location.href = data.loginUrl;
+                    if (window.hienHopThoaiDangNhap) {
+                        window.hienHopThoaiDangNhap(data.message, data.loginUrl);
+                    } else {
+                        window.location.href = data.loginUrl;
+                    }
                     return;
                 }
                 if (!data.success) {
@@ -332,8 +335,11 @@
             .then(res => res.json())
             .then(data => {
                 if (data.requiresLogin) {
-                    alert(data.message);
-                    window.location.href = data.loginUrl;
+                    if (window.hienHopThoaiDangNhap) {
+                        window.hienHopThoaiDangNhap(data.message, data.loginUrl);
+                    } else {
+                        window.location.href = data.loginUrl;
+                    }
                     return;
                 }
                 if (!data.success) {

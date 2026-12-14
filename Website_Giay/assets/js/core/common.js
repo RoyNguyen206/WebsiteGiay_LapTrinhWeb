@@ -919,7 +919,12 @@ nutGiamSoLuong?.addEventListener("click", () => {
 });
 nutTangSoLuong?.addEventListener("click", () => {
     const soLuongToiDa = Number(soLuongMua.max) || Number.MAX_SAFE_INTEGER;
-    soLuongMua.value = Math.min(soLuongToiDa, Number(soLuongMua.value) + 1);
+    const soLuongHienTai = Number(soLuongMua.value) || 1;
+    if (soLuongHienTai >= soLuongToiDa) {
+        hienThongBaoNhanh("Số lượng đã đạt tối đa tồn kho hiện có.");
+        return;
+    }
+    soLuongMua.value = soLuongHienTai + 1;
 });
 
 danhSachGioHang?.addEventListener("click", (suKien) => {
@@ -1063,32 +1068,6 @@ bieuMauTimKiemDauTrang?.addEventListener(
         timKiemTrucTiep();
     }
 );
-
-// Tự động áp dụng khi thay đổi điều kiện lọc
-document.addEventListener("change", function (event) {
-
-    const form = event.target.closest("#form-bo-loc-trai");
-
-    if (!form) return;
-
-    clearTimeout(thoiGianTimKiem);
-
-    timKiemTrucTiep();
-});
-
-// Áp dụng bộ lọc bằng AJAX
-document.addEventListener("submit", function (event) {
-
-    if (event.target.id !== "form-bo-loc-trai") {
-        return;
-    }
-
-    event.preventDefault();
-
-    clearTimeout(thoiGianTimKiem);
-
-    timKiemTrucTiep();
-});
 
 cacNutLocThuongHieu.forEach((nut) => {
     nut.addEventListener("click", () => apDungLocThuongHieu(nut.dataset.locThuongHieu));

@@ -856,39 +856,40 @@ function apDungLocDanhMuc(danhMuc) {
     cuonDenDanhSachSanPham();
 }
 
+document.addEventListener("click", (suKien) => {
+    const nutGioCard = suKien.target.closest(".nut-gio-card");
+    if (nutGioCard) {
+        suKien.preventDefault();
+        suKien.stopPropagation();
+        themNhanhVaoGio(nutGioCard.dataset.maSanPham);
+        return;
+    }
+
+    if (!luoiSanPham || !suKien.target.closest("#luoi-san-pham")) {
+        return;
+    }
+
+    const nutMuaNgayCard = suKien.target.closest(".nut-mua-ngay-card");
+    if (nutMuaNgayCard) {
+        suKien.stopPropagation();
+        if (nutMuaNgayCard.classList.contains("disabled")) {
+            suKien.preventDefault();
+            hienThongBaoNhanh("Sản phẩm đang tạm hết hàng.");
+            return;
+        }
+        suKien.preventDefault();
+        moTrangChiTietSanPham(nutMuaNgayCard.closest(".the-san-pham")?.dataset.maSanPham || nutMuaNgayCard.dataset.maSanPham);
+        return;
+    }
+
+    const theSanPham = suKien.target.closest(".the-san-pham");
+    if (theSanPham) {
+        moTrangChiTietSanPham(theSanPham.dataset.maSanPham);
+    }
+});
+
 if (luoiSanPham) {
-    document.addEventListener("click", (suKien) => {
-
-        if (!suKien.target.closest("#luoi-san-pham")) {
-            return;
-        }
-        const nutGioCard = suKien.target.closest(".nut-gio-card");
-        if (nutGioCard) {
-            suKien.preventDefault();
-            suKien.stopPropagation();
-            themNhanhVaoGio(nutGioCard.dataset.maSanPham);
-            return;
-        }
-        const nutMuaNgayCard = suKien.target.closest(".nut-mua-ngay-card");
-        if (nutMuaNgayCard) {
-            suKien.stopPropagation();
-            if (nutMuaNgayCard.classList.contains("disabled")) {
-                suKien.preventDefault();
-                hienThongBaoNhanh("Sản phẩm đang tạm hết hàng.");
-                return;
-            }
-            suKien.preventDefault();
-            moTrangChiTietSanPham(nutMuaNgayCard.closest(".the-san-pham")?.dataset.maSanPham || nutMuaNgayCard.dataset.maSanPham);
-            return;
-        }
-
-        const theSanPham = suKien.target.closest(".the-san-pham");
-        if (theSanPham) {
-            moTrangChiTietSanPham(theSanPham.dataset.maSanPham);
-        }
-    });
     document.addEventListener("keydown", (suKien) => {
-
         if (!suKien.target.closest("#luoi-san-pham")) {
             return;
         }
@@ -923,7 +924,12 @@ nutGiamSoLuong?.addEventListener("click", () => {
 });
 nutTangSoLuong?.addEventListener("click", () => {
     const soLuongToiDa = Number(soLuongMua.max) || Number.MAX_SAFE_INTEGER;
-    soLuongMua.value = Math.min(soLuongToiDa, Number(soLuongMua.value) + 1);
+    const soLuongHienTai = Number(soLuongMua.value) || 1;
+    if (soLuongHienTai >= soLuongToiDa) {
+        hienThongBaoNhanh("Số lượng đã đạt tối đa tồn kho hiện có.");
+        return;
+    }
+    soLuongMua.value = soLuongHienTai + 1;
 });
 
 danhSachGioHang?.addEventListener("click", (suKien) => {
@@ -988,8 +994,8 @@ async function timKiemTrucTiep() {
     yeuCauTimKiem = new AbortController();
     const request = yeuCauTimKiem;
 
-    // Nếu không ở trang danh sách sản phẩm
-    if (!document.getElementById("khu-san-pham")) {
+    // Chỉ cập nhật kết quả tại chỗ khi đang ở trang danh sách sản phẩm.
+    if (trangHienTai !== "products") {
         if (tuKhoa) {
             window.location.href = url.href;
         }
@@ -1067,32 +1073,6 @@ bieuMauTimKiemDauTrang?.addEventListener(
         timKiemTrucTiep();
     }
 );
-
-// Tự động áp dụng khi thay đổi điều kiện lọc
-document.addEventListener("change", function (event) {
-
-    const form = event.target.closest("#form-bo-loc-trai");
-
-    if (!form) return;
-
-    clearTimeout(thoiGianTimKiem);
-
-    timKiemTrucTiep();
-});
-
-// Áp dụng bộ lọc bằng AJAX
-document.addEventListener("submit", function (event) {
-
-    if (event.target.id !== "form-bo-loc-trai") {
-        return;
-    }
-
-    event.preventDefault();
-
-    clearTimeout(thoiGianTimKiem);
-
-    timKiemTrucTiep();
-});
 
 cacNutLocThuongHieu.forEach((nut) => {
     nut.addEventListener("click", () => apDungLocThuongHieu(nut.dataset.locThuongHieu));

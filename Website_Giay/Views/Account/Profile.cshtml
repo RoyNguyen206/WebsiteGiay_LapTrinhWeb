@@ -30,6 +30,19 @@
         </div>
     }
 
+    @if (TempData["Info"] != null)
+    {
+        <div class="alert alert-info alert-dismissible fade show">
+            <i class="bi bi-info-circle me-2"></i>
+            @TempData["Info"]
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Đóng">
+            </button>
+        </div>
+    }
+
     <div class="row g-4">
 
         <!-- SIDEBAR TAI KHOAN -->
@@ -325,13 +338,47 @@
 
                     <!-- DOI MAT KHAU -->
 
-                    <a href="@Url.Action("ChangePassword", "Account")"
-                       class="btn btn-outline-dark">
+                    @if (string.Equals(
+                        Session["AuthProvider"] as string,
+                        "google",
+                        System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        <a href="@Url.Action("SetLocalPassword", "Account")"
+                           class="btn btn-outline-dark">
 
-                        <i class="bi bi-shield-lock me-2"></i>
-                        Đổi mật khẩu
+                            <i class="bi bi-key me-2"></i>
+                            Tạo/đổi mật khẩu ứng dụng
 
-                    </a>
+                        </a>
+
+                        <a href="https://myaccount.google.com/security"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="btn btn-outline-dark">
+
+                            <i class="bi bi-google me-2"></i>
+                            Quản lý tài khoản Google
+
+                        </a>
+
+                        <a href="@Url.Action("SwitchGoogleAccount", "Account")"
+                           class="btn btn-outline-dark">
+
+                            <i class="bi bi-person-badge me-2"></i>
+                            Đổi tài khoản Google
+
+                        </a>
+                    }
+                    else
+                    {
+                        <a href="@Url.Action("ChangePassword", "Account")"
+                           class="btn btn-outline-dark">
+
+                            <i class="bi bi-shield-lock me-2"></i>
+                            Đổi mật khẩu
+
+                        </a>
+                    }
 
                     <!-- LICH SU MUA HANG -->
 

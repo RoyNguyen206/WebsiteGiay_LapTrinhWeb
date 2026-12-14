@@ -53,6 +53,22 @@ BEGIN
 END
 GO
 
+-- 3.1. PHUONG THUC XAC THUC CUA NGUOI DUNG
+IF OBJECT_ID('dbo.UserAuthProviders', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.UserAuthProviders (
+        UserAuthProviderId INT IDENTITY(1,1) PRIMARY KEY,
+        UserId INT NOT NULL,
+        ProviderName NVARCHAR(20) NOT NULL,
+        HasPassword BIT NOT NULL DEFAULT 0,
+        CONSTRAINT UQ_UserAuthProviders_User_Provider
+            UNIQUE (UserId, ProviderName),
+        CONSTRAINT FK_UserAuthProviders_Users
+            FOREIGN KEY (UserId) REFERENCES dbo.Users(UserId)
+    );
+END
+GO
+
 -- 4. BANG SAN PHAM (PRODUCTS)
 IF OBJECT_ID('dbo.Products', 'U') IS NULL
 BEGIN

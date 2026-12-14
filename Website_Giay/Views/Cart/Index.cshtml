@@ -6,7 +6,7 @@
 }
 
 @section styles {
-    <link rel="stylesheet" href="@Url.Content("~/assets/css/pages/cart.css")?v=20261211-1">
+    <link rel="stylesheet" href="@Url.Content("~/assets/css/pages/cart.css")?v=20261213-1">
 }
 
 <!-- BREADCRUMB -->
@@ -107,8 +107,9 @@
 
                                         <!-- Nút xóa -->
                                         <a href="@Url.Action("Xoa", "Cart", new { masp = item.MaSP, color = item.MauSac, size = item.KichThuoc })"
-                                           class="btn btn-outline-danger btn-sm rounded-circle p-2"
+                                           class="btn btn-outline-danger btn-sm rounded-circle nut-xoa-san-pham"
                                            title="Xóa khỏi giỏ hàng"
+                                           aria-label="Xóa @item.TenSP khỏi giỏ hàng"
                                            onclick="return confirm('Bạn có chắc muốn xóa sản phẩm này khỏi giỏ hàng?');">
                                             <i class="bi bi-trash"></i>
                                         </a>

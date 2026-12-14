@@ -20,7 +20,7 @@ namespace Website_Giay.Controllers
         ShoeStoreDBEntities db = new ShoeStoreDBEntities();
         PayOSService payOS = new PayOSService();
 
-        // Lấy giỏ hàng từ Session (nếu chưa có thì tạo mới)
+        // Lấy giỏ hàng từ Session (nếu chưa có thì khôi phục từ Cookie theo tài khoản)
         private Cart LayGioHang()
         {
             Cart cart = (Cart)Session["cart"];
@@ -28,35 +28,6 @@ namespace Website_Giay.Controllers
             {
                 cart = TaoGioHangTuCookie();
                 Session["cart"] = cart;
-            }
-            else if (cart.List != null)
-            {
-                bool daSuaTenMau = false;
-                foreach (CartItem item in cart.List)
-                {
-                    if (item == null || !CartItem.CoDauHieuLoiMaHoaTenMau(item.MauSac))
-                    {
-                        continue;
-                    }
-
-                    CartItem itemChuan = new CartItem(
-                        item.MaSP,
-                        item.MauSac,
-                        item.KichThuoc,
-                        item.SoLuong
-                    );
-                    if (itemChuan.MaSP > 0
-                        && !string.Equals(item.MauSac, itemChuan.MauSac, StringComparison.Ordinal))
-                    {
-                        item.MauSac = itemChuan.MauSac;
-                        daSuaTenMau = true;
-                    }
-                }
-
-                if (daSuaTenMau)
-                {
-                    LuuCookieGioHang(cart);
-                }
             }
             return cart;
         }
@@ -85,8 +56,9 @@ namespace Website_Giay.Controllers
 
             try
             {
+                string json = HttpUtility.UrlDecode(cookie.Value);
                 List<CartCookieItem> savedItems =
-                    JsonConvert.DeserializeObject<List<CartCookieItem>>(cookie.Value);
+                    JsonConvert.DeserializeObject<List<CartCookieItem>>(json);
 
                 if (savedItems != null)
                 {
@@ -138,7 +110,7 @@ namespace Website_Giay.Controllers
 
             HttpCookie cookie = new HttpCookie(
                 cookieName,
-                JsonConvert.SerializeObject(savedItems)
+                HttpUtility.UrlEncode(JsonConvert.SerializeObject(savedItems))
             )
             {
                 Path = "/",

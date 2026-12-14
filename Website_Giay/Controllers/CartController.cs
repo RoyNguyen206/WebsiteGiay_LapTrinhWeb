@@ -235,187 +235,6 @@ namespace Website_Giay.Controllers
             return View(cart);
         }
 
-        public ActionResult ThemVaoGioHang(int masp, string color = null, string size = null, int quantity = 1)
-        {
-            if (!DaDangNhap())
-                return ChuyenDenDangNhap(Url.Action("Detail", "Product", new { id = masp }));
-
-            Cart cart = LayGioHang();
-            int kq = cart.ThemVaoGioHang(masp, color, size, quantity);
-            if (kq == 1)
-            {
-                LuuGioHang(cart);
-                TempData["CartMessage"] = "Đã thêm sản phẩm vào giỏ hàng.";
-                return RedirectToAction("Index");
-            }
-
-            if (kq == 0)
-            {
-                TempData["CartError"] = "Số lượng sản phẩm trong giỏ đã đạt tối đa tồn kho.";
-                return RedirectToAction("Index");
-            }
-
-            TempData["CartError"] = "Sản phẩm hiện không tồn tại hoặc đã tạm hết hàng.";
-            return RedirectToAction("Detail", "Product", new { id = masp });
-        }
-
-        public ActionResult Tang(int masp, string color = null, string size = null)
-        {
-            if (!DaDangNhap())
-                return ChuyenDenDangNhap(Url.Action("Index", "Cart"));
-
-            Cart cart = LayGioHang();
-            int kq = cart.Tang(masp, color, size);
-            if (kq == 1)
-            {
-                LuuGioHang(cart);
-            }
-            else if (kq == 0)
-            {
-                TempData["CartError"] = "Số lượng đã đạt tối đa tồn kho hiện có.";
-            }
-            return RedirectToAction("Index");
-        }
-
-        public ActionResult Giam(int masp, string color = null, string size = null)
-        {
-            if (!DaDangNhap())
-                return ChuyenDenDangNhap(Url.Action("Index", "Cart"));
-
-            Cart cart = LayGioHang();
-            int kq = cart.Giam(masp, color, size);
-            if (kq == 1)
-            {
-                LuuGioHang(cart);
-            }
-            return RedirectToAction("Index");
-        }
-
-        public ActionResult Xoa(int masp, string color = null, string size = null)
-        {
-            if (!DaDangNhap())
-                return ChuyenDenDangNhap(Url.Action("Index", "Cart"));
-
-            Cart cart = LayGioHang();
-            int kq = cart.Xoa(masp, color, size);
-            if (kq == 1)
-            {
-                LuuGioHang(cart);
-                TempData["CartMessage"] = "Đã xóa sản phẩm khỏi giỏ hàng.";
-            }
-            return RedirectToAction("Index");
-        }
-
-        public ActionResult XoaTatCa()
-        {
-            if (!DaDangNhap())
-                return ChuyenDenDangNhap(Url.Action("Index", "Cart"));
-
-            Cart cart = LayGioHang();
-            cart.XoaTatCa();
-            LuuGioHang(cart);
-            TempData["CartMessage"] = "Đã làm trống giỏ hàng.";
-            return RedirectToAction("Index");
-        }
-
-        [ActionName("Payment")]
-        public ActionResult ChuyenTrangThanhToan()
-        {
-            return RedirectToAction("Checkout");
-        }
-
-        // Các action AJAX dùng cho giỏ hàng nổi và trang chi tiết
-
-        [HttpPost]
-        [ActionName("AddToCart")]
-        public JsonResult ThemGioHangAjax(int productId, string color = null, string size = null, int quantity = 1)
-        {
-            if (!DaDangNhap())
-                return YeuCauDangNhapJson(Url.Action("Detail", "Product", new { id = productId }));
-
-            Cart cart = LayGioHang();
-            int kq = cart.ThemVaoGioHang(productId, color, size, quantity);
-
-            if (kq == -1)
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "Sản phẩm không khả dụng hoặc đã hết hàng.",
-                    totalQuantity = cart.TongSoLuong(),
-                    subTotal = cart.TongThanhTien(),
-                    shippingFee = cart.PhiVanChuyen(),
-                    totalAmount = cart.TongThanhToan()
-                });
-            }
-
-            if (kq == 0)
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "Số lượng trong giỏ đã đạt tối đa tồn kho.",
-                    totalQuantity = cart.TongSoLuong(),
-                    subTotal = cart.TongThanhTien(),
-                    shippingFee = cart.PhiVanChuyen(),
-                    totalAmount = cart.TongThanhToan()
-                });
-            }
-
-            LuuGioHang(cart);
-            return Json(new
-            {
-                success = true,
-                message = "Đã thêm vào giỏ hàng thành công!",
-                totalQuantity = cart.TongSoLuong(),
-                subTotal = cart.TongThanhTien(),
-                shippingFee = cart.PhiVanChuyen(),
-                totalAmount = cart.TongThanhToan()
-            });
-        }
-
-        [HttpPost]
-        [ActionName("UpdateQuantity")]
-        public JsonResult CapNhatSoLuongAjax(int productId, string color, string size, int quantity)
-        {
-            if (!DaDangNhap())
-                return YeuCauDangNhapJson(Url.Action("Index", "Cart"));
-
-            Cart cart = LayGioHang();
-            int kq = cart.CapNhatSoLuong(productId, color, size, quantity);
-            LuuGioHang(cart);
-
-            return Json(new
-            {
-                success = (kq == 1),
-                totalQuantity = cart.TongSoLuong(),
-                subTotal = cart.TongThanhTien(),
-                shippingFee = cart.PhiVanChuyen(),
-                totalAmount = cart.TongThanhToan()
-            });
-        }
-
-        [HttpPost]
-        [ActionName("RemoveItem")]
-        public JsonResult XoaSanPhamAjax(int productId, string color, string size)
-        {
-            if (!DaDangNhap())
-                return YeuCauDangNhapJson(Url.Action("Index", "Cart"));
-
-            Cart cart = LayGioHang();
-            int kq = cart.Xoa(productId, color, size);
-            LuuGioHang(cart);
-
-            return Json(new
-            {
-                success = (kq == 1),
-                totalQuantity = cart.TongSoLuong(),
-                subTotal = cart.TongThanhTien(),
-                shippingFee = cart.PhiVanChuyen(),
-                totalAmount = cart.TongThanhToan()
-            });
-        }
-
         [ActionName("GetCartJson")]
         public JsonResult LayGioHangJson()
         {
@@ -460,55 +279,44 @@ namespace Website_Giay.Controllers
             }, JsonRequestBehavior.AllowGet);
         }
 
-        // Áp dụng mã giảm giá và xử lý đặt hàng (COD hoặc PayOS)
-
-        [HttpPost]
-        [ActionName("ApplyVoucher")]
-        public JsonResult ApDungMaGiamGia(string code)
+        // Tính lại giảm giá trên server từ mã ưu đãi người dùng nhập ở trang Checkout
+        private void CapNhatGiamGiaCheckout(CheckoutViewModel model, Cart cart, string maNhap, bool hienThiThongBao)
         {
-            if (!DaDangNhap())
-                return YeuCauDangNhapJson(Url.Action("Checkout", "Cart"));
-
-            Cart cart = LayGioHang();
-            decimal tienHang = cart.TongThanhTien();
-            decimal phiShip = cart.PhiVanChuyen();
-
-            if (cart.List.Count == 0)
+            if (string.IsNullOrWhiteSpace(maNhap))
             {
-                return Json(new { success = false, message = "Giỏ hàng của bạn đang trống." });
+                model.VoucherCode = "";
+                model.DiscountAmount = 0m;
+                if (hienThiThongBao)
+                {
+                    ViewBag.VoucherSuccess = false;
+                    ViewBag.VoucherMessage = "Vui lòng nhập mã giảm giá.";
+                }
+                return;
             }
 
-            VoucherValidationResult ketQua = VoucherService.KiemTraVaTinhGiamGia(db, code, "Order", tienHang);
+            VoucherValidationResult ketQua = VoucherService.KiemTraVaTinhGiamGia(db, maNhap, "Order", cart.TongThanhTien());
             if (!ketQua.Success)
             {
-                return Json(new
+                model.VoucherCode = "";
+                model.DiscountAmount = 0m;
+                if (hienThiThongBao)
                 {
-                    success = false,
-                    message = ketQua.Message,
-                    subTotal = tienHang,
-                    shippingFee = phiShip,
-                    totalAmount = tienHang + phiShip
-                });
+                    ViewBag.VoucherSuccess = false;
+                    ViewBag.VoucherMessage = ketQua.Message;
+                }
+                return;
             }
 
-            decimal tongSauGiam = tienHang + phiShip - ketQua.DiscountAmount;
-            if (tongSauGiam < 0m)
+            model.VoucherCode = ketQua.Voucher.Code;
+            model.DiscountAmount = ketQua.DiscountAmount;
+            if (hienThiThongBao)
             {
-                tongSauGiam = 0m;
+                ViewBag.VoucherSuccess = true;
+                ViewBag.VoucherMessage = ketQua.Message;
             }
-
-            return Json(new
-            {
-                success = true,
-                message = ketQua.Message,
-                code = ketQua.Voucher.Code,
-                discountAmount = ketQua.DiscountAmount,
-                subTotal = tienHang,
-                shippingFee = phiShip,
-                totalAmount = tongSauGiam
-            });
         }
 
+        // Trang hiển thị thông tin thanh toán (COD hoặc PayOS)
         [HttpGet]
         [ActionName("Checkout")]
         public ActionResult ThanhToan()
@@ -554,7 +362,7 @@ namespace Website_Giay.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [ActionName("Checkout")]
-        public async Task<ActionResult> ThanhToan(CheckoutViewModel model)
+        public async Task<ActionResult> ThanhToan(CheckoutViewModel model, string hanhDong = null)
         {
             if (!DaDangNhap())
                 return ChuyenDenDangNhap(Url.Action("Checkout", "Cart"));
@@ -570,6 +378,26 @@ namespace Website_Giay.Controllers
                 ModelState.AddModelError("", "Giỏ hàng của bạn đang trống!");
                 return View("Checkout", model);
             }
+
+            string action = (hanhDong ?? "").Trim();
+            if (action == "bo-voucher" || action == "ap-voucher" || action.StartsWith("chon-voucher:"))
+            {
+                ModelState.Clear();
+                if (action == "bo-voucher")
+                {
+                    model.VoucherCode = "";
+                    model.DiscountAmount = 0m;
+                    return View("Checkout", model);
+                }
+
+                string maNhap = action.StartsWith("chon-voucher:")
+                    ? action.Substring("chon-voucher:".Length).Trim()
+                    : (model.VoucherCode ?? "").Trim();
+                CapNhatGiamGiaCheckout(model, cart, maNhap, true);
+                return View("Checkout", model);
+            }
+
+            CapNhatGiamGiaCheckout(model, cart, model.VoucherCode, false);
 
             if (!ModelState.IsValid)
             {
@@ -798,12 +626,10 @@ namespace Website_Giay.Controllers
             }
         }
 
-        // Xử lý khi khách thanh toán PayOS xong quay về website
-        [HttpGet]
-        [ActionName("PayOSReturn")]
-        public async Task<ActionResult> KetQuaThanhToanPayOS(string code, string id, bool? cancel, string status, long? orderCode)
+        // Tách mã giao dịch PayOS và mã đơn hàng gốc từ URL hoặc Session
+        private void LayThongTinDonPayOS(long? orderCode, out long maGiaoDich, out int orderId)
         {
-            long maGiaoDich = 0;
+            maGiaoDich = 0;
             if (orderCode.HasValue)
             {
                 maGiaoDich = orderCode.Value;
@@ -813,7 +639,7 @@ namespace Website_Giay.Controllers
                 maGiaoDich = Convert.ToInt64(Session["PendingPayOSOrderCode"]);
             }
 
-            int orderId = 0;
+            orderId = 0;
             if (maGiaoDich > 0)
             {
                 orderId = PayOSService.TachMaDonHang(maGiaoDich);
@@ -822,6 +648,16 @@ namespace Website_Giay.Controllers
             {
                 orderId = Convert.ToInt32(Session["PendingPayOSOrderId"]);
             }
+        }
+
+        // Xử lý khi khách thanh toán PayOS xong quay về website
+        [HttpGet]
+        [ActionName("PayOSReturn")]
+        public async Task<ActionResult> KetQuaThanhToanPayOS(string code, string id, bool? cancel, string status, long? orderCode)
+        {
+            long maGiaoDich;
+            int orderId;
+            LayThongTinDonPayOS(orderCode, out maGiaoDich, out orderId);
 
             if (orderId <= 0)
             {
@@ -892,25 +728,9 @@ namespace Website_Giay.Controllers
         [ActionName("PayOSCancel")]
         public ActionResult HuyThanhToanPayOS(string code, string id, bool? cancel, string status, long? orderCode)
         {
-            long maGiaoDich = 0;
-            if (orderCode.HasValue)
-            {
-                maGiaoDich = orderCode.Value;
-            }
-            else if (Session["PendingPayOSOrderCode"] != null)
-            {
-                maGiaoDich = Convert.ToInt64(Session["PendingPayOSOrderCode"]);
-            }
-
-            int orderId = 0;
-            if (maGiaoDich > 0)
-            {
-                orderId = PayOSService.TachMaDonHang(maGiaoDich);
-            }
-            else if (Session["PendingPayOSOrderId"] != null)
-            {
-                orderId = Convert.ToInt32(Session["PendingPayOSOrderId"]);
-            }
+            long maGiaoDich;
+            int orderId;
+            LayThongTinDonPayOS(orderCode, out maGiaoDich, out orderId);
 
             if (orderId > 0)
             {

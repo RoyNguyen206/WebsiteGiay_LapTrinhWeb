@@ -16,7 +16,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
     <!-- CSS Theme -->
-    <link rel="stylesheet" href="@Url.Content("~/assets/css/base.css")?v=4">
+    <link rel="stylesheet" href="@Url.Content("~/assets/css/base.css")?v=20261213">
     <link rel="stylesheet" href="@Url.Content("~/assets/css/components/header.css")">
     <link rel="stylesheet" href="@Url.Content("~/assets/css/components/footer.css")">
     <link rel="stylesheet" href="@Url.Content("~/assets/css/components/breadcrumb.css")">
@@ -51,13 +51,53 @@
         </a>
     </div>
 
-    <div id="chat-box">
+    <div id="chat-box"
+         data-send-url="@Url.Action("Send", "Chat")"
+         data-history-url="@Url.Action("History", "Chat")"
+         data-clear-url="@Url.Action("Clear", "Chat")">
         <div class="chat-header">
-            <span>Chat AI Hỗ Trợ</span>
-            <button id="chat-close">✖</button>
+            <div class="chat-brand">
+                <div class="chat-avatar">
+                    <i class="bi bi-headset"></i>
+                    <span class="chat-online-dot"></span>
+                </div>
+                <div>
+                    <div class="chat-title-text">SoleStyle Support</div>
+                    <div class="chat-subtitle-text">Tư vấn viên trực tuyến 24/7</div>
+                </div>
+            </div>
+            <div class="chat-header-actions">
+                <button id="chat-reset" type="button" title="Làm mới cuộc trò chuyện" aria-label="Làm mới">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </button>
+                <button id="chat-close" type="button" title="Thu nhỏ" aria-label="Đóng">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
         </div>
-        <iframe src="https://www.chatbase.co/chatbot-iframe/L4mRTlZojOYt5UbMKaqWi" width="100%" height="100%" frameborder="0"
-                allow="clipboard-write; microphone"></iframe>
+
+        <div id="chat-messages" class="chat-messages"></div>
+
+        <div id="chat-typing" class="chat-typing-bar d-none">
+            <div class="chat-typing-avatar"><i class="bi bi-headset"></i></div>
+            <div class="chat-typing-pill">
+                <span></span><span></span><span></span>
+                <small>Đang soạn câu trả lời...</small>
+            </div>
+        </div>
+
+        <div class="chat-input-wrapper">
+            <form id="chat-form" class="chat-input-area">
+                <input id="chat-input" type="text" maxlength="500" placeholder="Hỏi về sản phẩm, size, Spa giày, ưu đãi..." autocomplete="off" />
+                <button id="chat-send" type="submit" title="Gửi tin nhắn" aria-label="Gửi tin nhắn">
+                    <i class="bi bi-send-fill"></i>
+                </button>
+            </form>
+            <div class="chat-input-footer">
+                <span>SoleStyle Support 24/7</span>
+                <span>Nhấn Enter để gửi</span>
+            </div>
+        </div>
     </div>
 
     <!-- HEADER -->
@@ -189,6 +229,7 @@
                         <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Product", new { category = "Dép" })">Dép</a></li>
                         <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Product", new { category = "Nón" })">Nón</a></li>
                         <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Product", new { category = "Phụ kiện" })">Phụ kiện</a></li>
+                        <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Spa")">Spa giày</a></li>
                         <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Home")#khu-flash-deal">Ưu đãi</a></li>
                         <li class="nav-item"><a class="nav-link" href="#chan-trang">Liên hệ</a></li>
                     </ul>
@@ -352,6 +393,7 @@
         <!-- Theme Scripts -->
         <script src="@Url.Content("~/assets/js/data/products.js")"></script>
         <script src="@Url.Content("~/assets/js/core/common.js")?v=6"></script>
+        <script src="@Url.Content("~/assets/js/core/chatbox.js")?v=20261213"></script>
 
         <!-- Global Cart Offcanvas Ajax Sync -->
         <script>

@@ -235,7 +235,7 @@
                                     <div class="text-uppercase text-muted fw-semibold" style="font-size: 11px; letter-spacing: 0.05em;">Doanh thu thuần</div>
                                     <h3 class="fw-bold text-dark mt-1 mb-1 fs-4">@Model.TotalRevenue.ToString("N0")đ</h3>
                                     <span class="small text-success fw-semibold">
-                                        <i class="fa-solid fa-circle-check me-1"></i>Đơn hợp lệ (trừ hủy)
+                                        <i class="fa-solid fa-circle-check me-1"></i>Đơn hàng + Spa (@Model.SpaRevenue.ToString("N0")đ)
                                     </span>
                                 </div>
                                 <div class="admin-kpi-icon">
@@ -1928,7 +1928,7 @@
                         int revShipping = Model.Orders.Count(o => o.OrderStatus == "Đang giao");
                         int revCancelled = Model.Orders.Count(o => o.OrderStatus == "Đã hủy");
                         int revTotalSafe = Math.Max(1, Model.TotalOrders);
-                        decimal revAvgOrder = Model.TotalOrders > 0 ? (Model.TotalRevenue / Model.TotalOrders) : 0;
+                        decimal revAvgOrder = Model.TotalOrders > 0 ? (Model.OrderRevenue / Model.TotalOrders) : 0;
                         int revRatePct = Model.TotalOrders > 0 ? (int)Math.Round(revCompleted * 100.0 / Model.TotalOrders) : 0;
                     }
                     <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
@@ -1946,7 +1946,7 @@
                                     <div>
                                         <div class="text-uppercase text-muted fw-semibold" style="font-size: 11px; letter-spacing: 0.05em;">Tổng doanh thu thực tế</div>
                                         <h3 class="fw-bold text-dark mt-1 mb-1 fs-4">@Model.TotalRevenue.ToString("N0")đ</h3>
-                                        <span class="small text-success fw-semibold"><i class="fa-solid fa-sack-dollar me-1"></i>Đơn không bị hủy</span>
+                                        <span class="small text-success fw-semibold"><i class="fa-solid fa-sack-dollar me-1"></i>Đơn: @Model.OrderRevenue.ToString("N0")đ • Spa: @Model.SpaRevenue.ToString("N0")đ</span>
                                     </div>
                                     <div class="admin-kpi-icon"><i class="fa-solid fa-sack-dollar"></i></div>
                                 </div>
@@ -2037,7 +2037,7 @@
                             <div class="col-md-7">
                                 <div class="spa-input-icon-wrap">
                                     <i class="fa-solid fa-magnifying-glass"></i>
-                                    <input type="text" id="revSearchInput" class="form-control" placeholder="Tìm theo mã đơn, khách hàng, phương thức thanh toán..." oninput="locBangDoanhThu()" />
+                                    <input type="text" id="revSearchInput" class="form-control" placeholder="Tìm theo mã đơn, mã phiếu Spa, khách hàng, phương thức/dịch vụ..." oninput="locBangDoanhThu()" />
                                 </div>
                             </div>
                             <div class="col-sm-8 col-md-4">
@@ -2047,8 +2047,12 @@
                                         <option value="all">Tất cả trạng thái</option>
                                         <option value="Đã giao">Đã giao</option>
                                         <option value="Đã thanh toán">Đã thanh toán</option>
+                                        <option value="Hoàn thành">Hoàn thành (Spa)</option>
                                         <option value="Đang giao">Đang giao</option>
                                         <option value="Đang xử lý">Đang xử lý</option>
+                                        <option value="Chờ thanh toán PayOS">Chờ thanh toán PayOS</option>
+                                        <option value="Chờ liên hệ">Chờ liên hệ (Spa)</option>
+                                        <option value="Đã tiếp nhận">Đã tiếp nhận (Spa)</option>
                                         <option value="Đã hủy">Đã hủy</option>
                                     </select>
                                 </div>
@@ -2063,35 +2067,46 @@
 
                     <div class="card table-card overflow-hidden">
                         <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
-                            <h5 class="fw-bold mb-0 fs-6 text-dark"><i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>Lịch sử doanh thu theo đơn hàng</h5>
+                            <h5 class="fw-bold mb-0 fs-6 text-dark"><i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>Lịch sử doanh thu (Đơn hàng &amp; Spa giày)</h5>
                         </div>
                         <div class="table-responsive">
                             <table class="table table-hover align-middle mb-0" style="min-width: 820px;">
                                 <thead>
                                     <tr>
-                                        <th class="ps-4 text-nowrap">Mã ĐH</th>
+                                        <th class="ps-4 text-nowrap">Mã đơn / Phiếu</th>
                                         <th class="text-nowrap">Thời gian</th>
                                         <th class="text-nowrap">Khách hàng</th>
-                                        <th class="text-nowrap">Phương thức</th>
+                                        <th class="text-nowrap">Phương thức / Dịch vụ</th>
                                         <th class="text-center text-nowrap">Trạng thái</th>
                                         <th class="text-end pe-4 text-nowrap">Doanh thu</th>
                                     </tr>
                                 </thead>
                                 <tbody id="rev-table-body">
-                                    @foreach (var o in Model.Orders)
+                                    @foreach (var r in Model.RevenueHistory)
                                     {
-                                        string revPill = o.OrderStatus == "Đã giao" || o.OrderStatus == "Đã thanh toán" ? "status-emerald"
-                                            : (o.OrderStatus == "Đang giao" ? "status-blue"
-                                            : (o.OrderStatus == "Đã hủy" ? "status-rose" : "status-amber"));
-                                        <tr class="rev-row" data-status="@o.OrderStatus">
-                                            <td class="ps-4 text-nowrap"><span class="admin-code-chip text-primary fw-bold">#@o.OrderId</span></td>
-                                            <td class="text-nowrap small text-secondary">@o.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
-                                            <td class="fw-semibold text-dark">@o.CustomerName</td>
-                                            <td class="text-nowrap small text-secondary">@(string.IsNullOrEmpty(o.PaymentMethod) ? "COD" : o.PaymentMethod)</td>
-                                            <td class="text-center text-nowrap">
-                                                <span class="status-pill @revPill"><span class="status-dot"></span>@o.OrderStatus</span>
+                                        bool daThanhCong = r.Status == "Đã giao" || r.Status == "Đã thanh toán" || r.Status == "Hoàn thành";
+                                        string revPill = daThanhCong ? "status-emerald"
+                                            : (r.Status == "Đang giao" || r.Status == "Đã tiếp nhận" ? "status-blue"
+                                            : (r.Status == "Đã hủy" ? "status-rose" : "status-amber"));
+                                        bool laSpa = r.SourceType == "Spa";
+                                        <tr class="rev-row" data-status="@r.Status">
+                                            <td class="ps-4 text-nowrap">
+                                                @if (laSpa)
+                                                {
+                                                    <span class="admin-code-chip text-success fw-bold">#@r.Code</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="admin-code-chip text-primary fw-bold">@r.Code</span>
+                                                }
                                             </td>
-                                            <td class="text-end pe-4 fw-bold text-danger">@o.TotalAmount.ToString("N0")đ</td>
+                                            <td class="text-nowrap small text-secondary">@r.CreatedDate.ToString("dd/MM/yyyy HH:mm")</td>
+                                            <td class="fw-semibold text-dark">@r.CustomerName</td>
+                                            <td class="text-nowrap small text-secondary">@r.MethodOrService</td>
+                                            <td class="text-center text-nowrap">
+                                                <span class="status-pill @revPill"><span class="status-dot"></span>@r.Status</span>
+                                            </td>
+                                            <td class="text-end pe-4 fw-bold @(daThanhCong ? "text-success" : "text-danger")">@r.Amount.ToString("N0")đ</td>
                                         </tr>
                                     }
                                 </tbody>

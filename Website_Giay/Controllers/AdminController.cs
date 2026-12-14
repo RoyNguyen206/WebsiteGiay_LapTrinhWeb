@@ -73,15 +73,22 @@ namespace Website_Giay.Controllers
                 var users = db.Users.OrderByDescending(u => u.CreatedDate).ToList();
                 var products = db.Products.Include(p => p.Brand).Include(p => p.Category).OrderByDescending(p => p.ProductId).ToList();
                 var orders = db.Orders.Include(o => o.OrderDetails.Select(d => d.Product)).OrderByDescending(o => o.OrderDate).ToList();
+                var spaBookings = db.ServiceBookings.AsNoTracking().OrderByDescending(b => b.CreatedDate).ToList();
 
                 // Thống kê nhanh
+                decimal doanhThuDonHang = orders.Where(o => o.OrderStatus != "Đã hủy").Sum(o => (decimal?)o.TotalAmount) ?? 0m;
+                decimal doanhThuSpa = spaBookings.Where(b => b.Status == "Hoàn thành").Sum(b => (decimal?)b.TotalPrice) ?? 0m;
+
                 model.TotalProducts = products.Count;
                 model.TotalUsers = users.Count;
                 model.TotalOrders = orders.Count;
-                model.TotalRevenue = orders.Where(o => o.OrderStatus != "Đã hủy").Sum(o => (decimal?)o.TotalAmount) ?? 0m;
+                model.OrderRevenue = doanhThuDonHang;
+                model.SpaRevenue = doanhThuSpa;
+                model.TotalRevenue = doanhThuDonHang + doanhThuSpa;
                 model.LowStockCount = products.Count(p => (p.Stock ?? 0) <= 10);
                 model.PendingOrdersCount = orders.Count(o => o.OrderStatus == "Đang xử lý");
-                model.PendingSpaCount = db.ServiceBookings.Count(b => b.Status == "Chờ liên hệ");
+                model.PendingSpaCount = spaBookings.Count(b => b.Status == "Chờ liên hệ");
+                model.CompletedSpaCount = spaBookings.Count(b => b.Status == "Hoàn thành");
 
                 // Danh sách người dùng
                 model.Users = users.Select(u => new UserViewModel
@@ -136,6 +143,36 @@ namespace Website_Giay.Controllers
                         UnitPrice = d.UnitPrice
                     }).ToList()
                 }).ToList();
+
+                // Gộp lịch sử doanh thu từ Đơn hàng và Spa giày
+                var lichSuDoanhThu = new List<AdminRevenueItemViewModel>();
+                foreach (var o in orders)
+                {
+                    lichSuDoanhThu.Add(new AdminRevenueItemViewModel
+                    {
+                        Code = "#" + o.OrderId,
+                        SourceType = "Order",
+                        CreatedDate = o.OrderDate ?? DateTime.Now,
+                        CustomerName = o.CustomerName,
+                        MethodOrService = string.IsNullOrEmpty(o.PaymentMethod) ? "COD" : o.PaymentMethod,
+                        Status = o.OrderStatus,
+                        Amount = o.TotalAmount
+                    });
+                }
+                foreach (var b in spaBookings)
+                {
+                    lichSuDoanhThu.Add(new AdminRevenueItemViewModel
+                    {
+                        Code = b.BookingCode,
+                        SourceType = "Spa",
+                        CreatedDate = b.CreatedDate,
+                        CustomerName = b.CustomerName,
+                        MethodOrService = "Spa: " + b.ServiceName,
+                        Status = b.Status,
+                        Amount = b.TotalPrice
+                    });
+                }
+                model.RevenueHistory = lichSuDoanhThu.OrderByDescending(x => x.CreatedDate).ToList();
 
                 // Danh sách thương hiệu và danh mục
                 model.Brands = db.Brands.Select(b => new BrandViewModel
@@ -204,7 +241,10 @@ namespace Website_Giay.Controllers
                 model.TotalProducts = 0;
                 model.TotalUsers = 0;
                 model.TotalOrders = 0;
+                model.OrderRevenue = 0;
+                model.SpaRevenue = 0;
                 model.TotalRevenue = 0;
+                model.CompletedSpaCount = 0;
             }
 
             // Gán dữ liệu đánh giá, banner, liên hệ, cài đặt

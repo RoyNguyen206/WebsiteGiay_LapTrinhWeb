@@ -20,7 +20,6 @@ namespace Website_Giay.ViewModels
         public int TotalBookings { get; set; }
         public int ProcessingCount { get; set; }
         public int TodayCount { get; set; }
-        public int CompletedShoes { get; set; }
         public double AvgRating { get; set; } = 4.9;
         public int SatisfactionRate { get; set; } = 99;
         public int CleanPercent { get; set; } = 92;
@@ -30,6 +29,24 @@ namespace Website_Giay.ViewModels
         public string PrefillName { get; set; }
         public string PrefillPhone { get; set; }
         public string PrefillEmail { get; set; }
+
+        public string SelectedServiceCode { get; set; }
+        public string SelectedMaterial { get; set; } = "canvas";
+        public int Quantity { get; set; } = 1;
+        public string SelectedPickup { get; set; } = "pickup-free";
+        public string VoucherCode { get; set; }
+        public string Note { get; set; }
+
+        public decimal EstimatedBase { get; set; }
+        public decimal EstimatedMaterialExtra { get; set; }
+        public decimal EstimatedPickupFee { get; set; }
+        public string EstimatedPickupLabel { get; set; } = "Miễn phí";
+        public string AppliedVoucherCode { get; set; }
+        public decimal EstimatedDiscount { get; set; }
+        public decimal EstimatedTotal { get; set; }
+        public string VoucherMessage { get; set; }
+        public bool VoucherSuccess { get; set; }
+        public string BookingError { get; set; }
     }
 
     public class SpaBookingRequest

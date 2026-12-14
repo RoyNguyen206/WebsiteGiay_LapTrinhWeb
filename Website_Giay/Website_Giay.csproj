@@ -316,7 +316,6 @@
     <Content Include="assets\js\data\TrainAI.txt" />
     <Content Include="assets\js\pages\admin.js" />
     <Content Include="assets\js\pages\cart.js" />
-    <Content Include="assets\js\pages\spa.js" />
     <Content Include="assets\js\pages\checkout.js" />
     <Content Include="assets\js\pages\create-account.js" />
     <Content Include="assets\js\pages\home.js" />

@@ -208,13 +208,16 @@
         });
         const facebookProvider = new FacebookAuthProvider();
         facebookProvider.addScope("email");
+        facebookProvider.setCustomParameters({
+            auth_type: "reauthenticate"
+        });
         const socialError = document.getElementById("social-auth-error");
         const loginForm = document.getElementById("bieu-mau-dang-nhap");
 
-        const switchingGoogleAccount =
+        const switchingAccount =
             new URLSearchParams(window.location.search).get("switchAccount") === "1";
 
-        if (switchingGoogleAccount) {
+        if (switchingAccount) {
             signOut(auth).catch(function () {});
         }
 

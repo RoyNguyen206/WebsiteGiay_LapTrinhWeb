@@ -796,6 +796,24 @@ namespace Website_Giay.Controllers
             );
         }
 
+        // Dang xuat va mo lai man hinh de chon tai khoan Facebook khac.
+        [HttpGet]
+        public ActionResult SwitchFacebookAccount()
+        {
+            if (Session["UserId"] == null)
+            {
+                return RedirectToAction("Login");
+            }
+
+            Session.Clear();
+            Session.Abandon();
+
+            return RedirectToAction(
+                "Login",
+                new { switchAccount = "1" }
+            );
+        }
+
         // Hiển thị hồ sơ và lịch sử mua hàng.
         [HttpGet]
         public new ActionResult Profile()

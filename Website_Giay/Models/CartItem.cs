@@ -1,7 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
-using System.Text;
 
 namespace Website_Giay.Models
 {
@@ -55,7 +55,6 @@ namespace Website_Giay.Models
                 {
                     mauChon = "Mặc định";
                 }
-                mauChon = KhoiPhucTenMau(mauChon, sp.ProductColors);
 
                 // Lấy size đã chọn (nếu chưa chọn thì lấy size đầu tiên)
                 string sizeChon = "";
@@ -111,86 +110,6 @@ namespace Website_Giay.Models
                 KichThuoc = sizeChon;
                 TonKho = tonKho;
             }
-        }
-
-        internal static string KhoiPhucTenMau(string color)
-        {
-            if (string.IsNullOrWhiteSpace(color))
-            {
-                return color;
-            }
-
-            string mauSac = color;
-            Encoding windows1252 = Encoding.GetEncoding(1252);
-            for (int attempt = 0; attempt < 6; attempt++)
-            {
-                bool coDauHieuLoiMaHoa =
-                    mauSac.IndexOf("Ã", StringComparison.Ordinal) >= 0
-                    || mauSac.IndexOf("Â", StringComparison.Ordinal) >= 0
-                    || mauSac.IndexOf("áº", StringComparison.Ordinal) >= 0
-                    || mauSac.IndexOf("á»", StringComparison.Ordinal) >= 0;
-                if (!coDauHieuLoiMaHoa)
-                {
-                    break;
-                }
-
-                string decoded = Encoding.UTF8.GetString(windows1252.GetBytes(mauSac));
-                if (decoded.IndexOf('\uFFFD') >= 0 || decoded == mauSac)
-                {
-                    break;
-                }
-
-                mauSac = decoded;
-            }
-
-            return mauSac;
-        }
-
-        private static string KhoiPhucTenMau(string color, System.Collections.Generic.ICollection<ProductColor> colors)
-        {
-            if (string.IsNullOrWhiteSpace(color))
-            {
-                return color;
-            }
-
-            string mauSac = color.Trim();
-            Encoding windows1252 = Encoding.GetEncoding(1252);
-            if (colors != null)
-            {
-                foreach (ProductColor option in colors)
-                {
-                    string tenMauChuan = option == null ? null : option.ColorName?.Trim();
-                    if (string.IsNullOrWhiteSpace(tenMauChuan))
-                    {
-                        continue;
-                    }
-
-                    string tenMauMaHoa = tenMauChuan;
-                    for (int attempt = 0; attempt < 6; attempt++)
-                    {
-                        if (string.Equals(mauSac, tenMauMaHoa, StringComparison.OrdinalIgnoreCase))
-                        {
-                            return tenMauChuan;
-                        }
-
-                        tenMauMaHoa = windows1252.GetString(Encoding.UTF8.GetBytes(tenMauMaHoa));
-                    }
-                }
-            }
-
-            return KhoiPhucTenMau(mauSac);
-        }
-
-        internal static bool CoDauHieuLoiMaHoaTenMau(string color)
-        {
-            return !string.IsNullOrEmpty(color)
-                && (color.IndexOf("Ã", StringComparison.Ordinal) >= 0
-                    || color.IndexOf("Â", StringComparison.Ordinal) >= 0
-                    || color.IndexOf("áº", StringComparison.Ordinal) >= 0
-                    || color.IndexOf("á»", StringComparison.Ordinal) >= 0
-                    || color.IndexOf("¡", StringComparison.Ordinal) >= 0
-                    || color.IndexOf("º", StringComparison.Ordinal) >= 0
-                    || color.IndexOf("¯", StringComparison.Ordinal) >= 0);
         }
     }
 }

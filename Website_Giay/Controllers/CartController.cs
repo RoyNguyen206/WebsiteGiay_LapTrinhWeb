@@ -326,7 +326,7 @@ namespace Website_Giay.Controllers
 
         [HttpPost]
         [ActionName("AddToCart")]
-        public JsonResult ThemGioHangAjax(int productId, string color = null, string size = null, int quantity = 1)
+        public ActionResult ThemGioHangAjax(int productId, string color = null, string size = null, int quantity = 1)
         {
             if (!DaDangNhap())
                 return YeuCauDangNhapJson(Url.Action("Detail", "Product", new { id = productId }));
@@ -374,7 +374,7 @@ namespace Website_Giay.Controllers
 
         [HttpPost]
         [ActionName("UpdateQuantity")]
-        public JsonResult CapNhatSoLuongAjax(int productId, string color, string size, int quantity)
+        public ActionResult CapNhatSoLuongAjax(int productId, string color, string size, int quantity)
         {
             if (!DaDangNhap())
                 return YeuCauDangNhapJson(Url.Action("Index", "Cart"));
@@ -395,7 +395,7 @@ namespace Website_Giay.Controllers
 
         [HttpPost]
         [ActionName("RemoveItem")]
-        public JsonResult XoaSanPhamAjax(int productId, string color, string size)
+        public ActionResult XoaSanPhamAjax(int productId, string color, string size)
         {
             if (!DaDangNhap())
                 return YeuCauDangNhapJson(Url.Action("Index", "Cart"));

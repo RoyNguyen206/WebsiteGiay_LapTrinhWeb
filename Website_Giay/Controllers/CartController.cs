@@ -212,7 +212,7 @@ namespace Website_Giay.Controllers
             return RedirectToAction("Login", "Account", new { returnUrl = returnUrl });
         }
 
-        private JsonResult YeuCauDangNhapJson(string returnUrl)
+        private ActionResult YeuCauDangNhapJson(string returnUrl)
         {
             return Json(new
             {
@@ -223,9 +223,7 @@ namespace Website_Giay.Controllers
             });
         }
 
-        // ==========================================
-        // Trang giỏ hàng và các thao tác cơ bản
-        // ==========================================
+        // Hiển thị giỏ hàng và xử lý các thao tác cơ bản.
         public ActionResult Index()
         {
             if (!DaDangNhap())
@@ -236,7 +234,7 @@ namespace Website_Giay.Controllers
         }
 
         [ActionName("GetCartJson")]
-        public JsonResult LayGioHangJson()
+        public ActionResult LayGioHangJson()
         {
             if (!DaDangNhap())
             {

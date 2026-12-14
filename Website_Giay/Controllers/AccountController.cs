@@ -26,10 +26,7 @@ namespace Website_Giay.Controllers
         private readonly ShoeStoreDBEntities db =
             new ShoeStoreDBEntities();
 
-        // =========================================
-        // HAM HO TRO - LAY TAI KHOAN DANG DANG NHAP
-        // =========================================
-
+        // Lấy thông tin tài khoản đang đăng nhập.
         private User LayNguoiDungHienTai()
         {
             if (Session["UserId"] == null)
@@ -61,11 +58,8 @@ namespace Website_Giay.Controllers
             return user;
         }
 
-        // =========================================
-        // HAM HO TRO - LUU SESSION
-        // =========================================
-
-        private void LuuSession(User user)
+        // Lưu thông tin người dùng vào session.
+        private void LuuSession(User user, string authProvider = "local")
         {
             Session["User"] = new User
             {
@@ -82,11 +76,66 @@ namespace Website_Giay.Controllers
             Session["UserName"] = user.FullName;
             Session["UserEmail"] = user.Email;
             Session["UserRole"] = user.Role;
+            Session["AuthProvider"] = authProvider;
         }
 
-        //// =========================================
-        //// DANG NHAP - GET
-        //// =========================================
+        private bool CoMatKhauUngDung(int userId)
+        {
+            try
+            {
+                db.Database.ExecuteSqlCommand(
+                    "IF OBJECT_ID('dbo.UserAuthProviders', 'U') IS NULL "
+                    + "BEGIN "
+                    + "CREATE TABLE dbo.UserAuthProviders ("
+                    + "UserAuthProviderId INT IDENTITY(1,1) PRIMARY KEY, "
+                    + "UserId INT NOT NULL, "
+                    + "ProviderName NVARCHAR(20) NOT NULL, "
+                    + "HasPassword BIT NOT NULL DEFAULT 0, "
+                    + "CONSTRAINT UQ_UserAuthProviders_User_Provider "
+                    + "UNIQUE (UserId, ProviderName), "
+                    + "CONSTRAINT FK_UserAuthProviders_Users "
+                    + "FOREIGN KEY (UserId) REFERENCES dbo.Users(UserId)"
+                    + "); "
+                    + "END"
+                );
+
+                int count = db.Database.SqlQuery<int>(
+                    "SELECT COUNT(*) FROM dbo.UserAuthProviders "
+                    + "WHERE UserId = @p0 "
+                    + "AND ProviderName = @p1 "
+                    + "AND HasPassword = 1",
+                    userId,
+                    "local"
+                ).FirstOrDefault();
+
+                return count > 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private void LuuTrangThaiMatKhauUngDung(int userId)
+        {
+            db.Database.ExecuteSqlCommand(
+                "IF EXISTS ("
+                + "SELECT 1 FROM dbo.UserAuthProviders "
+                + "WHERE UserId = @p0 AND ProviderName = @p1"
+                + ") "
+                + "UPDATE dbo.UserAuthProviders "
+                + "SET HasPassword = 1 "
+                + "WHERE UserId = @p0 AND ProviderName = @p1 "
+                + "ELSE "
+                + "INSERT INTO dbo.UserAuthProviders "
+                + "(UserId, ProviderName, HasPassword) "
+                + "VALUES (@p0, @p1, 1)",
+                userId,
+                "local"
+            );
+        }
+
+        // Đăng nhập bằng biểu mẫu GET (đoạn mã hiện đã vô hiệu hóa).
 
         //[HttpGet]
         //public ActionResult Login(string returnUrl)
@@ -120,9 +169,7 @@ namespace Website_Giay.Controllers
         //    );
         //}
 
-        //// =========================================
-        //// DANG NHAP - POST
-        //// =========================================
+        // Xử lý đăng nhập bằng biểu mẫu POST (đoạn mã hiện đã vô hiệu hóa).
 
         //[HttpPost]
         //[ValidateAntiForgeryToken]
@@ -192,9 +239,7 @@ namespace Website_Giay.Controllers
         //    }
         //}
 
-        //// =========================================
-        //// DANG KY - GET
-        //// =========================================
+        // Đăng ký bằng biểu mẫu GET (đoạn mã hiện đã vô hiệu hóa).
 
         //[HttpGet]
         //public ActionResult Register()
@@ -215,9 +260,7 @@ namespace Website_Giay.Controllers
         //    return View(new RegisterViewModel());
         //}
 
-        //// =========================================
-        //// DANG KY - POST
-        //// =========================================
+        // Xử lý đăng ký bằng biểu mẫu POST (đoạn mã hiện đã vô hiệu hóa).
 
         //[HttpPost]
         //[ValidateAntiForgeryToken]
@@ -354,7 +397,7 @@ namespace Website_Giay.Controllers
                     });
                 }
                 Session.Clear();
-                LuuSession(user);
+                LuuSession(user, "local");
                 if (user.Role == "Admin")
                     return RedirectToAction("Index", "Admin");
                 if (!string.IsNullOrWhiteSpace(model.ReturnUrl)
@@ -652,7 +695,7 @@ namespace Website_Giay.Controllers
             }
 
             Session.Clear();
-            LuuSession(user);
+            LuuSession(user, "google");
 
             string redirectUrl = user.Role == "Admin"
                 ? Url.Action("Index", "Admin")
@@ -669,10 +712,7 @@ namespace Website_Giay.Controllers
         }
 
 
-        // =========================================
-        // DANG XUAT
-        // =========================================
-
+        // Đăng xuất người dùng.
         [HttpGet]
         public ActionResult Logout()
         {
@@ -685,10 +725,25 @@ namespace Website_Giay.Controllers
             );
         }
 
-        // =========================================
-        // HO SO CA NHAN
-        // =========================================
+        // Dang xuat va mo lai man hinh de chon tai khoan Google khac.
+        [HttpGet]
+        public ActionResult SwitchGoogleAccount()
+        {
+            if (Session["UserId"] == null)
+            {
+                return RedirectToAction("Login");
+            }
 
+            Session.Clear();
+            Session.Abandon();
+
+            return RedirectToAction(
+                "Login",
+                new { switchAccount = "1" }
+            );
+        }
+
+        // Hiển thị hồ sơ và lịch sử mua hàng.
         [HttpGet]
         public new ActionResult Profile()
         {
@@ -782,10 +837,7 @@ namespace Website_Giay.Controllers
             return View(model);
         }
 
-        // =========================================
-        // CHINH SUA HO SO - GET
-        // =========================================
-
+        // Hiển thị biểu mẫu chỉnh sửa hồ sơ.
         [HttpGet]
         public ActionResult EditProfile()
         {
@@ -818,10 +870,7 @@ namespace Website_Giay.Controllers
             return View(model);
         }
 
-        // =========================================
-        // CHINH SUA HO SO - POST
-        // =========================================
-
+        // Lưu thay đổi hồ sơ người dùng.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult EditProfile(
@@ -859,16 +908,92 @@ namespace Website_Giay.Controllers
             return RedirectToAction("Profile");
         }
 
-        // =========================================
-        // DOI MAT KHAU - GET
-        // =========================================
+        // Tao mat khau local cho tai khoan dang nhap bang Google.
+        [HttpGet]
+        public ActionResult SetLocalPassword()
+        {
+            if (Session["UserId"] == null)
+            {
+                return RedirectToAction("Login");
+            }
 
+            int userId = (int)Session["UserId"];
+            ViewBag.HasLocalPassword = CoMatKhauUngDung(userId);
+
+            return View(new SetLocalPasswordViewModel());
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult SetLocalPassword(
+            SetLocalPasswordViewModel model)
+        {
+            if (Session["UserId"] == null)
+            {
+                return new HttpStatusCodeResult(401);
+            }
+
+            if (!ModelState.IsValid)
+            {
+                int userId = (int)Session["UserId"];
+                ViewBag.HasLocalPassword = CoMatKhauUngDung(userId);
+                return View(model);
+            }
+
+            User user = LayNguoiDungHienTai();
+            if (user == null)
+            {
+                return new HttpStatusCodeResult(401);
+            }
+
+            bool daCoMatKhau =
+                CoMatKhauUngDung(user.UserId);
+
+            if (daCoMatKhau)
+            {
+                bool matKhauCuDung =
+                    PasswordService.VerifyPassword(
+                        model.OldPassword,
+                        user.Password);
+
+                if (!matKhauCuDung)
+                {
+                    ModelState.AddModelError(
+                        "OldPassword",
+                        "Mật khẩu hiện tại không chính xác.");
+
+                    ViewBag.HasLocalPassword = true;
+                    return View(model);
+                }
+            }
+
+            user.Password = PasswordService.HashPassword(model.NewPassword);
+            db.SaveChanges();
+            LuuTrangThaiMatKhauUngDung(user.UserId);
+            LuuSession(user, "google");
+
+            TempData["Success"] =
+                "Tạo mật khẩu ứng dụng thành công. "
+                + "Bạn có thể đăng nhập bằng email và mật khẩu.";
+
+            return RedirectToAction("Profile");
+        }
+
+        // Hiển thị biểu mẫu đổi mật khẩu.
         [HttpGet]
         public ActionResult ChangePassword()
         {
             if (Session["UserId"] == null)
             {
                 return RedirectToAction("Login");
+            }
+
+            if (string.Equals(
+                Session["AuthProvider"] as string,
+                "google",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                return RedirectToAction("SetLocalPassword");
             }
 
             User user = LayNguoiDungHienTai();
@@ -881,10 +1006,7 @@ namespace Website_Giay.Controllers
             return View(new ChangePasswordViewModel());
         }
 
-        // =========================================
-        // DOI MAT KHAU - POST
-        // =========================================
-
+        // Cập nhật mật khẩu người dùng.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult ChangePassword(
@@ -950,9 +1072,10 @@ namespace Website_Giay.Controllers
             return RedirectToAction("Login");
         }
 
+        // Gửi đánh giá sản phẩm từ đơn hàng đã giao.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public JsonResult SubmitProductReview(int orderId, int productId, int rating, string comment)
+        public ActionResult SubmitProductReview(int orderId, int productId, int rating, string comment)
         {
             if (Session["UserId"] == null)
                 return Json(new { success = false, message = "Vui lòng đăng nhập để đánh giá." });
@@ -1000,10 +1123,7 @@ namespace Website_Giay.Controllers
             return Json(new { success = true, message = "Đã gửi đánh giá sản phẩm thành công." });
         }
 
-        // =========================================
-        // LICH SU MUA HANG
-        // =========================================
-
+        // Chuyển đến trang hồ sơ để xem lịch sử mua hàng.
         [HttpGet]
         public ActionResult OrderHistory()
         {
@@ -1013,10 +1133,7 @@ namespace Website_Giay.Controllers
             return RedirectToAction("Profile");
         }
 
-        // =========================================
-        // CHI TIET DON HANG
-        // =========================================
-
+        // Hiển thị chi tiết đơn hàng của người dùng.
         [HttpGet]
         public ActionResult OrderDetails(int id)
         {
@@ -1084,9 +1201,10 @@ namespace Website_Giay.Controllers
             return View(model);
         }
 
+        // Hủy đơn hàng và hoàn lại số lượng tồn kho.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public JsonResult CancelOrder(int orderId, string reason)
+        public ActionResult CancelOrder(int orderId, string reason)
         {
             if (Session["UserId"] == null)
             {
@@ -1149,10 +1267,7 @@ namespace Website_Giay.Controllers
             return Json(new { success = true, message = "Đã hủy đơn hàng và ghi nhận lý do." });
         }
 
-        // =========================================
-        // GIAI PHONG DB
-        // =========================================
-
+        // Giải phóng tài nguyên cơ sở dữ liệu.
         protected override void Dispose(bool disposing)
         {
             if (disposing)

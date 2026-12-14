@@ -64,9 +64,19 @@ namespace Website_Giay.Services
         // Đọc thông tin cấu hình PayOS từ file Web.config
         public PayOSService()
         {
-            clientId = (ConfigurationManager.AppSettings["PayOS_ClientId"] ?? "").Trim();
-            apiKey = (ConfigurationManager.AppSettings["PayOS_ApiKey"] ?? "").Trim();
-            checksumKey = (ConfigurationManager.AppSettings["PayOS_ChecksumKey"] ?? "").Trim();
+            clientId = LayGiaTriCauHinh("PayOS_ClientId").Trim();
+            apiKey = LayGiaTriCauHinh("PayOS_ApiKey").Trim();
+            checksumKey = LayGiaTriCauHinh("PayOS_ChecksumKey").Trim();
+        }
+
+        private static string LayGiaTriCauHinh(string key)
+        {
+            string value = ConfigurationManager.AppSettings[key];
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                value = Environment.GetEnvironmentVariable(key);
+            }
+            return value ?? "";
         }
 
         // Kiểm tra đã điền đủ 3 khóa PayOS trong Web.config chưa

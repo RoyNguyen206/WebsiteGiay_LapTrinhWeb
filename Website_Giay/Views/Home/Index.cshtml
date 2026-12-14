@@ -1,4 +1,5 @@
 @model Website_Giay.ViewModels.HomeViewModel
+@using System
 @using System.Linq
 @{
     ViewBag.Title = "Trang chủ";
@@ -14,7 +15,7 @@
 
 @section styles {
     <link rel="stylesheet" href="@Url.Content("~/assets/css/pages/home.css")">
-    <link rel="stylesheet" href="@Url.Content("~/assets/css/pages/style3d.css")">
+    <link rel="stylesheet" href="@Url.Content("~/assets/css/pages/style3d.css")?v=20261213-1">
 }
 <!-- HERO SLIDER -->
 <section class="hero-slider" aria-label="Sản phẩm nổi bật">
@@ -87,42 +88,42 @@
             </a>
         </div>
 
-        <!-- DANH SÁCH THẺ GIÀY 3D VÀ LOGO -->
+        <!-- THẺ 3D CHO THƯƠNG HIỆU CÓ THIẾT KẾ RIÊNG VÀ NÚT CHO TẤT CẢ THƯƠNG HIỆU -->
         <div class="luoi-thuong-hieu-3d">
             @{
                 var danhSachGiay = new[]
                 {
-                    new { Mau = "peach", So = "01", Ten = "NIKE SNEAKERS", Gia = "$49.9", Hinh = "~/assets/img/nike-purple.png", TieuDe = "Nike Purple" },
-                    new { Mau = "blue", So = "02", Ten = "ADIDAS SNEAKERS", Gia = "$49.9", Hinh = "~/assets/img/adidas.png", TieuDe = "Adidas" },
-                    new { Mau = "yellow", So = "03", Ten = "CONVERSE SNEAKERS", Gia = "$49.9", Hinh = "~/assets/img/red-converse.png", TieuDe = "Converse Red" },
-                    new { Mau = "teal", So = "04", Ten = "PUMA SNEAKERS", Gia = "$49.9", Hinh = "~/assets/img/puma-white .png", TieuDe = "Puma White" },
-                    new { Mau = "purple", So = "05", Ten = "BALANCE SNEAKERS", Gia = "$49.9", Hinh = "~/assets/img/balance.png", TieuDe = "New Balance" }
-
+                    new { ThuongHieu = "Nike", Mau = "peach", So = "01", Ten = "NIKE SNEAKERS", Gia = "$49.9", Hinh = "~/assets/img/nike-purple.png", TieuDe = "Nike Purple" },
+                    new { ThuongHieu = "Adidas", Mau = "blue", So = "02", Ten = "ADIDAS SNEAKERS", Gia = "$49.9", Hinh = "~/assets/img/adidas.png", TieuDe = "Adidas" },
+                    new { ThuongHieu = "Converse", Mau = "yellow", So = "03", Ten = "CONVERSE SNEAKERS", Gia = "$49.9", Hinh = "~/assets/img/red-converse.png", TieuDe = "Converse Red" },
+                    new { ThuongHieu = "Puma", Mau = "teal", So = "04", Ten = "PUMA SNEAKERS", Gia = "$49.9", Hinh = "~/assets/img/puma-white .png", TieuDe = "Puma White" },
+                    new { ThuongHieu = "New Balance", Mau = "purple", So = "05", Ten = "BALANCE SNEAKERS", Gia = "$49.9", Hinh = "~/assets/img/balance.png", TieuDe = "New Balance" }
                 };
 
                 var thuongHieu = Model.Brands.ToList();
             }
 
-            @for (int i = 0; i < thuongHieu.Count; i++)
+            @foreach (var b in thuongHieu)
             {
-                var b = thuongHieu[i];
-                var giay = danhSachGiay[i % danhSachGiay.Length];
+                var giay = danhSachGiay.FirstOrDefault(g =>
+                    string.Equals(g.ThuongHieu, b.BrandName, StringComparison.OrdinalIgnoreCase));
 
-                <div class="cot-thuong-hieu">
-                    <!-- THẺ GIÀY 3D -->
-                    <div class="the-giay-3d @giay.Mau">
-                        <div class="product">
-                            <span class="number">@giay.So</span>
-                            <span class="sneakers">@giay.Ten</span>
-                            <span class="price">@giay.Gia</span>
-                            <img src="@Url.Content(giay.Hinh)" alt="@giay.TieuDe">
+                <div class="cot-thuong-hieu @(giay == null ? "chi-co-nut-thuong-hieu" : "")">
+                    @if (giay != null)
+                    {
+                        <div class="the-giay-3d @giay.Mau">
+                            <div class="product">
+                                <span class="number">@giay.So</span>
+                                <span class="sneakers">@giay.Ten</span>
+                                <span class="price">@giay.Gia</span>
+                                <img src="@Url.Content(giay.Hinh)" alt="@giay.TieuDe">
+                            </div>
+                            <div class="title">
+                                <h2>@giay.TieuDe</h2>
+                            </div>
                         </div>
-                        <div class="title">
-                            <h2>@giay.TieuDe</h2>
-                        </div>
-                    </div>
+                    }
 
-                    <!-- LOGO THƯƠNG HIỆU HIỆN TẠI -->
                     <a class="nut-thuong-hieu text-decoration-none"
                        href="@Url.Action("Index", "Product", new { brand = b.BrandName })">
                         <span class="khung-logo-thuong-hieu">

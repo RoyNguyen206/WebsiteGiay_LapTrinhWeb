@@ -1,5 +1,11 @@
 
 @model Website_Giay.ViewModels.ProductListViewModel
+@{
+    var filterController = ViewContext.RouteData.Values["controller"] as string ?? "Product";
+    var sectionAnchor = filterController == "Home" ? "#khu-san-pham" : "";
+    var filterUrl = Url.Action("Index", "Product");
+    var clearFilterUrl = Url.Action("Index", filterController, new { search = Model.SearchKeyword }) + sectionAnchor;
+}
 
 <div class="hop-bo-loc bg-white p-3 p-xl-4 rounded-4 shadow-sm border"
      style="border-color: #f1f5f9;">
@@ -7,17 +13,13 @@
     <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
         <h3 class="fs-5 fw-bold mb-0 text-dark">Bộ lọc</h3>
 
-        <a href="@Url.Action("Index", "Product", new {
-            search = Model.SearchKeyword
-        })"
+        <a href="@clearFilterUrl"
            class="btn btn-sm btn-light border rounded-pill px-3 py-1 text-secondary">
             Xóa lọc
         </a>
     </div>
 
-    @using (Html.BeginForm("Index", "Product", FormMethod.Get,
-        new { id = "form-bo-loc-trai" }))
-    {
+    <form action="@filterUrl" method="get" id="form-bo-loc-trai">
         <input type="hidden" name="search"
                value="@Model.SearchKeyword" />
 
@@ -154,5 +156,5 @@
                 style="background-color: #f97316;">
             Áp dụng bộ lọc
         </button>
-    }
+    </form>
 </div>

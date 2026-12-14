@@ -11,10 +11,17 @@
     string qAudience = Request.QueryString["audience"];
     string qPrice = Request.QueryString["price"];
     string qSort = Request.QueryString["sort"];
+    bool coBoLoc = !string.IsNullOrEmpty(qBrand)
+        || !string.IsNullOrEmpty(qCategory)
+        || !string.IsNullOrEmpty(qAudience)
+        || !string.IsNullOrEmpty(qPrice)
+        || !string.IsNullOrEmpty(Request.QueryString["size"])
+        || !string.IsNullOrEmpty(Request.QueryString["color"])
+        || Request.QueryString["discount"] == "true";
 }
 
 @section styles {
-    <link rel="stylesheet" href="@Url.Content("~/assets/css/pages/home.css")">
+    <link rel="stylesheet" href="@Url.Content("~/assets/css/pages/home.css")?v=20261214-filter">
     <link rel="stylesheet" href="@Url.Content("~/assets/css/pages/style3d.css")?v=20261213-1">
 }
 <!-- HERO SLIDER -->
@@ -145,7 +152,7 @@
         <div class="tieu-de-khu-vuc">
             <div>
                 <p class="chu-nho">Danh mục</p>
-                <h2 id="tieu-de-danh-sach-san-pham">Sản phẩm nổi bật</h2>
+                <h2 id="tieu-de-danh-sach-san-pham">@(coBoLoc ? "Sản phẩm đã lọc" : "Sản phẩm nổi bật")</h2>
             </div>
             <span id="so-ket-qua" class="so-ket-qua">@Model.TotalProducts sản phẩm</span>
         </div>
@@ -159,6 +166,9 @@
                     homeFilter.SelectedCategory = qCategory;
                     homeFilter.SelectedAudience = qAudience;
                     homeFilter.PriceRange = qPrice;
+                    homeFilter.SelectedSize = Request.QueryString["size"];
+                    homeFilter.SelectedColor = Request.QueryString["color"];
+                    homeFilter.OnlyDiscount = Request.QueryString["discount"] == "true";
                     homeFilter.SortBy = qSort;
                     homeFilter.Brands = Model.Brands.Select(b => new Website_Giay.ViewModels.BrandFilterViewModel
                     {
@@ -173,8 +183,8 @@
                         IsSelected = qCategory == c.CategoryName,
                         Count = Model.AllProducts.Count(p => p.CategoryName == c.CategoryName)
                     }).ToList();
-                    homeFilter.Sizes = Model.AllProducts.Where(p => p.Stock > 0).Select(p => p.Id.ToString()).Distinct().ToList();
-                    homeFilter.Colors = new List<string>();
+                    homeFilter.Sizes = ViewBag.ProductSizes as List<string> ?? new List<string>();
+                    homeFilter.Colors = ViewBag.ProductColors as List<string> ?? new List<string>();
                 }
                 @Html.Partial("_SidebarFilter", homeFilter)
             </aside>
@@ -189,7 +199,7 @@
                     </button>
                 </div>
 
-                <div id="luoi-san-pham" class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3 g-lg-4">
+                <div id="luoi-san-pham" data-server-rendered="true" class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3 g-lg-4">
                     @foreach (var item in Model.AllProducts.Take(12))
                     {
                         @Html.Partial("_ProductCard", item)

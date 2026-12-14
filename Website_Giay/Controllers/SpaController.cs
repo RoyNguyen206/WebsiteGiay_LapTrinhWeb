@@ -282,14 +282,14 @@ namespace Website_Giay.Controllers
             {
                 model.VoucherCode = "";
                 TinhToanChiPhiSpa(model, false);
-                return View("Index", model);
+                return TraKetQuaTinhToan(model);
             }
 
             if (action.StartsWith("chon-voucher:"))
             {
                 model.VoucherCode = action.Substring("chon-voucher:".Length).Trim().ToUpper();
                 TinhToanChiPhiSpa(model, true);
-                return View("Index", model);
+                return TraKetQuaTinhToan(model);
             }
 
             if (action == "ap-voucher")
@@ -304,13 +304,13 @@ namespace Website_Giay.Controllers
                 {
                     TinhToanChiPhiSpa(model, true);
                 }
-                return View("Index", model);
+                return TraKetQuaTinhToan(model);
             }
 
             if (action == "tinh-gia")
             {
                 TinhToanChiPhiSpa(model, !string.IsNullOrWhiteSpace(model.VoucherCode));
-                return View("Index", model);
+                return TraKetQuaTinhToan(model);
             }
 
             TinhToanChiPhiSpa(model, false);
@@ -432,6 +432,31 @@ namespace Website_Giay.Controllers
             TempData["SpaSuccessCode"] = maPhieu;
             TempData["SpaSuccessMessage"] = "Đặt lịch thành công! Mã phiếu của bạn là " + maPhieu + ". SoleStyle sẽ liên hệ xác nhận trong 15 phút.";
             return Redirect(Url.Action("Index", "Spa") + "#booking-section");
+        }
+
+        private ActionResult TraKetQuaTinhToan(SpaIndexViewModel model)
+        {
+            if (!Request.IsAjaxRequest())
+            {
+                return View("Index", model);
+            }
+
+            return Json(new
+            {
+                voucherCode = model.VoucherCode ?? "",
+                appliedVoucherCode = model.AppliedVoucherCode ?? "",
+                voucherMessage = model.VoucherMessage ?? "",
+                voucherSuccess = model.VoucherSuccess,
+                estimatedBase = model.EstimatedBase,
+                estimatedMaterialExtra = model.EstimatedMaterialExtra,
+                estimatedPickupLabel = model.EstimatedPickupLabel,
+                estimatedDiscount = model.EstimatedDiscount,
+                estimatedTotal = model.EstimatedTotal,
+                quantity = model.Quantity,
+                selectedMaterial = model.SelectedMaterial,
+                selectedPickup = model.SelectedPickup,
+                hasVoucher = !string.IsNullOrWhiteSpace(model.VoucherCode)
+            }, JsonRequestBehavior.DenyGet);
         }
 
         // Tạo mã phiếu Spa không bị trùng trong CSDL

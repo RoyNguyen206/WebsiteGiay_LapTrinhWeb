@@ -510,10 +510,40 @@ namespace Website_Giay.Controllers
         }
 
 
-        // FIREBASE GOOGLE LOGIN
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> GoogleLogin(
+            string idToken,
+            string returnUrl)
+        {
+            return await FirebaseProviderLogin(
+                "google.com",
+                "Google",
+                "google",
+                idToken,
+                returnUrl
+            );
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> FacebookLogin(
+            string idToken,
+            string returnUrl)
+        {
+            return await FirebaseProviderLogin(
+                "facebook.com",
+                "Facebook",
+                "facebook",
+                idToken,
+                returnUrl
+            );
+        }
+
+        private async Task<ActionResult> FirebaseProviderLogin(
+            string providerId,
+            string providerName,
+            string sessionProvider,
             string idToken,
             string returnUrl)
         {
@@ -525,7 +555,9 @@ namespace Website_Giay.Controllers
                 return Json(new
                 {
                     success = false,
-                    message = "Không nhận được thông tin đăng nhập Google."
+                    message = "Không nhận được thông tin đăng nhập "
+                        + providerName
+                        + "."
                 });
             }
 
@@ -570,8 +602,12 @@ namespace Website_Giay.Controllers
                         {
                             success = false,
                             message = (int)response.StatusCode >= 500
-                                ? "Dịch vụ xác thực Google đang gặp sự cố. Vui lòng thử lại."
-                                : "Thông tin đăng nhập Google không hợp lệ."
+                                ? "Dịch vụ xác thực "
+                                    + providerName
+                                    + " đang gặp sự cố. Vui lòng thử lại."
+                                : "Thông tin đăng nhập "
+                                    + providerName
+                                    + " không hợp lệ."
                         });
                     }
 
@@ -622,34 +658,49 @@ namespace Website_Giay.Controllers
             JArray providers = firebaseUser != null
                 ? firebaseUser["providerUserInfo"] as JArray
                 : null;
-            bool signedInWithGoogle = providers != null
+            bool signedInWithProvider = providers != null
                 && providers.Any(provider =>
                     string.Equals(
                         (string)provider["providerId"],
-                        "google.com",
+                        providerId,
                         StringComparison.Ordinal));
 
             string email = firebaseUser != null
                 ? (string)firebaseUser["email"]
                 : null;
+            string firebaseUid = firebaseUser != null
+                ? (string)firebaseUser["localId"]
+                : null;
             bool emailVerified = firebaseUser != null
                 && (bool?)firebaseUser["emailVerified"] == true;
+            bool hasVerifiedEmail = emailVerified
+                && !string.IsNullOrWhiteSpace(email)
+                && email.Length <= 150;
 
-            if (!signedInWithGoogle
-                || !emailVerified
-                || string.IsNullOrWhiteSpace(email)
-                || email.Length > 150)
+            if (!signedInWithProvider
+                || string.IsNullOrWhiteSpace(firebaseUid)
+                || firebaseUid.Length > 120
+                || (providerId != "facebook.com" && !hasVerifiedEmail))
             {
                 Response.StatusCode = 401;
                 Response.TrySkipIisCustomErrors = true;
                 return Json(new
                 {
                     success = false,
-                    message = "Tài khoản Google không hợp lệ hoặc email chưa được xác minh."
+                    message = "Tài khoản " + providerName + " không hợp lệ."
                 });
             }
 
-            email = email.Trim().ToLowerInvariant();
+            if (!hasVerifiedEmail)
+            {
+                email = "facebook."
+                    + firebaseUid
+                    + "@facebook.invalid";
+            }
+            else
+            {
+                email = email.Trim().ToLowerInvariant();
+            }
             User user = db.Users.FirstOrDefault(u => u.Email == email);
 
             if (user == null)
@@ -657,7 +708,9 @@ namespace Website_Giay.Controllers
                 string fullName = (string)firebaseUser["displayName"];
                 if (string.IsNullOrWhiteSpace(fullName))
                 {
-                    fullName = email.Split('@')[0];
+                    fullName = providerId == "facebook.com"
+                        ? "Khách hàng Facebook"
+                        : email.Split('@')[0];
                 }
 
                 fullName = fullName.Trim();
@@ -695,7 +748,7 @@ namespace Website_Giay.Controllers
             }
 
             Session.Clear();
-            LuuSession(user, "google");
+            LuuSession(user, sessionProvider);
 
             string redirectUrl = user.Role == "Admin"
                 ? Url.Action("Index", "Admin")

@@ -432,3 +432,32 @@
     font-size: 1rem;
   }
 }
+
+@media (max-width: 991.98px) {
+  body[data-page="home"] #bang-bo-loc.cot-bo-loc {
+    position: static;
+    top: auto;
+    left: auto;
+    width: auto;
+    max-width: none;
+    height: auto;
+    z-index: auto;
+    padding: 0;
+    overflow: visible;
+    transform: none;
+    transition: none;
+    box-shadow: none;
+    border-radius: 0;
+  }
+
+  body[data-page="home"] #bang-bo-loc .hop-bo-loc {
+    padding: 1rem;
+    border: 1px solid #f1f5f9;
+    border-radius: 1rem;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  }
+
+  body[data-page="home"] #nut-mo-bo-loc {
+    display: none;
+  }
+}

@@ -147,10 +147,12 @@
                         <button type="button" class="social-btn" id="google-auth-button" aria-label="Google" title="Đăng nhập bằng Google" data-auth-url="@Url.Action("GoogleLogin", "Account")">
                             <i class="bi bi-google"></i>
                         </button>
-                        <a href="#" class="social-btn" aria-label="Facebook" title="Facebook"><i class="bi bi-facebook"></i></a>
+                        <button type="button" class="social-btn" id="facebook-auth-button" aria-label="Facebook" title="Đăng nhập bằng Facebook" data-auth-url="@Url.Action("FacebookLogin", "Account")">
+                            <i class="bi bi-facebook"></i>
+                        </button>
                         <a href="#" class="social-btn" aria-label="Apple" title="Apple"><i class="bi bi-apple"></i></a>
                     </div>
-                    <span class="client-error" id="google-auth-error" role="alert"></span>
+                    <span class="client-error" id="social-auth-error" role="alert"></span>
                     <p class="switch-mobile">Chưa có tài khoản? <a href="@Url.Action("Register", "Account")" data-auth-switch="register">Đăng ký</a></p>
                 </div>
             }
@@ -184,6 +186,7 @@
         import {
             getAuth,
             GoogleAuthProvider,
+            FacebookAuthProvider,
             signInWithPopup,
             signOut
         } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
@@ -203,8 +206,9 @@
         googleProvider.setCustomParameters({
             prompt: "select_account"
         });
-        const googleButton = document.getElementById("google-auth-button");
-        const googleError = document.getElementById("google-auth-error");
+        const facebookProvider = new FacebookAuthProvider();
+        facebookProvider.addScope("email");
+        const socialError = document.getElementById("social-auth-error");
         const loginForm = document.getElementById("bieu-mau-dang-nhap");
 
         const switchingGoogleAccount =
@@ -214,13 +218,12 @@
             signOut(auth).catch(function () {});
         }
 
-        googleButton.addEventListener("click", async function () {
-            googleButton.disabled = true;
-            googleError.textContent = "";
-            googleError.classList.remove("show");
-
+        async function signInWithProvider(button, provider, providerName) {
+            button.disabled = true;
+            socialError.textContent = "";
+            socialError.classList.remove("show");
             try {
-                const result = await signInWithPopup(auth, googleProvider);
+                const result = await signInWithPopup(auth, provider);
                 const idToken = await result.user.getIdToken();
                 const antiForgeryToken = loginForm.querySelector(
                     'input[name="__RequestVerificationToken"]'
@@ -234,7 +237,7 @@
                     __RequestVerificationToken: antiForgeryToken
                 });
 
-                const response = await fetch(googleButton.dataset.authUrl, {
+                const response = await fetch(button.dataset.authUrl, {
                     method: "POST",
                     credentials: "same-origin",
                     headers: {
@@ -245,18 +248,41 @@
                 const data = await response.json();
 
                 if (!response.ok || !data.success) {
-                    throw new Error(data.message || "Đăng nhập Google thất bại.");
+                    throw new Error(
+                        data.message || "Đăng nhập " + providerName + " thất bại."
+                    );
                 }
 
                 window.location.assign(data.redirectUrl);
             } catch (error) {
-                console.error("Google sign-in failed:", error);
-                googleError.textContent =
-                    error.message || "Đăng nhập Google thất bại. Vui lòng thử lại.";
-                googleError.classList.add("show");
-                googleButton.disabled = false;
+                console.error(providerName + " sign-in failed:", error);
+                socialError.textContent = error.message
+                    || "Đăng nhập " + providerName + " thất bại. Vui lòng thử lại.";
+                socialError.classList.add("show");
+                button.disabled = false;
             }
-        });
+        }
+
+        document.getElementById("google-auth-button").addEventListener(
+            "click",
+            function () {
+                signInWithProvider(
+                    this,
+                    googleProvider,
+                    "Google"
+                );
+            }
+        );
+        document.getElementById("facebook-auth-button").addEventListener(
+            "click",
+            function () {
+                signInWithProvider(
+                    this,
+                    facebookProvider,
+                    "Facebook"
+                );
+            }
+        );
     </script>
 </body>
 </html>

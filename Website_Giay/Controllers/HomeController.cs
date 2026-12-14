@@ -12,7 +12,7 @@ namespace Website_Giay.Controllers
     {
         private ShoeStoreDBEntities db = new ShoeStoreDBEntities();
 
-        public ActionResult Index()
+        public ActionResult Index(string category, string brand, string audience, string price, string size, string color, bool discount = false)
         {
             var model = new HomeViewModel();
 
@@ -38,36 +38,102 @@ namespace Website_Giay.Controllers
                     Description = c.Description
                 }).ToList();
 
-                // Query all active products
-                var productsQuery = db.Products.Include(p => p.Brand).Include(p => p.Category).Where(p => p.IsActive == true);
-                var allProducts = productsQuery.ToList();
+                var activeProductsQuery = db.Products
+                    .Include(p => p.Brand)
+                    .Include(p => p.Category)
+                    .Where(p => p.IsActive == true);
+                var allProductVms = activeProductsQuery.ToList()
+                    .Select(p => MapToItemViewModel(p))
+                    .ToList();
+                var productsQuery = activeProductsQuery;
 
-                model.TotalProducts = allProducts.Count;
+                if (!string.IsNullOrWhiteSpace(category))
+                {
+                    string selectedCategory = category.Trim().ToLower();
+                    productsQuery = productsQuery.Where(p =>
+                        p.Category.CategoryName.ToLower() == selectedCategory
+                        || (p.Category.Slug != null && p.Category.Slug.ToLower() == selectedCategory));
+                }
 
-                // Map to ProductItemViewModel
-                var productVms = allProducts.Select(p => MapToItemViewModel(p)).ToList();
+                if (!string.IsNullOrWhiteSpace(brand))
+                {
+                    string selectedBrand = brand.Trim().ToLower();
+                    productsQuery = productsQuery.Where(p => p.Brand.BrandName.ToLower() == selectedBrand);
+                }
 
+                if (!string.IsNullOrWhiteSpace(audience))
+                {
+                    string selectedAudience = audience.Trim().ToLower();
+                    productsQuery = productsQuery.Where(p =>
+                        p.TargetAudience != null && p.TargetAudience.ToLower() == selectedAudience);
+                }
+
+                switch ((price ?? "").Trim().ToLower())
+                {
+                    case "duoi-2-trieu":
+                        productsQuery = productsQuery.Where(p => p.Price < 2000000m);
+                        break;
+                    case "tu-2-den-3-trieu":
+                        productsQuery = productsQuery.Where(p => p.Price >= 2000000m && p.Price <= 3000000m);
+                        break;
+                    case "tren-3-trieu":
+                        productsQuery = productsQuery.Where(p => p.Price > 3000000m);
+                        break;
+                }
+
+                if (!string.IsNullOrWhiteSpace(size))
+                {
+                    string selectedSize = size.Trim();
+                    productsQuery = productsQuery.Where(p => p.ProductSizes.Any(s => s.SizeValue == selectedSize));
+                }
+
+                if (!string.IsNullOrWhiteSpace(color))
+                {
+                    string selectedColor = color.Trim();
+                    productsQuery = productsQuery.Where(p => p.ProductColors.Any(c => c.ColorName == selectedColor));
+                }
+
+                if (discount)
+                {
+                    productsQuery = productsQuery.Where(p => p.OldPrice > p.Price && p.Price > 0);
+                }
+
+                var productVms = productsQuery.ToList().Select(p => MapToItemViewModel(p)).ToList();
                 model.AllProducts = productVms;
+                model.TotalProducts = productVms.Count;
+
+                ViewBag.ProductSizes = db.ProductSizes
+                    .Where(s => s.Product.IsActive == true)
+                    .Select(s => s.SizeValue)
+                    .Distinct()
+                    .OrderBy(s => s)
+                    .ToList();
+                ViewBag.ProductColors = db.ProductColors
+                    .Where(c => c.Product.IsActive == true)
+                    .Select(c => c.ColorName)
+                    .Distinct()
+                    .OrderBy(c => c)
+                    .ToList();
 
                 // Banner products (featured or selected)
-                model.BannerProducts = productVms.Where(p => p.Id == 1 || p.Id == 2 || p.Id == 11 || p.Id == 3).Take(3).ToList();
+                model.BannerProducts = allProductVms.Where(p => p.Id == 1 || p.Id == 2 || p.Id == 11 || p.Id == 3).Take(3).ToList();
                 if (!model.BannerProducts.Any())
                 {
-                    model.BannerProducts = productVms.Take(3).ToList();
+                    model.BannerProducts = allProductVms.Take(3).ToList();
                 }
 
                 // Flash Deal products (products with discount OldPrice > Price)
-                model.FlashDealProducts = productVms.Where(p => p.HasDiscount).Take(8).ToList();
+                model.FlashDealProducts = allProductVms.Where(p => p.HasDiscount).Take(8).ToList();
                 if (!model.FlashDealProducts.Any())
                 {
-                    model.FlashDealProducts = productVms.Take(6).ToList();
+                    model.FlashDealProducts = allProductVms.Take(6).ToList();
                 }
 
                 // New Arrivals
-                model.NewArrivals = productVms.Where(p => p.Badge != null && p.Badge.ToLower().Contains("new")).Take(8).ToList();
+                model.NewArrivals = allProductVms.Where(p => p.Badge != null && p.Badge.ToLower().Contains("new")).Take(8).ToList();
                 if (!model.NewArrivals.Any())
                 {
-                    model.NewArrivals = productVms.OrderByDescending(p => p.Id).Take(8).ToList();
+                    model.NewArrivals = allProductVms.OrderByDescending(p => p.Id).Take(8).ToList();
                 }
             }
             catch (Exception)

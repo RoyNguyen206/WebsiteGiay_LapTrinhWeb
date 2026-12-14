@@ -295,7 +295,7 @@ namespace Website_Giay.Controllers
         }
 
         // Xóa đơn hàng và các chi tiết liên quan.
-        [HttpPost]
+        [HttpPost]  
         public ActionResult DeleteOrder(int id)
         {
             try
@@ -702,6 +702,15 @@ namespace Website_Giay.Controllers
                 var u = db.Users.Find(id);
                 if (u != null)
                 {
+                    if (db.Orders.Any(order => order.UserId == id))
+                    {
+                        return Json(new
+                        {
+                            success = false,
+                            message = "Không thể xóa khách hàng này vì đã có lịch sử mua hàng trên website. Vui lòng giữ lại tài khoản để bảo toàn lịch sử đơn hàng."
+                        });
+                    }
+
                     db.Users.Remove(u);
                     db.SaveChanges();
                     return Json(new { success = true, message = "Xóa người dùng thành công!" });

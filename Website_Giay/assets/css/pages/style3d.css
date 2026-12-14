@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,800;1,800&display=swap');
 
-/* Bố cục riêng cho thẻ 3D và logo; không tác động home.css */
+/* Bố cục riêng cho thẻ 3D và logo */
 .khu-thuong-hieu .luoi-thuong-hieu-3d {
     display: grid;
     grid-template-columns: repeat(5, 220px);

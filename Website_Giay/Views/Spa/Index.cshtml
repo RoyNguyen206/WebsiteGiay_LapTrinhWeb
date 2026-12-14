@@ -510,17 +510,14 @@
                                               placeholder="VD: Giày bị ố vàng phần đế, cần xử lý mùi...">@Model.Note</textarea>
                                 </div>
 
-                                <div class="col-12">
+                                <div class="col-12" id="booking-voucher-section">
                                     <label class="form-label fw-bold small">Mã ưu đãi dịch vụ</label>
                                     <div class="input-group">
                                         <input type="text" id="booking-voucher" name="Voucher" value="@Model.VoucherCode" class="form-control text-uppercase" placeholder="Nhập mã ưu đãi dịch vụ Spa">
-                                        <button type="submit" name="hanhDong" value="ap-voucher" formnovalidate class="btn btn-success fw-bold px-4">Áp dụng</button>
-                                        @if (!string.IsNullOrWhiteSpace(Model.VoucherCode) || Model.EstimatedDiscount > 0m)
-                                        {
-                                            <button type="submit" name="hanhDong" value="bo-voucher" formnovalidate class="btn btn-outline-secondary" title="Bỏ mã">
-                                                <i class="bi bi-x-lg"></i>
-                                            </button>
-                                        }
+                                        <button type="submit" name="hanhDong" value="ap-voucher" formaction="@Url.Action("Book", "Spa")#booking-voucher-section" formnovalidate class="btn btn-success fw-bold px-4">Áp dụng</button>
+                                        <button type="submit" name="hanhDong" value="bo-voucher" formaction="@Url.Action("Book", "Spa")#booking-voucher-section" formnovalidate class="btn btn-outline-secondary @(string.IsNullOrWhiteSpace(Model.VoucherCode) && Model.EstimatedDiscount <= 0m ? "d-none" : "")" title="Bỏ mã">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
                                     </div>
                                     @if (Model.AvailableVouchers.Any())
                                     {
@@ -528,47 +525,49 @@
                                             <span class="small text-secondary fw-bold">Mã gợi ý:</span>
                                             @foreach (var v in Model.AvailableVouchers)
                                             {
-                                                <button type="submit" name="hanhDong" value="chon-voucher:@v.Code" formnovalidate class="spa-voucher-chip" title="@v.Description">@v.Code (@Website_Giay.Services.VoucherService.DinhDangNhanNgan(v))</button>
+                                                <button type="submit" name="hanhDong" value="chon-voucher:@v.Code" formaction="@Url.Action("Book", "Spa")#booking-voucher-section" formnovalidate class="spa-voucher-chip" title="@v.Description">@v.Code (@Website_Giay.Services.VoucherService.DinhDangNhanNgan(v))</button>
                                             }
                                         </div>
                                     }
-                                    @if (!string.IsNullOrWhiteSpace(Model.VoucherMessage))
-                                    {
-                                        <div class="alert @(Model.VoucherSuccess ? "alert-success" : "alert-danger") py-2 px-3 small mt-2 mb-0">@Model.VoucherMessage</div>
-                                    }
+                                    <div id="booking-voucher-message" class="alert @(Model.VoucherSuccess ? "alert-success" : "alert-danger") py-2 px-3 small mt-2 mb-0 @(string.IsNullOrWhiteSpace(Model.VoucherMessage) ? "d-none" : "")" role="status">@Model.VoucherMessage</div>
                                 </div>
 
                                 <div class="col-12">
                                     <div class="spa-summary-box">
                                         <div class="d-flex justify-content-between align-items-center mb-2">
                                             <span class="small fw-bold text-uppercase text-secondary">Báo giá dự kiến</span>
-                                            <button type="submit" name="hanhDong" value="tinh-gia" formnovalidate class="btn btn-sm btn-outline-success rounded-pill fw-bold">
-                                                <i class="bi bi-calculator me-1"></i>Tính lại dự kiến
-                                            </button>
                                         </div>
                                         <div class="d-flex justify-content-between small mb-1">
                                             <span class="text-secondary">Giá dịch vụ:</span>
-                                            <strong>@Model.EstimatedBase.ToString("N0")đ</strong>
+                                            <strong id="booking-estimated-base">@Model.EstimatedBase.ToString("N0")đ</strong>
                                         </div>
                                         <div class="d-flex justify-content-between small mb-1">
                                             <span class="text-secondary">Phụ phí chất liệu:</span>
-                                            <strong>@Model.EstimatedMaterialExtra.ToString("N0")đ</strong>
+                                            <strong id="booking-estimated-material-extra">@Model.EstimatedMaterialExtra.ToString("N0")đ</strong>
                                         </div>
                                         <div class="d-flex justify-content-between small mb-1">
                                             <span class="text-secondary">Phí nhận giày:</span>
-                                            <strong>@Model.EstimatedPickupLabel</strong>
+                                            <strong id="booking-estimated-pickup">@Model.EstimatedPickupLabel</strong>
                                         </div>
                                         @if (Model.EstimatedDiscount > 0m)
                                         {
-                                            <div class="d-flex justify-content-between small text-success fw-bold mb-1">
-                                                <span>Giảm giá (@Model.AppliedVoucherCode):</span>
-                                                <span>-@Model.EstimatedDiscount.ToString("N0")đ</span>
+                                            <div id="booking-voucher-discount" class="d-flex justify-content-between small text-success fw-bold mb-1">
+                                                <span>Giảm giá (<span id="booking-voucher-discount-code">@Model.AppliedVoucherCode</span>):</span>
+                                                <span>-<span id="booking-voucher-discount-amount">@Model.EstimatedDiscount.ToString("N0")</span>đ</span>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div id="booking-voucher-discount" class="d-none d-flex justify-content-between small text-success fw-bold mb-1">
+                                                <span>Giảm giá (<span id="booking-voucher-discount-code"></span>):</span>
+                                                <span>-<span id="booking-voucher-discount-amount">0</span>đ</span>
                                             </div>
                                         }
                                         <div class="d-flex justify-content-between align-items-center border-top pt-2 mt-2">
                                             <span class="fw-bold">TỔNG DỰ KIẾN:</span>
-                                            <strong class="fs-4 text-success fw-bolder">@Model.EstimatedTotal.ToString("N0")đ</strong>
+                                            <strong id="booking-estimated-total" class="fs-4 text-success fw-bolder">@Model.EstimatedTotal.ToString("N0")đ</strong>
                                         </div>
+                                        <div id="booking-estimate-error" class="small text-danger mt-2 d-none" role="status"></div>
                                     </div>
                                 </div>
 
@@ -674,3 +673,7 @@
         </div>
     </section>
 </div>
+
+@section scripts {
+    <script src="@Url.Content("~/assets/js/pages/spa.js?v=20261214-3")"></script>
+}

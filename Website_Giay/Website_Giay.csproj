@@ -324,6 +324,7 @@
     <Content Include="assets\js\pages\product-detail.js" />
     <Content Include="assets\js\pages\products.js" />
     <Content Include="assets\js\pages\profile.js" />
+    <Content Include="assets\js\pages\spa.js" />
     <Content Include="assets\js\pages\vanilla-tilt.js" />
     <Content Include="Content\bootstrap-grid.css" />
     <Content Include="Content\bootstrap-grid.min.css" />

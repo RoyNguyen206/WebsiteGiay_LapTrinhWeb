@@ -1,4 +1,4 @@
-﻿let danhSachSanPham = defaultProducts.slice();
+let danhSachSanPham = defaultProducts.slice();
 
 const khoaLuuTru = {
     gioHang: "soleStyleGioHang",
@@ -611,9 +611,11 @@ function kiemTraLuaChon() {
 function themVaoGioHang(sanPham, soLuong, mauSac = luaChonMau, kichThuoc = luaChonSize) {
     if (!nguoiDungDangXacThuc) {
         const nutGioHang = document.querySelector("#nut-mo-gio-hang");
-        alert("Vui lòng đăng nhập để mua sản phẩm.");
-        if (nutGioHang?.dataset.loginUrl) {
-            window.location.href = nutGioHang.dataset.loginUrl;
+        const url = nutGioHang?.dataset.loginUrl;
+        if (window.hienHopThoaiDangNhap) {
+            window.hienHopThoaiDangNhap("Vui lòng đăng nhập để mua sản phẩm.", url);
+        } else if (url) {
+            window.location.href = url;
         }
         return;
     }
@@ -650,8 +652,11 @@ function themNhanhVaoGio(maSanPham) {
         .then((response) => response.json())
         .then((data) => {
             if (data.requiresLogin) {
-                alert(data.message);
-                window.location.href = data.loginUrl;
+                if (window.hienHopThoaiDangNhap) {
+                    window.hienHopThoaiDangNhap(data.message, data.loginUrl);
+                } else {
+                    window.location.href = data.loginUrl;
+                }
                 return;
             }
             if (!data.success) {
@@ -1266,8 +1271,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Chưa đăng nhập thì yêu cầu đăng nhập
         if (config.favoriteAuth !== "true") {
-            alert("Vui lòng đăng nhập để lưu sản phẩm yêu thích.");
-            location.href = config.favoriteLoginUrl;
+            if (window.hienHopThoaiDangNhap) {
+                window.hienHopThoaiDangNhap("Vui lòng đăng nhập để lưu sản phẩm yêu thích.", config.favoriteLoginUrl);
+            } else {
+                location.href = config.favoriteLoginUrl;
+            }
             return;
         }
 

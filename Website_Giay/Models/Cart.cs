@@ -155,7 +155,7 @@ namespace Website_Giay.Models
             return 1;
         }
 
-        // Cập nhật số lượng trực tiếp (dùng cho nút nhập/tăng/giảm AJAX)
+        // Cập nhật số lượng trực tiếp
         public int CapNhatSoLuong(int id, string color, string size, int quantity)
         {
             CartItem sp = TimSanPham(id, color, size);

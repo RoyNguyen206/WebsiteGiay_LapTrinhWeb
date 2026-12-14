@@ -103,7 +103,7 @@
                             </label>
                         </div>
 
-                        <div id="payos-info-box" class="payment-extra @(Model.PaymentMethod == "PayOS" ? "" : "d-none")">
+                        <div id="payos-info-box" class="payment-extra mt-3">
                             <div class="d-flex align-items-start gap-2">
                                 <i class="bi bi-shield-check text-primary fs-5"></i>
                                 <div>
@@ -167,8 +167,13 @@
                                 <label class="form-label fw-bold small mb-1"><i class="bi bi-ticket-perforated me-1 text-danger"></i>Mã giảm giá</label>
                                 <div class="input-group">
                                     @Html.TextBoxFor(m => m.VoucherCode, new { id = "checkoutVoucherCode", @class = "form-control text-uppercase", placeholder = "Nhập mã giảm giá", autocomplete = "off" })
-                                    <button type="button" class="btn btn-dark fw-bold" id="btnApplyVoucher">Áp dụng</button>
-                                    <button type="button" class="btn btn-outline-secondary d-none" id="btnRemoveVoucher" title="Bỏ mã"><i class="bi bi-x-lg"></i></button>
+                                    <button type="submit" name="hanhDong" value="ap-voucher" formnovalidate class="btn btn-dark fw-bold">Áp dụng</button>
+                                    @if (!string.IsNullOrWhiteSpace(Model.VoucherCode) || Model.DiscountAmount > 0m)
+                                    {
+                                        <button type="submit" name="hanhDong" value="bo-voucher" formnovalidate class="btn btn-outline-secondary" title="Bỏ mã">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    }
                                 </div>
                                 @if (Model.AvailableVouchers != null && Model.AvailableVouchers.Any())
                                 {
@@ -176,29 +181,36 @@
                                         <span class="small text-secondary">Gợi ý:</span>
                                         @foreach (var v in Model.AvailableVouchers)
                                         {
-                                            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill py-0 px-2 checkout-voucher-chip"
-                                                    data-code="@v.Code" title="@v.Description">
+                                            <button type="submit" name="hanhDong" value="chon-voucher:@v.Code" formnovalidate
+                                                    class="btn btn-sm btn-outline-danger rounded-pill py-0 px-2"
+                                                    title="@v.Description">
                                                 @v.Code (@Website_Giay.Services.VoucherService.DinhDangNhanNgan(v))
                                             </button>
                                         }
                                     </div>
                                 }
-                                <div id="checkoutVoucherFeedback" class="alert py-2 px-3 small mt-2 mb-0 d-none"></div>
+                                @if (ViewBag.VoucherMessage != null)
+                                {
+                                    bool okVoucher = ViewBag.VoucherSuccess != null && (bool)ViewBag.VoucherSuccess;
+                                    <div class="alert @(okVoucher ? "alert-success" : "alert-danger") py-2 px-3 small mt-2 mb-0">@ViewBag.VoucherMessage</div>
+                                }
                             </div>
 
-                            <div id="checkoutDiscountRow" class="justify-content-between mb-3 text-success fw-bold @(Model.DiscountAmount > 0 ? "d-flex" : "d-none")">
-                                <span>Giảm giá (<span id="checkoutDiscountCode">@Model.VoucherCode</span>):</span>
-                                <span id="checkoutDiscountAmount">-@Model.DiscountAmount.ToString("N0")đ</span>
-                            </div>
+                            if (Model.DiscountAmount > 0m)
+                            {
+                                <div id="checkoutDiscountRow" class="d-flex justify-content-between mb-3 text-success fw-bold">
+                                    <span>Giảm giá (@Model.VoucherCode):</span>
+                                    <span>-@Model.DiscountAmount.ToString("N0")đ</span>
+                                </div>
+                            }
 
                             <div class="d-flex justify-content-between align-items-center pt-3 border-top mb-4">
                                 <span class="fs-5 fw-bold">Tổng thanh toán:</span>
                                 <strong id="checkoutTotalAmount" class="fs-3 text-danger fw-bolder">@Math.Max(0m, Model.Cart.TongThanhToan() - Model.DiscountAmount).ToString("N0")đ</strong>
                             </div>
 
-                            <button id="submitOrderBtn" type="submit" class="btn btn-danger btn-lg w-100 py-3 fw-bold rounded-pill shadow-sm">
-                                <i class="bi bi-shield-lock me-2"></i>
-                                <span id="submitOrderText">@(Model.PaymentMethod == "PayOS" ? "Thanh toán qua PayOS" : "Xác nhận đặt hàng")</span>
+                            <button id="submitOrderBtn" type="submit" name="hanhDong" value="dat-hang" class="btn btn-danger btn-lg w-100 py-3 fw-bold rounded-pill shadow-sm">
+                                <i class="bi bi-shield-lock me-2"></i>Xác nhận đặt hàng / Thanh toán
                             </button>
                         }
                         else
@@ -212,94 +224,3 @@
         }
     </div>
 </main>
-
-@section scripts {
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            const radios = document.querySelectorAll('input[name="PaymentMethod"]');
-            const payosBox = document.getElementById("payos-info-box");
-            const btnText = document.getElementById("submitOrderText");
-
-            function syncPaymentUI() {
-                const selected = document.querySelector('input[name="PaymentMethod"]:checked');
-                const isPayOS = selected && selected.value === "PayOS";
-                if (payosBox) payosBox.classList.toggle("d-none", !isPayOS);
-                if (btnText) btnText.textContent = isPayOS ? "Thanh toán qua PayOS" : "Xác nhận đặt hàng";
-            }
-
-            radios.forEach(r => r.addEventListener("change", syncPaymentUI));
-            syncPaymentUI();
-
-            // ===== MÃ GIẢM GIÁ (kiểm tra từ CSDL qua /Cart/ApplyVoucher) =====
-            const voucherInput = document.getElementById("checkoutVoucherCode");
-            const btnApply = document.getElementById("btnApplyVoucher");
-            const btnRemove = document.getElementById("btnRemoveVoucher");
-            const feedback = document.getElementById("checkoutVoucherFeedback");
-            const discountRow = document.getElementById("checkoutDiscountRow");
-            const discountCode = document.getElementById("checkoutDiscountCode");
-            const discountAmt = document.getElementById("checkoutDiscountAmount");
-            const totalEl = document.getElementById("checkoutTotalAmount");
-            const baseTotal = @Model.Cart.TongThanhToan().ToString(System.Globalization.CultureInfo.InvariantCulture);
-
-            function fmt(n) {
-                return new Intl.NumberFormat("vi-VN").format(Math.max(0, Math.round(n))) + "đ";
-            }
-
-            function showFeedback(msg, ok) {
-                if (!feedback) return;
-                feedback.classList.remove("d-none", "alert-success", "alert-danger");
-                feedback.classList.add(ok ? "alert-success" : "alert-danger");
-                feedback.textContent = msg;
-            }
-
-            function resetVoucher(msg) {
-                if (voucherInput) voucherInput.value = "";
-                discountRow?.classList.add("d-none");
-                discountRow?.classList.remove("d-flex");
-                btnRemove?.classList.add("d-none");
-                if (totalEl) totalEl.textContent = fmt(baseTotal);
-                if (msg) showFeedback(msg, false); else feedback?.classList.add("d-none");
-            }
-
-            function applyVoucher(code) {
-                code = (code || voucherInput?.value || "").trim().toUpperCase();
-                if (!code) { showFeedback("Vui lòng nhập mã giảm giá.", false); return; }
-
-                fetch("@Url.Action("ApplyVoucher", "Cart")", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
-                    body: new URLSearchParams({ code: code }).toString()
-                })
-                .then(r => r.json())
-                .then(data => {
-                    if (!data || !data.success) {
-                        resetVoucher((data && data.message) || "Mã giảm giá không hợp lệ.");
-                        return;
-                    }
-                    if (voucherInput) voucherInput.value = data.code;
-                    if (discountCode) discountCode.textContent = data.code;
-                    if (discountAmt) discountAmt.textContent = "-" + fmt(data.discountAmount);
-                    discountRow?.classList.remove("d-none");
-                    discountRow?.classList.add("d-flex");
-                    btnRemove?.classList.remove("d-none");
-                    if (totalEl) totalEl.textContent = fmt(data.totalAmount);
-                    showFeedback(data.message, true);
-                })
-                .catch(() => showFeedback("Không thể kiểm tra mã lúc này, vui lòng thử lại.", false));
-            }
-
-            btnApply?.addEventListener("click", () => applyVoucher());
-            btnRemove?.addEventListener("click", () => resetVoucher());
-            voucherInput?.addEventListener("keydown", e => {
-                if (e.key === "Enter") { e.preventDefault(); applyVoucher(); }
-            });
-            document.querySelectorAll(".checkout-voucher-chip").forEach(chip => {
-                chip.addEventListener("click", () => applyVoucher(chip.dataset.code));
-            });
-
-            if (voucherInput && voucherInput.value.trim()) {
-                btnRemove?.classList.remove("d-none");
-            }
-        });
-    </script>
-}

@@ -43,21 +43,13 @@ namespace Website_Giay.Services
     {
         public bool Success { get; set; }
         public string Message { get; set; }
-        public string Code { get; set; }
         public string CheckoutUrl { get; set; }
-        public string QrCode { get; set; }
-        public string PaymentLinkId { get; set; }
-        public long OrderCode { get; set; }
     }
 
     public class PayOSPaymentInfoResult
     {
         public bool Success { get; set; }
-        public string Message { get; set; }
         public string Status { get; set; }
-        public int Amount { get; set; }
-        public int AmountPaid { get; set; }
-        public long OrderCode { get; set; }
     }
 
     public class PayOSService
@@ -191,12 +183,8 @@ namespace Website_Giay.Services
                         return new PayOSCreatePaymentResult
                         {
                             Success = true,
-                            Code = code,
                             Message = string.IsNullOrWhiteSpace(desc) ? "Tạo link thanh toán PayOS thành công." : desc,
-                            CheckoutUrl = data["checkoutUrl"] != null ? data["checkoutUrl"].ToString() : null,
-                            QrCode = data["qrCode"] != null ? data["qrCode"].ToString() : null,
-                            PaymentLinkId = data["paymentLinkId"] != null ? data["paymentLinkId"].ToString() : null,
-                            OrderCode = request.OrderCode
+                            CheckoutUrl = data["checkoutUrl"] != null ? data["checkoutUrl"].ToString() : null
                         };
                     }
 
@@ -207,7 +195,6 @@ namespace Website_Giay.Services
                     return new PayOSCreatePaymentResult
                     {
                         Success = false,
-                        Code = code,
                         Message = loi
                     };
                 }
@@ -219,11 +206,7 @@ namespace Website_Giay.Services
         {
             if (!IsConfigured)
             {
-                return new PayOSPaymentInfoResult
-                {
-                    Success = false,
-                    Message = "Chưa cấu hình PayOS trong Web.config."
-                };
+                return new PayOSPaymentInfoResult { Success = false };
             }
 
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
@@ -240,41 +223,23 @@ namespace Website_Giay.Services
                     JObject json = DocChuoiJson(responseText);
 
                     string code = "";
-                    string desc = "";
                     JToken data = null;
                     if (json != null)
                     {
                         if (json["code"] != null) code = json["code"].ToString();
-                        if (json["desc"] != null) desc = json["desc"].ToString();
                         data = json["data"];
                     }
 
                     if (response.IsSuccessStatusCode && code == "00" && data != null)
                     {
-                        int amount = data["amount"] != null ? (data["amount"].Value<int?>() ?? 0) : 0;
-                        int amountPaid = data["amountPaid"] != null ? (data["amountPaid"].Value<int?>() ?? 0) : 0;
-
                         return new PayOSPaymentInfoResult
                         {
                             Success = true,
-                            OrderCode = orderCode,
-                            Status = data["status"] != null ? data["status"].ToString() : null,
-                            Amount = amount,
-                            AmountPaid = amountPaid,
-                            Message = desc
+                            Status = data["status"] != null ? data["status"].ToString() : null
                         };
                     }
 
-                    string loi = !string.IsNullOrWhiteSpace(desc)
-                        ? desc
-                        : ("Không truy vấn được giao dịch PayOS (HTTP " + (int)response.StatusCode + ").");
-
-                    return new PayOSPaymentInfoResult
-                    {
-                        Success = false,
-                        OrderCode = orderCode,
-                        Message = loi
-                    };
+                    return new PayOSPaymentInfoResult { Success = false };
                 }
             }
         }

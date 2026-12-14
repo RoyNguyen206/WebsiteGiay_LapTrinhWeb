@@ -21,7 +21,6 @@ namespace Website_Giay.Services
         public string Name { get; set; }
         public string Brand { get; set; }
         public string Price { get; set; }
-        public string OldPrice { get; set; }
         public string Image { get; set; }
         public string Url { get; set; }
     }
@@ -354,7 +353,6 @@ namespace Website_Giay.Services
                         card.Name = p.ProductName;
                         card.Brand = p.Brand != null ? p.Brand.BrandName : "SoleStyle";
                         card.Price = p.Price.ToString("N0") + "đ";
-                        card.OldPrice = (p.OldPrice > p.Price && p.OldPrice > 0) ? (p.OldPrice.ToString("N0") + "đ") : null;
                         card.Image = !string.IsNullOrWhiteSpace(p.ImageUrl) ? p.ImageUrl : "~/assets/img/default.png";
                         card.Url = "/Product/Detail/" + p.ProductId;
                         cards.Add(card);

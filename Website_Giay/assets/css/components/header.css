@@ -23,7 +23,7 @@
 
 .dau-trang-cua-hang {
   position: relative;
-  z-index: 30;
+  z-index: 1025;
   background: #fff;
 }
 
@@ -43,7 +43,7 @@
 }
 
 .thanh-dieu-huong {
-  z-index: 1030;
+  z-index: 1020;
 }
 
 .logo-cua-hang {

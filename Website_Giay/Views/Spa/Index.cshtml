@@ -63,10 +63,11 @@
                         @{ var heroVoucher = Model.AvailableVouchers.FirstOrDefault(); }
                         @if (heroVoucher != null)
                         {
-                            <button type="button" onclick="copySpaCoupon('@heroVoucher.Code')" class="btn btn-spa-coupon d-inline-flex align-items-center gap-2">
+                            <a href="@Url.Action("Index", "Spa", new { service = Model.SelectedServiceCode, voucher = heroVoucher.Code })#booking-section"
+                               class="btn btn-spa-coupon d-inline-flex align-items-center gap-2">
                                 <i class="bi bi-gift"></i>
                                 <span>Mã: @heroVoucher.Code (@Website_Giay.Services.VoucherService.DinhDangNhanNgan(heroVoucher))</span>
-                            </button>
+                            </a>
                         }
                     </div>
 
@@ -230,11 +231,10 @@
                                 <span class="small fw-bold text-secondary">
                                     <i class="bi bi-clock text-success me-1"></i>@svc.Duration
                                 </span>
-                                <button type="button"
-                                        class="btn btn-sm btn-outline-success rounded-pill fw-bold px-3"
-                                        onclick="selectSpaService('@svc.ServiceCode')">
+                                <a href="@Url.Action("Index", "Spa", new { service = svc.ServiceCode, voucher = Model.VoucherCode })#booking-section"
+                                   class="btn btn-sm btn-outline-success rounded-pill fw-bold px-3">
                                     Đặt dịch vụ <i class="bi bi-arrow-right ms-1"></i>
-                                </button>
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -303,9 +303,10 @@
                             <li><i class="bi bi-check-circle-fill text-success me-2"></i>Làm sạch dây &amp; lót giày</li>
                             <li><i class="bi bi-check-circle-fill text-success me-2"></i>Phủ Nano chống bẩn cơ bản</li>
                         </ul>
-                        <button type="button" onclick="selectSpaService('SVC-CLEAN')" class="btn btn-outline-dark w-100 rounded-pill fw-bold py-2">
+                        <a href="@Url.Action("Index", "Spa", new { service = "SVC-CLEAN", voucher = Model.VoucherCode })#booking-section"
+                           class="btn btn-outline-dark w-100 rounded-pill fw-bold py-2">
                             Chọn gói Basic
-                        </button>
+                        </a>
                     </div>
                 </div>
 
@@ -325,9 +326,10 @@
                             <li><i class="bi bi-check-circle-fill text-success me-2"></i>Sơn phủ lại màu gốc nhẹ</li>
                             <li><i class="bi bi-check-circle-fill text-success me-2"></i>Bảo hành 6 tháng lớp Nano</li>
                         </ul>
-                        <button type="button" onclick="selectSpaService('SVC-LEATHER')" class="btn btn-spa-primary w-100 rounded-pill py-2">
+                        <a href="@Url.Action("Index", "Spa", new { service = "SVC-LEATHER", voucher = Model.VoucherCode })#booking-section"
+                           class="btn btn-spa-primary w-100 rounded-pill py-2">
                             Chọn gói Pro
-                        </button>
+                        </a>
                     </div>
                 </div>
 
@@ -345,9 +347,10 @@
                             <li><i class="bi bi-check-circle-fill text-success me-2"></i>Phục hồi da bong tróc</li>
                             <li><i class="bi bi-check-circle-fill text-success me-2"></i>Phủ Nano &amp; bảo hành 12 tháng</li>
                         </ul>
-                        <button type="button" onclick="selectSpaService('SVC-PREMIUM')" class="btn btn-outline-dark w-100 rounded-pill fw-bold py-2">
+                        <a href="@Url.Action("Index", "Spa", new { service = "SVC-PREMIUM", voucher = Model.VoucherCode })#booking-section"
+                           class="btn btn-outline-dark w-100 rounded-pill fw-bold py-2">
                             Chọn gói Premium
-                        </button>
+                        </a>
                     </div>
                 </div>
             </div>
@@ -426,13 +429,22 @@
                             </div>
                         </div>
 
-                        <div id="spa-booking-success" class="alert alert-success d-none mb-4">
-                            <div class="fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i>Đặt lịch thành công! Mã phiếu: <span id="spa-result-code"></span></div>
-                            <div class="small" id="spa-result-message"></div>
-                        </div>
-
-                        @using (Html.BeginForm("Book", "Spa", FormMethod.Post, new { id = "spa-booking-form", data_validate_url = Url.Action("ValidateVoucher", "Spa") }))
+                        @if (TempData["SpaSuccessCode"] != null)
                         {
+                            <div id="spa-booking-success" class="alert alert-success mb-4">
+                                <div class="fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i>Đặt lịch thành công! Mã phiếu: <span>@TempData["SpaSuccessCode"]</span></div>
+                                <div class="small">@TempData["SpaSuccessMessage"]</div>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(Model.BookingError))
+                        {
+                            <div class="alert alert-danger mb-4">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>@Model.BookingError
+                            </div>
+                        }
+
+                        <form action="@Url.Action("Book", "Spa")#booking-section" method="post" id="spa-booking-form">
                             @Html.AntiForgeryToken()
 
                             <div class="row g-3">
@@ -457,10 +469,11 @@
                                 <div class="col-md-6">
                                     <label class="form-label fw-bold small">Dịch vụ Spa <span class="text-danger">*</span></label>
                                     <select id="booking-service" name="ServiceCode" required class="form-select py-2">
-                                        <option value="" data-price="0">-- Chọn dịch vụ --</option>
+                                        <option value="">-- Chọn dịch vụ --</option>
                                         @foreach (var svc in Model.Services)
                                         {
-                                            <option value="@svc.ServiceCode" data-price="@svc.Price">
+                                            bool dangChon = string.Equals(Model.SelectedServiceCode, svc.ServiceCode, StringComparison.OrdinalIgnoreCase);
+                                            <option value="@svc.ServiceCode" selected="@(dangChon ? "selected" : null)">
                                                 @svc.ServiceName (@(svc.Price > 0 ? svc.Price.ToString("N0") + "đ" : "Miễn phí"))
                                             </option>
                                         }
@@ -470,42 +483,44 @@
                                 <div class="col-md-6">
                                     <label class="form-label fw-bold small">Chất liệu giày</label>
                                     <select id="booking-material" name="Material" class="form-select py-2">
-                                        <option value="canvas" data-mult="1">Vải / Canvas (chuẩn)</option>
-                                        <option value="leather" data-mult="1.1">Da trơn / Da PU (+10%)</option>
-                                        <option value="suede" data-mult="1.15">Da lộn / Nubuck (+15%)</option>
-                                        <option value="premium-leather" data-mult="1.2">Da thật cao cấp (+20%)</option>
+                                        <option value="canvas" selected="@(Model.SelectedMaterial == "canvas" ? "selected" : null)">Vải / Canvas (chuẩn)</option>
+                                        <option value="leather" selected="@(Model.SelectedMaterial == "leather" ? "selected" : null)">Da trơn / Da PU (+10%)</option>
+                                        <option value="suede" selected="@(Model.SelectedMaterial == "suede" ? "selected" : null)">Da lộn / Nubuck (+15%)</option>
+                                        <option value="premium-leather" selected="@(Model.SelectedMaterial == "premium-leather" ? "selected" : null)">Da thật cao cấp (+20%)</option>
                                     </select>
                                 </div>
 
                                 <div class="col-md-6">
                                     <label class="form-label fw-bold small">Số lượng đôi</label>
-                                    <div class="input-group">
-                                        <button type="button" class="btn btn-outline-secondary" onclick="changeSpaQty(-1)">-</button>
-                                        <input type="number" id="booking-qty" name="Quantity" value="1" min="1" max="20" readonly class="form-control text-center fw-bold bg-white">
-                                        <button type="button" class="btn btn-outline-secondary" onclick="changeSpaQty(1)">+</button>
-                                    </div>
+                                    <input type="number" id="booking-qty" name="Quantity" value="@Model.Quantity" min="1" max="20" class="form-control py-2 fw-bold">
                                 </div>
 
                                 <div class="col-md-6">
                                     <label class="form-label fw-bold small">Hình thức nhận giày</label>
                                     <select id="booking-pickup" name="Pickup" class="form-select py-2">
-                                        <option value="pickup-free">Shipper tận nhà (Miễn phí)</option>
-                                        <option value="pickup-paid">Hỏa tốc nội thành (+40.000đ)</option>
-                                        <option value="dropoff">Tự mang đến cửa hàng (-30.000đ)</option>
+                                        <option value="pickup-free" selected="@(Model.SelectedPickup == "pickup-free" ? "selected" : null)">Shipper tận nhà (Miễn phí)</option>
+                                        <option value="pickup-paid" selected="@(Model.SelectedPickup == "pickup-paid" ? "selected" : null)">Hỏa tốc nội thành (+40.000đ)</option>
+                                        <option value="dropoff" selected="@(Model.SelectedPickup == "dropoff" ? "selected" : null)">Tự mang đến cửa hàng (-30.000đ)</option>
                                     </select>
                                 </div>
 
                                 <div class="col-12">
                                     <label class="form-label fw-bold small">Ghi chú tình trạng giày</label>
                                     <textarea id="booking-note" name="Note" rows="2" class="form-control"
-                                              placeholder="VD: Giày bị ố vàng phần đế, cần xử lý mùi..."></textarea>
+                                              placeholder="VD: Giày bị ố vàng phần đế, cần xử lý mùi...">@Model.Note</textarea>
                                 </div>
 
                                 <div class="col-12">
                                     <label class="form-label fw-bold small">Mã ưu đãi dịch vụ</label>
                                     <div class="input-group">
-                                        <input type="text" id="booking-voucher" name="Voucher" class="form-control text-uppercase" placeholder="Nhập mã ưu đãi dịch vụ Spa">
-                                        <button type="button" class="btn btn-success fw-bold px-4" onclick="applySpaVoucher()">Áp dụng</button>
+                                        <input type="text" id="booking-voucher" name="Voucher" value="@Model.VoucherCode" class="form-control text-uppercase" placeholder="Nhập mã ưu đãi dịch vụ Spa">
+                                        <button type="submit" name="hanhDong" value="ap-voucher" formnovalidate class="btn btn-success fw-bold px-4">Áp dụng</button>
+                                        @if (!string.IsNullOrWhiteSpace(Model.VoucherCode) || Model.EstimatedDiscount > 0m)
+                                        {
+                                            <button type="submit" name="hanhDong" value="bo-voucher" formnovalidate class="btn btn-outline-secondary" title="Bỏ mã">
+                                                <i class="bi bi-x-lg"></i>
+                                            </button>
+                                        }
                                     </div>
                                     @if (Model.AvailableVouchers.Any())
                                     {
@@ -513,45 +528,57 @@
                                             <span class="small text-secondary fw-bold">Mã gợi ý:</span>
                                             @foreach (var v in Model.AvailableVouchers)
                                             {
-                                                <button type="button" class="spa-voucher-chip" title="@v.Description" onclick="applySpaVoucher('@v.Code')">@v.Code (@Website_Giay.Services.VoucherService.DinhDangNhanNgan(v))</button>
+                                                <button type="submit" name="hanhDong" value="chon-voucher:@v.Code" formnovalidate class="spa-voucher-chip" title="@v.Description">@v.Code (@Website_Giay.Services.VoucherService.DinhDangNhanNgan(v))</button>
                                             }
                                         </div>
                                     }
-                                    <div id="voucher-feedback" class="alert py-2 px-3 small mt-2 mb-0 d-none"></div>
+                                    @if (!string.IsNullOrWhiteSpace(Model.VoucherMessage))
+                                    {
+                                        <div class="alert @(Model.VoucherSuccess ? "alert-success" : "alert-danger") py-2 px-3 small mt-2 mb-0">@Model.VoucherMessage</div>
+                                    }
                                 </div>
 
                                 <div class="col-12">
                                     <div class="spa-summary-box">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <span class="small fw-bold text-uppercase text-secondary">Báo giá dự kiến</span>
+                                            <button type="submit" name="hanhDong" value="tinh-gia" formnovalidate class="btn btn-sm btn-outline-success rounded-pill fw-bold">
+                                                <i class="bi bi-calculator me-1"></i>Tính lại dự kiến
+                                            </button>
+                                        </div>
                                         <div class="d-flex justify-content-between small mb-1">
                                             <span class="text-secondary">Giá dịch vụ:</span>
-                                            <strong id="summary-base">0đ</strong>
+                                            <strong>@Model.EstimatedBase.ToString("N0")đ</strong>
                                         </div>
                                         <div class="d-flex justify-content-between small mb-1">
                                             <span class="text-secondary">Phụ phí chất liệu:</span>
-                                            <strong id="summary-material">0đ</strong>
+                                            <strong>@Model.EstimatedMaterialExtra.ToString("N0")đ</strong>
                                         </div>
                                         <div class="d-flex justify-content-between small mb-1">
                                             <span class="text-secondary">Phí nhận giày:</span>
-                                            <strong id="summary-pickup">Miễn phí</strong>
+                                            <strong>@Model.EstimatedPickupLabel</strong>
                                         </div>
-                                        <div id="summary-voucher-row" class="d-none justify-content-between small text-success fw-bold mb-1">
-                                            <span>Giảm giá (<span id="summary-voucher-code"></span>):</span>
-                                            <span id="summary-voucher">0đ</span>
-                                        </div>
+                                        @if (Model.EstimatedDiscount > 0m)
+                                        {
+                                            <div class="d-flex justify-content-between small text-success fw-bold mb-1">
+                                                <span>Giảm giá (@Model.AppliedVoucherCode):</span>
+                                                <span>-@Model.EstimatedDiscount.ToString("N0")đ</span>
+                                            </div>
+                                        }
                                         <div class="d-flex justify-content-between align-items-center border-top pt-2 mt-2">
                                             <span class="fw-bold">TỔNG DỰ KIẾN:</span>
-                                            <strong id="summary-total" class="fs-4 text-success fw-bolder">0đ</strong>
+                                            <strong class="fs-4 text-success fw-bolder">@Model.EstimatedTotal.ToString("N0")đ</strong>
                                         </div>
                                     </div>
                                 </div>
 
                                 <div class="col-12">
-                                    <button id="btn-submit-spa" type="submit" class="btn btn-spa-primary w-100 py-3">
+                                    <button id="btn-submit-spa" type="submit" name="hanhDong" value="dat-lich" class="btn btn-spa-primary w-100 py-3">
                                         <i class="bi bi-send-fill me-2"></i>XÁC NHẬN ĐẶT LỊCH SPA
                                     </button>
                                 </div>
                             </div>
-                        }
+                        </form>
                     </div>
                 </div>
             </div>
@@ -566,7 +593,7 @@
                 <div class="text-center mb-5">
                     <span class="spa-section-tag mb-3"><i class="bi bi-images"></i>Kết Quả Thực Tế</span>
                     <h2 class="fw-bolder display-6 text-dark">Before / After — <span class="text-success">Sự Khác Biệt Rõ Rệt</span></h2>
-                    <p class="text-secondary small">Kéo thanh trượt trên ảnh để xem sự khác biệt trước và sau khi Spa.</p>
+                    <p class="text-secondary small">So sánh trực quan trước và sau khi xử lý tại SoleStyle.</p>
                 </div>
 
                 <div class="row g-4">
@@ -581,7 +608,6 @@
                                     </div>
                                     <span class="badge bg-danger position-absolute top-0 start-0 m-3 z-3">BEFORE</span>
                                     <span class="badge bg-success position-absolute top-0 end-0 m-3 z-3">AFTER</span>
-                                    <div class="ba-handle"></div>
                                 </div>
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between align-items-center mb-2">
@@ -589,7 +615,7 @@
                                         <small class="text-secondary fw-bold"><i class="bi bi-clock me-1"></i>@item.Duration</small>
                                     </div>
                                     <h5 class="fs-6 fw-bold text-dark mb-1 text-truncate">@item.Title</h5>
-                                    <small class="text-secondary">Kéo thanh trượt để so sánh trước / sau →</small>
+                                    <small class="text-secondary">So sánh trực quan trước / sau xử lý tại SoleStyle</small>
                                 </div>
                             </div>
                         </div>
@@ -648,7 +674,3 @@
         </div>
     </section>
 </div>
-
-@section scripts {
-    <script src="@Url.Content("~/assets/js/pages/spa.js")?v=20261205_dbvoucher"></script>
-}

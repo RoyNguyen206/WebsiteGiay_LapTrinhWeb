@@ -52,23 +52,19 @@ namespace Website_Giay.Controllers
             return 0m;
         }
 
-        // Trang giới thiệu & đặt lịch Spa giày
-        [HttpGet]
-        public ActionResult Index()
+        // Khởi tạo dữ liệu nền cho trang Spa từ CSDL
+        private SpaIndexViewModel KhoiTaoSpaViewModel()
         {
-            // Lấy danh sách dịch vụ Spa đang hoạt động từ CSDL
             List<SpaService> dsDichVu = db.SpaServices
                 .Where(s => s.IsActive)
                 .OrderBy(s => s.DisplayOrder)
                 .ThenBy(s => s.ServiceId)
                 .ToList();
 
-            // Thống kê tình hình đặt lịch từ bảng ServiceBookings
             List<ServiceBooking> dsDatLich = db.ServiceBookings.AsNoTracking().ToList();
             int tongPhieu = dsDatLich.Count;
             int dangXuLy = 0;
             int donHomNay = 0;
-            int soDoiHoanThanh = 0;
             int soVeSinh = 0;
             int soPhucHoiDa = 0;
             int soSuaChua = 0;
@@ -84,10 +80,6 @@ namespace Website_Giay.Controllers
                 {
                     donHomNay++;
                 }
-                if (b.Status == "Hoàn thành")
-                {
-                    soDoiHoanThanh += b.Quantity;
-                }
 
                 string tenDV = (b.ServiceName ?? "").ToLower();
                 if (tenDV.Contains("vệ sinh")) soVeSinh++;
@@ -99,7 +91,6 @@ namespace Website_Giay.Controllers
             int tyLePhucHoi = tongPhieu > 0 ? Math.Max(12, (int)Math.Round(soPhucHoiDa * 100.0 / tongPhieu)) : 78;
             int tyLeSuaChua = tongPhieu > 0 ? Math.Max(12, (int)Math.Round(soSuaChua * 100.0 / tongPhieu)) : 65;
 
-            // Lấy 3 sản phẩm nổi bật làm ảnh mẫu Before/After
             List<Product> dsSanPham = db.Products
                 .Where(p => p.IsActive == true && !string.IsNullOrEmpty(p.ImageUrl))
                 .OrderByDescending(p => p.IsFeatured)
@@ -120,21 +111,18 @@ namespace Website_Giay.Controllers
                 gallery.Add(item);
             }
 
-            // Tính điểm đánh giá trung bình từ bảng Products
             List<double> dsDiem = db.Products
                 .Where(p => p.IsActive == true && (p.Rating ?? 0) > 0)
                 .Select(p => p.Rating ?? 0)
                 .ToList();
             double diemTrungBinh = dsDiem.Count > 0 ? Math.Round(dsDiem.Average(), 1) : 4.9;
 
-            // Đóng gói dữ liệu truyền ra View
             SpaIndexViewModel model = new SpaIndexViewModel();
             model.Services = dsDichVu;
             model.GalleryItems = gallery;
             model.TotalBookings = tongPhieu;
             model.ProcessingCount = dangXuLy;
             model.TodayCount = donHomNay;
-            model.CompletedShoes = soDoiHoanThanh;
             model.AvgRating = diemTrungBinh;
             model.SatisfactionRate = 99;
             model.CleanPercent = tyLeVeSinh;
@@ -150,21 +138,190 @@ namespace Website_Giay.Controllers
                 model.PrefillEmail = user.Email;
             }
 
+            return model;
+        }
+
+        // Tính chi phí dự kiến và kiểm tra mã giảm giá Spa hoàn toàn trên server
+        private void TinhToanChiPhiSpa(SpaIndexViewModel model, bool hienThiThongBaoVoucher)
+        {
+            if (model.Quantity < 1)
+            {
+                model.Quantity = 1;
+            }
+            else if (model.Quantity > 20)
+            {
+                model.Quantity = 20;
+            }
+
+            model.SelectedMaterial = string.IsNullOrWhiteSpace(model.SelectedMaterial) ? "canvas" : model.SelectedMaterial.Trim().ToLower();
+            model.SelectedPickup = string.IsNullOrWhiteSpace(model.SelectedPickup) ? "pickup-free" : model.SelectedPickup.Trim().ToLower();
+
+            decimal phiNhan = LayPhiHinhThucNhan(model.SelectedPickup);
+            model.EstimatedPickupFee = phiNhan;
+            if (phiNhan == 0m)
+            {
+                model.EstimatedPickupLabel = "Miễn phí";
+            }
+            else if (phiNhan > 0m)
+            {
+                model.EstimatedPickupLabel = "+" + phiNhan.ToString("N0") + "đ";
+            }
+            else
+            {
+                model.EstimatedPickupLabel = phiNhan.ToString("N0") + "đ";
+            }
+
+            string maDichVu = (model.SelectedServiceCode ?? "").Trim();
+            SpaService dichVu = model.Services.FirstOrDefault(s => string.Equals(s.ServiceCode, maDichVu, StringComparison.OrdinalIgnoreCase) && s.IsActive);
+
+            if (dichVu == null)
+            {
+                model.EstimatedBase = 0m;
+                model.EstimatedMaterialExtra = 0m;
+                model.AppliedVoucherCode = null;
+                model.EstimatedDiscount = 0m;
+                model.EstimatedTotal = 0m;
+
+                if (hienThiThongBaoVoucher && !string.IsNullOrWhiteSpace(model.VoucherCode))
+                {
+                    model.VoucherSuccess = false;
+                    model.VoucherMessage = "Vui lòng chọn dịch vụ Spa trước khi áp dụng mã giảm giá.";
+                }
+                return;
+            }
+
+            model.SelectedServiceCode = dichVu.ServiceCode;
+            model.EstimatedBase = dichVu.Price * model.Quantity;
+            decimal heSo = LayHeSoChatLieu(model.SelectedMaterial);
+            model.EstimatedMaterialExtra = Math.Round(dichVu.Price * (heSo - 1.0m) * model.Quantity, 0);
+
+            decimal tamTinh = model.EstimatedBase + model.EstimatedMaterialExtra + model.EstimatedPickupFee;
+            if (tamTinh < 0m)
+            {
+                tamTinh = 0m;
+            }
+
+            model.AppliedVoucherCode = null;
+            model.EstimatedDiscount = 0m;
+
+            if (!string.IsNullOrWhiteSpace(model.VoucherCode))
+            {
+                VoucherValidationResult kq = VoucherService.KiemTraVaTinhGiamGia(db, model.VoucherCode, "Spa", tamTinh);
+                if (kq.Success)
+                {
+                    model.AppliedVoucherCode = kq.Voucher.Code;
+                    model.VoucherCode = kq.Voucher.Code;
+                    model.EstimatedDiscount = kq.DiscountAmount;
+                    model.VoucherSuccess = true;
+                    if (hienThiThongBaoVoucher)
+                    {
+                        model.VoucherMessage = kq.Message;
+                    }
+                }
+                else
+                {
+                    model.VoucherSuccess = false;
+                    if (hienThiThongBaoVoucher)
+                    {
+                        model.VoucherMessage = kq.Message;
+                    }
+                }
+            }
+
+            model.EstimatedTotal = tamTinh - model.EstimatedDiscount;
+            if (model.EstimatedTotal < 0m)
+            {
+                model.EstimatedTotal = 0m;
+            }
+        }
+
+        // Trang giới thiệu & đặt lịch Spa giày
+        [HttpGet]
+        public ActionResult Index(string service = null, string voucher = null)
+        {
+            SpaIndexViewModel model = KhoiTaoSpaViewModel();
+
+            if (!string.IsNullOrWhiteSpace(service))
+            {
+                model.SelectedServiceCode = service.Trim();
+            }
+
+            if (!string.IsNullOrWhiteSpace(voucher))
+            {
+                model.VoucherCode = voucher.Trim().ToUpper();
+            }
+
+            TinhToanChiPhiSpa(model, !string.IsNullOrWhiteSpace(voucher));
             return View(model);
         }
 
-        // Xử lý đặt lịch dịch vụ Spa (AJAX)
+        // Xử lý tính giá, áp dụng mã giảm giá và đặt lịch Spa bằng POST thuần MVC
         [HttpPost]
         [ValidateAntiForgeryToken]
         [ActionName("Book")]
-        public ActionResult DatLichSpa(SpaBookingRequest req)
+        public ActionResult DatLichSpa(SpaBookingRequest req, string hanhDong = null)
         {
-            if (req == null)
+            SpaIndexViewModel model = KhoiTaoSpaViewModel();
+
+            if (req != null)
             {
-                return Json(new { success = false, message = "Dữ liệu đặt lịch không hợp lệ." });
+                model.PrefillName = req.Name;
+                model.PrefillPhone = req.Phone;
+                model.PrefillEmail = req.Email;
+                model.SelectedServiceCode = req.ServiceCode;
+                model.SelectedMaterial = req.Material;
+                model.Quantity = req.Quantity;
+                model.SelectedPickup = req.Pickup;
+                model.Note = req.Note;
+                model.VoucherCode = req.Voucher;
             }
 
-            // Kiểm tra thông tin khách hàng (họ tên, SĐT, email)
+            string action = (hanhDong ?? "").Trim();
+
+            if (action == "bo-voucher")
+            {
+                model.VoucherCode = "";
+                TinhToanChiPhiSpa(model, false);
+                return View("Index", model);
+            }
+
+            if (action.StartsWith("chon-voucher:"))
+            {
+                model.VoucherCode = action.Substring("chon-voucher:".Length).Trim().ToUpper();
+                TinhToanChiPhiSpa(model, true);
+                return View("Index", model);
+            }
+
+            if (action == "ap-voucher")
+            {
+                if (string.IsNullOrWhiteSpace(model.VoucherCode))
+                {
+                    TinhToanChiPhiSpa(model, false);
+                    model.VoucherSuccess = false;
+                    model.VoucherMessage = "Vui lòng nhập mã ưu đãi dịch vụ Spa.";
+                }
+                else
+                {
+                    TinhToanChiPhiSpa(model, true);
+                }
+                return View("Index", model);
+            }
+
+            if (action == "tinh-gia")
+            {
+                TinhToanChiPhiSpa(model, !string.IsNullOrWhiteSpace(model.VoucherCode));
+                return View("Index", model);
+            }
+
+            TinhToanChiPhiSpa(model, false);
+
+            if (req == null)
+            {
+                model.BookingError = "Dữ liệu đặt lịch không hợp lệ.";
+                return View("Index", model);
+            }
+
+            // Kiểm tra thông tin khách hàng
             string hoTen = (req.Name ?? "").Trim();
             string soDienThoai = Regex.Replace((req.Phone ?? "").Trim(), @"[\s.\-]+", "");
             string email = string.IsNullOrWhiteSpace(req.Email) ? null : req.Email.Trim().ToLower();
@@ -173,24 +330,27 @@ namespace Website_Giay.Controllers
 
             if (hoTen.Length < 2 || hoTen.Length > 100)
             {
-                return Json(new { success = false, message = "Vui lòng nhập họ tên hợp lệ (từ 2 ký tự)." });
+                model.BookingError = "Vui lòng nhập họ tên hợp lệ (từ 2 ký tự).";
+                return View("Index", model);
             }
 
             if (!Regex.IsMatch(soDienThoai, @"^(0|\+84)[0-9]{8,10}$"))
             {
-                return Json(new { success = false, message = "Số điện thoại không đúng định dạng Việt Nam." });
+                model.BookingError = "Số điện thoại không đúng định dạng Việt Nam.";
+                return View("Index", model);
             }
 
             if (email != null && !Regex.IsMatch(email, @"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"))
             {
-                return Json(new { success = false, message = "Địa chỉ email không đúng định dạng." });
+                model.BookingError = "Địa chỉ email không đúng định dạng.";
+                return View("Index", model);
             }
 
-            // Tìm dịch vụ Spa trong CSDL
             SpaService dichVu = db.SpaServices.FirstOrDefault(s => s.ServiceCode == maDichVu && s.IsActive);
             if (dichVu == null)
             {
-                return Json(new { success = false, message = "Vui lòng chọn dịch vụ Spa giày hợp lệ." });
+                model.BookingError = "Vui lòng chọn dịch vụ Spa giày hợp lệ.";
+                return View("Index", model);
             }
 
             // Tính tạm tính theo dịch vụ, chất liệu và hình thức nhận giày
@@ -207,7 +367,7 @@ namespace Website_Giay.Controllers
                 tamTinh = 0m;
             }
 
-            // Kiểm tra và áp dụng mã giảm giá từ CSDL (dbo.Vouchers)
+            // Kiểm tra và áp dụng mã giảm giá từ CSDL
             string maVoucher = null;
             decimal tienGiam = 0m;
             Voucher voucherApDung = null;
@@ -217,7 +377,8 @@ namespace Website_Giay.Controllers
                 VoucherValidationResult kqVoucher = VoucherService.KiemTraVaTinhGiamGia(db, req.Voucher, "Spa", tamTinh);
                 if (!kqVoucher.Success)
                 {
-                    return Json(new { success = false, message = kqVoucher.Message });
+                    model.BookingError = kqVoucher.Message;
+                    return View("Index", model);
                 }
                 voucherApDung = kqVoucher.Voucher;
                 maVoucher = kqVoucher.Voucher.Code;
@@ -268,40 +429,9 @@ namespace Website_Giay.Controllers
             }
             db.SaveChanges();
 
-            return Json(new
-            {
-                success = true,
-                message = "Đặt lịch thành công! Mã phiếu của bạn là " + maPhieu + ". SoleStyle sẽ liên hệ xác nhận trong 15 phút.",
-                bookingCode = maPhieu,
-                totalPrice = tongTien,
-                discount = tienGiam
-            });
-        }
-
-        // Kiểm tra mã giảm giá Spa bằng AJAX từ CSDL
-        [HttpPost]
-        [ActionName("ValidateVoucher")]
-        public ActionResult KiemTraMaGiamGiaSpa(string code, decimal subtotal = 0)
-        {
-            VoucherValidationResult kq = VoucherService.KiemTraVaTinhGiamGia(db, code, "Spa", subtotal);
-            if (!kq.Success)
-            {
-                return Json(new { success = false, message = kq.Message });
-            }
-
-            Voucher v = kq.Voucher;
-            return Json(new
-            {
-                success = true,
-                message = kq.Message,
-                code = v.Code,
-                discount = kq.DiscountAmount,
-                label = kq.ShortLabel,
-                discountPercent = v.DiscountPercent,
-                discountAmount = v.DiscountAmount,
-                minOrderAmount = v.MinOrderAmount,
-                maxDiscountAmount = v.MaxDiscountAmount ?? 0m
-            });
+            TempData["SpaSuccessCode"] = maPhieu;
+            TempData["SpaSuccessMessage"] = "Đặt lịch thành công! Mã phiếu của bạn là " + maPhieu + ". SoleStyle sẽ liên hệ xác nhận trong 15 phút.";
+            return Redirect(Url.Action("Index", "Spa") + "#booking-section");
         }
 
         // Tạo mã phiếu Spa không bị trùng trong CSDL

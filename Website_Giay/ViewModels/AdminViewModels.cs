@@ -10,9 +10,12 @@ namespace Website_Giay.ViewModels
         public int TotalOrders { get; set; }
         public int TotalUsers { get; set; }
         public decimal TotalRevenue { get; set; }
+        public decimal OrderRevenue { get; set; }
+        public decimal SpaRevenue { get; set; }
         public int LowStockCount { get; set; }
         public int PendingOrdersCount { get; set; }
         public int PendingSpaCount { get; set; }
+        public int CompletedSpaCount { get; set; }
 
         // Dữ liệu hiển thị trong các tab
         public List<UserViewModel> Users { get; set; } = new List<UserViewModel>();
@@ -27,6 +30,7 @@ namespace Website_Giay.ViewModels
         public List<AdminContactViewModel> Contacts { get; set; } = new List<AdminContactViewModel>();
         public AdminWebsiteSettingsViewModel WebsiteSettings { get; set; } = new AdminWebsiteSettingsViewModel();
         public List<AdminTopProductViewModel> TopSellingProducts { get; set; } = new List<AdminTopProductViewModel>();
+        public List<AdminRevenueItemViewModel> RevenueHistory { get; set; } = new List<AdminRevenueItemViewModel>();
     }
 
     // Quản lý kho hàng
@@ -119,5 +123,17 @@ namespace Website_Giay.ViewModels
         public decimal Price { get; set; }
         public int TotalSold { get; set; }
         public decimal TotalRevenue { get; set; }
+    }
+
+    // Lịch sử doanh thu gộp Đơn hàng và Spa giày
+    public class AdminRevenueItemViewModel
+    {
+        public string Code { get; set; }
+        public string SourceType { get; set; }
+        public DateTime CreatedDate { get; set; }
+        public string CustomerName { get; set; }
+        public string MethodOrService { get; set; }
+        public string Status { get; set; }
+        public decimal Amount { get; set; }
     }
 }

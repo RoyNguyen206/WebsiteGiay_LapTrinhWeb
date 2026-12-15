@@ -71,7 +71,7 @@ namespace Website_Giay.Controllers
                 var users = db.Users.OrderByDescending(u => u.CreatedDate).ToList();
                 var products = db.Products.Include(p => p.Brand).Include(p => p.Category).OrderByDescending(p => p.ProductId).ToList();
                 var orders = db.Orders.Include(o => o.OrderDetails.Select(d => d.Product)).OrderByDescending(o => o.OrderDate).ToList();
-                var spaBookings = db.ServiceBookings.AsNoTracking().OrderByDescending(b => b.CreatedDate).ToList();
+                var spaBookings = db.ServiceBookings.OrderByDescending(b => b.CreatedDate).ToList();
 
                 // Thống kê nhanh
                 decimal doanhThuDonHang = orders.Where(o => o.OrderStatus != "Đã hủy").Sum(o => (decimal?)o.TotalAmount) ?? 0m;

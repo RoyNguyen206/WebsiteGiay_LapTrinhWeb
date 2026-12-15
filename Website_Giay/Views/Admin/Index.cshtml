@@ -2712,11 +2712,6 @@
                                             </div>
                                         </div>
                                     </div>
-
-                                    <div class="mt-3 small text-muted">
-                                        <i class="fa-solid fa-circle-info text-primary me-1"></i>
-                                        Mã sau khi tạo sẽ tự động lưu vào bảng <code>dbo.Vouchers</code> và áp dụng ngay ở Thanh toán / Spa.
-                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -2781,8 +2776,86 @@
         </div>
     </div>
 
+    <!-- MESSAGEBOX THONG BAO & XAC NHAN ADMIN -->
+    <div class="modal fade" id="adminMessageModal" tabindex="-1" aria-labelledby="adminMessageTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-body text-center p-4">
+                    <div id="adminMessageIconWrap" class="mx-auto mb-3 d-inline-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success" style="width: 58px; height: 58px;">
+                        <i id="adminMessageIcon" class="fa-solid fa-circle-check fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-2" id="adminMessageTitle">Thông báo</h5>
+                    <p id="adminMessageBody" class="text-secondary small mb-4"></p>
+                    <button type="button" class="btn btn-indigo rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="adminConfirmModal" tabindex="-1" aria-labelledby="adminConfirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-body text-center p-4">
+                    <div class="mx-auto mb-3 d-inline-flex align-items-center justify-content-center rounded-circle bg-danger-subtle text-danger" style="width: 58px; height: 58px;">
+                        <i class="fa-solid fa-trash-can fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-2" id="adminConfirmTitle">Xác nhận thao tác</h5>
+                    <p id="adminConfirmBody" class="text-secondary small mb-4"></p>
+                    <div class="d-flex gap-2 justify-content-center">
+                        <button type="button" class="btn btn-light border rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">Hủy</button>
+                        <button type="button" id="adminConfirmOkBtn" class="btn btn-danger rounded-pill px-4 fw-semibold">Xác nhận</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        function adminAlert(message, isSuccess = true, onClose = null) {
+            const modalEl = document.getElementById("adminMessageModal");
+            const iconWrap = document.getElementById("adminMessageIconWrap");
+            const iconEl = document.getElementById("adminMessageIcon");
+            const titleEl = document.getElementById("adminMessageTitle");
+            const bodyEl = document.getElementById("adminMessageBody");
+
+            document.querySelectorAll(".modal.show").forEach(m => {
+                if (m !== modalEl) bootstrap.Modal.getInstance(m)?.hide();
+            });
+
+            const ok = isSuccess !== false;
+            if (iconWrap) {
+                iconWrap.className = "mx-auto mb-3 d-inline-flex align-items-center justify-content-center rounded-circle "
+                    + (ok ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger");
+            }
+            if (iconEl) {
+                iconEl.className = ok ? "fa-solid fa-circle-check fs-3" : "fa-solid fa-circle-exclamation fs-3";
+            }
+            if (titleEl) titleEl.textContent = ok ? "Thành công" : "Thông báo";
+            if (bodyEl) bodyEl.textContent = message || "";
+
+            if (typeof onClose === "function" && modalEl) {
+                modalEl.addEventListener("hidden.bs.modal", onClose, { once: true });
+            }
+            if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+
+        function adminConfirm(message, onConfirm) {
+            const modalEl = document.getElementById("adminConfirmModal");
+            const bodyEl = document.getElementById("adminConfirmBody");
+            const okBtn = document.getElementById("adminConfirmOkBtn");
+            if (!modalEl || !okBtn) return;
+
+            if (bodyEl) bodyEl.textContent = message || "Bạn có chắc chắn muốn thực hiện thao tác này?";
+            const newBtn = okBtn.cloneNode(true);
+            okBtn.parentNode.replaceChild(newBtn, okBtn);
+            newBtn.addEventListener("click", function () {
+                bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                if (typeof onConfirm === "function") onConfirm();
+            });
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+
         // =====================================
         // CHUYỂN ĐỔI TAB SIDEBAR & THU GỌN MENU
         // =====================================
@@ -2888,24 +2961,25 @@
                     const row = document.getElementById(`order-row-${orderId}`);
                     if (row) row.dataset.status = status;
                 }
-                alert(data.message);
+                adminAlert(data.message, data.success);
             });
         }
 
         function xoaDonHang(orderId) {
-            if (!confirm(`Bạn có chắc muốn hủy và xóa đơn hàng #${orderId}?`)) return;
-            fetch("@Url.Action("DeleteOrder", "Admin")", {
-                method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: `id=${orderId}`
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    const row = document.getElementById(`order-row-${orderId}`);
-                    if (row) row.remove();
-                }
-                alert(data.message);
+            adminConfirm(`Bạn có chắc muốn hủy và xóa đơn hàng #${orderId}?`, function () {
+                fetch("@Url.Action("DeleteOrder", "Admin")", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: `id=${orderId}`
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        const row = document.getElementById(`order-row-${orderId}`);
+                        if (row) row.remove();
+                    }
+                    adminAlert(data.message, data.success);
+                });
             });
         }
 
@@ -2937,7 +3011,7 @@
                         if (row) row.dataset.status = "instock";
                     }
                 }
-                alert(data.message);
+                adminAlert(data.message, data.success);
             });
         }
 
@@ -2956,25 +3030,25 @@
             })
             .then(res => res.json())
             .then(data => {
-                alert(data.message);
-                if (data.success) location.reload();
+                adminAlert(data.message, data.success, data.success ? () => location.reload() : null);
             });
         });
 
         function xoaDanhMuc(id) {
-            if (!confirm(`Bạn có chắc muốn xóa danh mục #${id}?`)) return;
-            fetch("@Url.Action("DeleteCategory", "Admin")", {
-                method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: `id=${id}`
-            })
-            .then(res => res.json())
-            .then(data => {
-                alert(data.message);
-                if (data.success) {
-                    const row = document.getElementById(`cat-row-${id}`);
-                    if (row) row.remove();
-                }
+            adminConfirm(`Bạn có chắc muốn xóa danh mục #${id}?`, function () {
+                fetch("@Url.Action("DeleteCategory", "Admin")", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: `id=${id}`
+                })
+                .then(res => res.json())
+                .then(data => {
+                    adminAlert(data.message, data.success);
+                    if (data.success) {
+                        const row = document.getElementById(`cat-row-${id}`);
+                        if (row) row.remove();
+                    }
+                });
             });
         }
 
@@ -2991,26 +3065,26 @@
             })
             .then(res => res.json())
             .then(data => {
-                alert(data.message);
-                if (data.success) location.reload();
+                adminAlert(data.message, data.success, data.success ? () => location.reload() : null);
             })
-            .catch(() => alert("Không thể kết nối máy chủ. Vui lòng thử lại."));
+            .catch(() => adminAlert("Không thể kết nối máy chủ. Vui lòng thử lại.", false));
         });
 
         function xoaThuongHieu(id) {
-            if (!confirm(`Bạn có chắc muốn xóa thương hiệu #${id}?`)) return;
-            fetch("@Url.Action("DeleteBrand", "Admin")", {
-                method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: `id=${id}`
-            })
-            .then(res => res.json())
-            .then(data => {
-                alert(data.message);
-                if (data.success) {
-                    const row = document.getElementById(`brand-row-${id}`);
-                    if (row) row.remove();
-                }
+            adminConfirm(`Bạn có chắc muốn xóa thương hiệu #${id}?`, function () {
+                fetch("@Url.Action("DeleteBrand", "Admin")", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: `id=${id}`
+                })
+                .then(res => res.json())
+                .then(data => {
+                    adminAlert(data.message, data.success);
+                    if (data.success) {
+                        const row = document.getElementById(`brand-row-${id}`);
+                        if (row) row.remove();
+                    }
+                });
             });
         }
 
@@ -3036,26 +3110,26 @@
             })
             .then(res => res.json())
             .then(data => {
-                alert(data.message);
-                if (data.success) location.reload();
+                adminAlert(data.message, data.success, data.success ? () => location.reload() : null);
             })
-            .catch(() => alert("Không thể kết nối máy chủ. Vui lòng thử lại."));
+            .catch(() => adminAlert("Không thể kết nối máy chủ. Vui lòng thử lại.", false));
         });
 
         function xoaSanPham(id) {
-            if (!confirm(`Bạn có chắc muốn xóa sản phẩm #${id}?`)) return;
-            fetch("@Url.Action("DeleteProduct", "Admin")", {
-                method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: `id=${id}`
-            })
-            .then(res => res.json())
-            .then(data => {
-                alert(data.message);
-                if (data.success) {
-                    const row = document.getElementById(`prod-row-${id}`);
-                    if (row) row.remove();
-                }
+            adminConfirm(`Bạn có chắc muốn xóa sản phẩm #${id}?`, function () {
+                fetch("@Url.Action("DeleteProduct", "Admin")", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: `id=${id}`
+                })
+                .then(res => res.json())
+                .then(data => {
+                    adminAlert(data.message, data.success);
+                    if (data.success) {
+                        const row = document.getElementById(`prod-row-${id}`);
+                        if (row) row.remove();
+                    }
+                });
             });
         }
 
@@ -3077,25 +3151,25 @@
             })
             .then(res => res.json())
             .then(data => {
-                alert(data.message);
-                if (data.success) location.reload();
+                adminAlert(data.message, data.success, data.success ? () => location.reload() : null);
             });
         });
 
         function xoaNguoiDung(id) {
-            if (!confirm(`Bạn có chắc muốn xóa người dùng #${id}?`)) return;
-            fetch("@Url.Action("DeleteUser", "Admin")", {
-                method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: `id=${id}`
-            })
-            .then(res => res.json())
-            .then(data => {
-                alert(data.message);
-                if (data.success) {
-                    const row = document.getElementById(`user-row-${id}`);
-                    if (row) row.remove();
-                }
+            adminConfirm(`Bạn có chắc muốn xóa người dùng #${id}?`, function () {
+                fetch("@Url.Action("DeleteUser", "Admin")", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: `id=${id}`
+                })
+                .then(res => res.json())
+                .then(data => {
+                    adminAlert(data.message, data.success);
+                    if (data.success) {
+                        const row = document.getElementById(`user-row-${id}`);
+                        if (row) row.remove();
+                    }
+                });
             });
         }
 
@@ -3110,7 +3184,7 @@
             })
             .then(res => res.json())
             .then(data => {
-                alert(data.message);
+                adminAlert(data.message, data.success);
                 if (data.success) {
                     const cell = document.getElementById(`review-status-${id}`);
                     const row = document.getElementById(`review-row-${id}`);
@@ -3128,7 +3202,7 @@
             const rating = document.getElementById("adminReviewRating").value;
             const comment = document.getElementById("adminReviewComment").value;
             if (!productId || !customerName.trim() || !comment.trim()) {
-                alert("Vui lòng nhập đầy đủ thông tin đánh giá.");
+                adminAlert("Vui lòng nhập đầy đủ thông tin đánh giá.", false);
                 return;
             }
             const body = `productId=${encodeURIComponent(productId)}&customerName=${encodeURIComponent(customerName)}&rating=${encodeURIComponent(rating)}&comment=${encodeURIComponent(comment)}`;
@@ -3139,25 +3213,25 @@
             })
             .then(res => res.json())
             .then(data => {
-                alert(data.message);
-                if (data.success) location.reload();
+                adminAlert(data.message, data.success, data.success ? () => location.reload() : null);
             });
         }
 
         function xoaReview(id) {
-            if (!confirm(`Bạn có chắc muốn xóa đánh giá #${id}?`)) return;
-            fetch("@Url.Action("DeleteReview", "Admin")", {
-                method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: `id=${id}`
-            })
-            .then(res => res.json())
-            .then(data => {
-                alert(data.message);
-                if (data.success) {
-                    const row = document.getElementById(`review-row-${id}`);
-                    if (row) row.remove();
-                }
+            adminConfirm(`Bạn có chắc muốn xóa đánh giá #${id}?`, function () {
+                fetch("@Url.Action("DeleteReview", "Admin")", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: `id=${id}`
+                })
+                .then(res => res.json())
+                .then(data => {
+                    adminAlert(data.message, data.success);
+                    if (data.success) {
+                        const row = document.getElementById(`review-row-${id}`);
+                        if (row) row.remove();
+                    }
+                });
             });
         }
 
@@ -3308,8 +3382,7 @@
             })
             .then(res => res.json())
             .then(data => {
-                alert(data.message);
-                if (data.success) location.reload();
+                adminAlert(data.message, data.success, data.success ? () => location.reload() : null);
             });
         });
 
@@ -3321,29 +3394,25 @@
             })
             .then(res => res.json())
             .then(data => {
-                alert(data.message);
-                if (data.success) location.reload();
+                adminAlert(data.message, data.success, data.success ? () => location.reload() : null);
             });
         }
 
         function xoaMaGiamGia(id) {
-            if (!confirm(`Bạn có chắc muốn xóa voucher #${id}?`)) return;
-            fetch("@Url.Action("DeleteDiscount", "Admin")", {
-                method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: `id=${id}`
-            })
-            .then(res => res.json())
-            .then(data => {
-                alert(data.message);
-                if (data.success) {
-                    if (data.lockedOnly) {
-                        location.reload();
-                    } else {
+            adminConfirm(`Bạn có chắc muốn xóa voucher #${id}?`, function () {
+                fetch("@Url.Action("DeleteDiscount", "Admin")", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: `id=${id}`
+                })
+                .then(res => res.json())
+                .then(data => {
+                    adminAlert(data.message, data.success, (data.success && data.lockedOnly) ? () => location.reload() : null);
+                    if (data.success && !data.lockedOnly) {
                         const row = document.getElementById(`discount-row-${id}`);
                         if (row) row.remove();
                     }
-                }
+                });
             });
         }
 
@@ -3355,7 +3424,7 @@
             })
             .then(res => res.json())
             .then(data => {
-                alert(data.message);
+                adminAlert(data.message, data.success);
                 if (data.success) {
                     const cell = document.getElementById(`banner-status-${id}`);
                     cell.innerHTML = data.isActive
@@ -3373,7 +3442,7 @@
             })
             .then(res => res.json())
             .then(data => {
-                alert(data.message);
+                adminAlert(data.message, data.success);
                 if (data.success) {
                     const badge = document.getElementById(`contact-badge-${id}`);
                     const row = document.getElementById(`contact-row-${id}`);
@@ -3386,19 +3455,20 @@
         }
 
         function xoaLienHe(id) {
-            if (!confirm(`Bạn có chắc muốn xóa phản hồi liên hệ #${id}?`)) return;
-            fetch("@Url.Action("DeleteContact", "Admin")", {
-                method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: `id=${id}`
-            })
-            .then(res => res.json())
-            .then(data => {
-                alert(data.message);
-                if (data.success) {
-                    const row = document.getElementById(`contact-row-${id}`);
-                    if (row) row.remove();
-                }
+            adminConfirm(`Bạn có chắc muốn xóa phản hồi liên hệ #${id}?`, function () {
+                fetch("@Url.Action("DeleteContact", "Admin")", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: `id=${id}`
+                })
+                .then(res => res.json())
+                .then(data => {
+                    adminAlert(data.message, data.success);
+                    if (data.success) {
+                        const row = document.getElementById(`contact-row-${id}`);
+                        if (row) row.remove();
+                    }
+                });
             });
         }
 
@@ -3421,7 +3491,7 @@
             })
             .then(res => res.json())
             .then(data => {
-                alert(data.message);
+                adminAlert(data.message, data.success);
             });
         });
 

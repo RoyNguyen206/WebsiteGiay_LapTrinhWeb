@@ -69,7 +69,7 @@ namespace Website_Giay.Services
             }
 
             DateTime hienTai = DateTime.Now;
-            List<Voucher> danhSach = db.Vouchers.AsNoTracking()
+            List<Voucher> danhSach = db.Vouchers
                 .Where(v => v.IsActive == true
                     && v.StartDate <= hienTai
                     && v.ExpiryDate >= hienTai
@@ -82,18 +82,17 @@ namespace Website_Giay.Services
                 return danhSach;
             }
 
-            // Lọc theo phạm vi sử dụng (Order / Spa / All)
+            // Lọc theo phạm vi sử dụng (Order / Spa / All) bằng LINQ
             string phamViCanTim = scope.Trim().ToLower();
-            List<Voucher> ketQua = new List<Voucher>();
-            foreach (Voucher v in danhSach)
+            return danhSach.Where(v =>
             {
-                string phamVi = string.IsNullOrWhiteSpace(v.Scope) ? "order" : v.Scope.Trim().ToLower();
-                if (phamVi == phamViCanTim || phamVi == "all")
+                string phamVi = "order";
+                if (!string.IsNullOrWhiteSpace(v.Scope))
                 {
-                    ketQua.Add(v);
+                    phamVi = v.Scope.Trim().ToLower();
                 }
-            }
-            return ketQua;
+                return phamVi == phamViCanTim || phamVi == "all";
+            }).ToList();
         }
 
         // Kiểm tra điều kiện mã giảm giá và tính số tiền được giảm
@@ -146,12 +145,20 @@ namespace Website_Giay.Services
             // Kiểm tra phạm vi áp dụng (Order / Spa / All)
             if (!string.IsNullOrWhiteSpace(scope))
             {
-                string phamViVoucher = string.IsNullOrWhiteSpace(voucher.Scope) ? "order" : voucher.Scope.Trim().ToLower();
-                string phamViDich = scope.Trim().ToLower();
+                string phamViVoucher = "order";
+                if (!string.IsNullOrWhiteSpace(voucher.Scope))
+                {
+                    phamViVoucher = voucher.Scope.Trim().ToLower();
+                }
 
+                string phamViDich = scope.Trim().ToLower();
                 if (phamViVoucher != "all" && phamViVoucher != phamViDich)
                 {
-                    string tenDichVu = phamViDich == "spa" ? "dịch vụ Spa giày" : "đơn hàng sản phẩm";
+                    string tenDichVu = "đơn hàng sản phẩm";
+                    if (phamViDich == "spa")
+                    {
+                        tenDichVu = "dịch vụ Spa giày";
+                    }
                     return new VoucherValidationResult
                     {
                         Success = false,
@@ -190,7 +197,11 @@ namespace Website_Giay.Services
             }
 
             // Kiểm tra giá trị đơn tối thiểu
-            decimal tienHang = subtotal > 0m ? subtotal : 0m;
+            decimal tienHang = 0m;
+            if (subtotal > 0m)
+            {
+                tienHang = subtotal;
+            }
             if (tienHang < voucher.MinOrderAmount)
             {
                 return new VoucherValidationResult

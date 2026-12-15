@@ -50,7 +50,14 @@ namespace Website_Giay.Services
         {
             apiKey = (ConfigurationManager.AppSettings["Gemini_ApiKey"] ?? "").Trim();
             string configuredModel = (ConfigurationManager.AppSettings["Gemini_Model"] ?? "").Trim();
-            defaultModel = string.IsNullOrWhiteSpace(configuredModel) ? "gemini-3.5-flash-lite" : configuredModel;
+            if (string.IsNullOrWhiteSpace(configuredModel))
+            {
+                defaultModel = "gemini-3.5-flash-lite";
+            }
+            else
+            {
+                defaultModel = configuredModel;
+            }
         }
 
         public bool IsConfigured
@@ -98,13 +105,19 @@ namespace Website_Giay.Services
                 List<object> noiDungHoiThoai = new List<object>();
                 if (history != null && history.Count > 0)
                 {
-                    int skip = history.Count > 10 ? (history.Count - 10) : 0;
-                    for (int i = skip; i < history.Count; i++)
+                    int skip = 0;
+                    if (history.Count > 10)
                     {
-                        ChatTurn luot = history[i];
-                        if (string.IsNullOrWhiteSpace(luot.Text)) continue;
+                        skip = history.Count - 10;
+                    }
 
-                        string vaiTro = (luot.Role != null && luot.Role.ToLower() == "model") ? "model" : "user";
+                    foreach (ChatTurn luot in history.Skip(skip).Where(h => !string.IsNullOrWhiteSpace(h.Text)))
+                    {
+                        string vaiTro = "user";
+                        if (luot.Role != null && luot.Role.ToLower() == "model")
+                        {
+                            vaiTro = "model";
+                        }
                         noiDungHoiThoai.Add(new
                         {
                             role = vaiTro,
@@ -166,7 +179,11 @@ namespace Website_Giay.Services
                                 StringBuilder sb = new StringBuilder();
                                 foreach (JToken part in parts)
                                 {
-                                    string txt = part["text"] != null ? part["text"].ToString() : null;
+                                    string txt = null;
+                                    if (part["text"] != null)
+                                    {
+                                        txt = part["text"].ToString();
+                                    }
                                     if (!string.IsNullOrWhiteSpace(txt))
                                     {
                                         if (sb.Length > 0) sb.AppendLine();
@@ -178,12 +195,16 @@ namespace Website_Giay.Services
                                 if (!string.IsNullOrEmpty(cauTraLoi))
                                 {
                                     // Nếu AI từ chối câu hỏi ngoài luồng / bảo mật thì không đính kèm thẻ sản phẩm
-                                    bool laTuChoi = LaCauTraLoiTuChoi(cauTraLoi);
+                                    List<ChatProductCard> dsThe = sanPhamGoiY;
+                                    if (LaCauTraLoiTuChoi(cauTraLoi))
+                                    {
+                                        dsThe = new List<ChatProductCard>();
+                                    }
                                     return new GeminiChatResult
                                     {
                                         Success = true,
                                         Reply = cauTraLoi,
-                                        Products = laTuChoi ? new List<ChatProductCard>() : sanPhamGoiY
+                                        Products = dsThe
                                     };
                                 }
                             }
@@ -227,9 +248,9 @@ namespace Website_Giay.Services
                 "mật khẩu", "password", "tài khoản", "user", "khách hàng khác", "đơn hàng của tôi",
                 "kiểm tra đơn", "api key", "sql", "database", "bảng dữ liệu"
             };
-            foreach (string k in tuKhoaBaoMat)
+            if (tuKhoaBaoMat.Any(k => q.Contains(k)))
             {
-                if (q.Contains(k)) return false;
+                return false;
             }
 
             string[] tuKhoaSanPham =
@@ -238,11 +259,7 @@ namespace Website_Giay.Services
                 "dép", "nón", "mũ", "balo", "túi", "phụ kiện", "chạy bộ", "bóng rổ", "golf",
                 "mua", "tìm", "mẫu", "giá", "gợi ý", "tư vấn", "size", "sản phẩm"
             };
-            foreach (string k in tuKhoaSanPham)
-            {
-                if (q.Contains(k)) return true;
-            }
-            return false;
+            return tuKhoaSanPham.Any(k => q.Contains(k));
         }
 
         // Lọc ra tối đa 4 sản phẩm phù hợp để hiển thị dạng thẻ bấm xem chi tiết
@@ -254,7 +271,7 @@ namespace Website_Giay.Services
 
                 using (ShoeStoreDBEntities db = new ShoeStoreDBEntities())
                 {
-                    IQueryable<Product> query = db.Products.AsNoTracking()
+                    IQueryable<Product> query = db.Products
                         .Include(p => p.Brand)
                         .Include(p => p.Category)
                         .Where(p => p.IsActive == true && (p.Stock ?? 0) > 0);
@@ -336,7 +353,7 @@ namespace Website_Giay.Services
 
                     if (dsKetQua.Count == 0)
                     {
-                        dsKetQua = db.Products.AsNoTracking()
+                        dsKetQua = db.Products
                             .Include(p => p.Brand)
                             .Where(p => p.IsActive == true && (p.Stock ?? 0) > 0)
                             .OrderByDescending(p => p.IsFeatured)
@@ -345,19 +362,30 @@ namespace Website_Giay.Services
                             .ToList();
                     }
 
-                    List<ChatProductCard> cards = new List<ChatProductCard>();
-                    foreach (Product p in dsKetQua)
+                    return dsKetQua.Select(p =>
                     {
-                        ChatProductCard card = new ChatProductCard();
-                        card.Id = p.ProductId;
-                        card.Name = p.ProductName;
-                        card.Brand = p.Brand != null ? p.Brand.BrandName : "SoleStyle";
-                        card.Price = p.Price.ToString("N0") + "đ";
-                        card.Image = !string.IsNullOrWhiteSpace(p.ImageUrl) ? p.ImageUrl : "~/assets/img/default.png";
-                        card.Url = "/Product/Detail/" + p.ProductId;
-                        cards.Add(card);
-                    }
-                    return cards;
+                        string tenHang = "SoleStyle";
+                        if (p.Brand != null)
+                        {
+                            tenHang = p.Brand.BrandName;
+                        }
+
+                        string hinhAnh = "~/assets/img/default.png";
+                        if (!string.IsNullOrWhiteSpace(p.ImageUrl))
+                        {
+                            hinhAnh = p.ImageUrl;
+                        }
+
+                        return new ChatProductCard
+                        {
+                            Id = p.ProductId,
+                            Name = p.ProductName,
+                            Brand = tenHang,
+                            Price = p.Price.ToString("N0") + "đ",
+                            Image = hinhAnh,
+                            Url = "/Product/Detail/" + p.ProductId
+                        };
+                    }).ToList();
                 }
             }
             catch
@@ -386,7 +414,7 @@ namespace Website_Giay.Services
                 // Tuyệt đối KHÔNG truy vấn Users, Orders, OrderDetails, ServiceBookings, Payments.
                 using (ShoeStoreDBEntities db = new ShoeStoreDBEntities())
                 {
-                    List<Brand> dsHang = db.Brands.AsNoTracking().OrderBy(b => b.BrandName).ToList();
+                    List<Brand> dsHang = db.Brands.OrderBy(b => b.BrandName).ToList();
                     sb.AppendLine("=== THƯƠNG HIỆU (Brands) ===");
                     foreach (Brand b in dsHang)
                     {
@@ -394,7 +422,7 @@ namespace Website_Giay.Services
                     }
                     sb.AppendLine();
 
-                    List<Category> dsDanhMuc = db.Categories.AsNoTracking().OrderBy(c => c.CategoryId).ToList();
+                    List<Category> dsDanhMuc = db.Categories.OrderBy(c => c.CategoryId).ToList();
                     sb.AppendLine("=== DANH MỤC (Categories) ===");
                     foreach (Category c in dsDanhMuc)
                     {
@@ -402,7 +430,7 @@ namespace Website_Giay.Services
                     }
                     sb.AppendLine();
 
-                    List<Promotion> dsKhuyenMai = db.Promotions.AsNoTracking()
+                    List<Promotion> dsKhuyenMai = db.Promotions
                         .Where(p => p.IsActive)
                         .OrderBy(p => p.DisplayOrder)
                         .ToList();
@@ -412,15 +440,24 @@ namespace Website_Giay.Services
                         string thoiGian = "";
                         if (pr.StartDate.HasValue || pr.EndDate.HasValue)
                         {
-                            string tuNgay = pr.StartDate.HasValue ? pr.StartDate.Value.ToString("dd/MM/yyyy") : "nay";
-                            string denNgay = pr.EndDate.HasValue ? pr.EndDate.Value.ToString("dd/MM/yyyy") : "khi hết ưu đãi";
+                            string tuNgay = "nay";
+                            if (pr.StartDate.HasValue)
+                            {
+                                tuNgay = pr.StartDate.Value.ToString("dd/MM/yyyy");
+                            }
+
+                            string denNgay = "khi hết ưu đãi";
+                            if (pr.EndDate.HasValue)
+                            {
+                                denNgay = pr.EndDate.Value.ToString("dd/MM/yyyy");
+                            }
                             thoiGian = " (Từ " + tuNgay + " đến " + denNgay + ")";
                         }
                         sb.AppendLine("- " + pr.Title + thoiGian + ": " + pr.Description);
                     }
                     sb.AppendLine();
 
-                    List<Product> dsSanPham = db.Products.AsNoTracking()
+                    List<Product> dsSanPham = db.Products
                         .Include(p => p.Brand)
                         .Include(p => p.Category)
                         .Include(p => p.ProductColors)
@@ -432,15 +469,35 @@ namespace Website_Giay.Services
                     sb.AppendLine("=== DANH SÁCH SẢN PHẨM (" + dsSanPham.Count + " sản phẩm) ===");
                     foreach (Product p in dsSanPham)
                     {
-                        string hang = p.Brand != null ? p.Brand.BrandName : "";
-                        string danhMuc = p.Category != null ? p.Category.CategoryName : "";
-                        string giaCu = (p.OldPrice > p.Price && p.OldPrice > 0) ? (" | Giá cũ: " + p.OldPrice.ToString("N0") + "đ") : "";
-                        string mauSac = (p.ProductColors != null && p.ProductColors.Count > 0)
-                            ? string.Join(", ", p.ProductColors.Select(c => c.ColorName))
-                            : "Mặc định";
-                        string kichThuoc = (p.ProductSizes != null && p.ProductSizes.Count > 0)
-                            ? string.Join(", ", p.ProductSizes.Select(s => s.SizeValue))
-                            : "Free size";
+                        string hang = "";
+                        if (p.Brand != null)
+                        {
+                            hang = p.Brand.BrandName;
+                        }
+
+                        string danhMuc = "";
+                        if (p.Category != null)
+                        {
+                            danhMuc = p.Category.CategoryName;
+                        }
+
+                        string giaCu = "";
+                        if (p.OldPrice > p.Price && p.OldPrice > 0)
+                        {
+                            giaCu = " | Giá cũ: " + p.OldPrice.ToString("N0") + "đ";
+                        }
+
+                        string mauSac = "Mặc định";
+                        if (p.ProductColors != null && p.ProductColors.Count > 0)
+                        {
+                            mauSac = string.Join(", ", p.ProductColors.Select(c => c.ColorName));
+                        }
+
+                        string kichThuoc = "Free size";
+                        if (p.ProductSizes != null && p.ProductSizes.Count > 0)
+                        {
+                            kichThuoc = string.Join(", ", p.ProductSizes.Select(s => s.SizeValue));
+                        }
 
                         sb.AppendLine(
                             "[ID:" + p.ProductId + "] " + p.ProductName
@@ -458,7 +515,7 @@ namespace Website_Giay.Services
                     }
                     sb.AppendLine();
 
-                    List<SpaService> dsSpa = db.SpaServices.AsNoTracking()
+                    List<SpaService> dsSpa = db.SpaServices
                         .Where(s => s.IsActive)
                         .OrderBy(s => s.DisplayOrder)
                         .ToList();
@@ -466,7 +523,11 @@ namespace Website_Giay.Services
                     sb.AppendLine("=== DỊCH VỤ SPA & CHĂM SÓC GIÀY (SpaServices) ===");
                     foreach (SpaService s in dsSpa)
                     {
-                        string gia = s.Price > 0 ? (s.Price.ToString("N0") + "đ") : "Miễn phí";
+                        string gia = "Miễn phí";
+                        if (s.Price > 0)
+                        {
+                            gia = s.Price.ToString("N0") + "đ";
+                        }
                         sb.AppendLine("- " + s.ServiceName + " (" + s.ServiceCode + "): Giá từ " + gia + " | Thời gian: " + s.Duration + " | " + s.Description + " | Link đặt lịch: [Đặt lịch Spa giày](/Spa)");
                     }
                     sb.AppendLine();
@@ -484,11 +545,23 @@ namespace Website_Giay.Services
                         if (v.Scope != null && v.Scope.Trim().ToLower() == "spa") phamVi = "Dịch vụ Spa giày";
                         else if (v.Scope != null && v.Scope.Trim().ToLower() == "all") phamVi = "Tất cả (đơn hàng & Spa)";
 
-                        string mucGiam = v.DiscountPercent > 0 ? ("Giảm " + v.DiscountPercent + "%") : ("Giảm " + v.DiscountAmount.ToString("N0") + "đ");
-                        string donToiThieu = v.MinOrderAmount > 0 ? (" | Đơn tối thiểu: " + v.MinOrderAmount.ToString("N0") + "đ") : "";
-                        string giamToiDa = (v.MaxDiscountAmount.HasValue && v.MaxDiscountAmount.Value > 0)
-                            ? (" | Giảm tối đa: " + v.MaxDiscountAmount.Value.ToString("N0") + "đ")
-                            : "";
+                        string mucGiam = "Giảm " + v.DiscountAmount.ToString("N0") + "đ";
+                        if (v.DiscountPercent > 0)
+                        {
+                            mucGiam = "Giảm " + v.DiscountPercent + "%";
+                        }
+
+                        string donToiThieu = "";
+                        if (v.MinOrderAmount > 0)
+                        {
+                            donToiThieu = " | Đơn tối thiểu: " + v.MinOrderAmount.ToString("N0") + "đ";
+                        }
+
+                        string giamToiDa = "";
+                        if (v.MaxDiscountAmount.HasValue && v.MaxDiscountAmount.Value > 0)
+                        {
+                            giamToiDa = " | Giảm tối đa: " + v.MaxDiscountAmount.Value.ToString("N0") + "đ";
+                        }
 
                         sb.AppendLine("- Mã **" + v.Code + "** (" + phamVi + "): " + mucGiam + donToiThieu + giamToiDa + " | HSD: " + v.ExpiryDate.ToString("dd/MM/yyyy") + " | " + v.Description);
                     }

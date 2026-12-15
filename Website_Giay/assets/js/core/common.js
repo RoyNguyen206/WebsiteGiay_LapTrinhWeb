@@ -646,7 +646,7 @@ function themVaoGioHang(sanPham, soLuong, mauSac = luaChonMau, kichThuoc = luaCh
 function themNhanhVaoGio(maSanPham) {
     fetch(document.body.dataset.cartAddUrl, {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
         body: `productId=${encodeURIComponent(maSanPham)}&quantity=1`
     })
         .then((response) => response.json())

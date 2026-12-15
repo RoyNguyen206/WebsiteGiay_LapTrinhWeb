@@ -14,10 +14,20 @@ namespace Website_Giay.Controllers
     {
         ShoeStoreDBEntities db = new ShoeStoreDBEntities();
 
+        // Chuẩn hóa chuỗi khóa chọn từ form sang chữ thường
+        private string ChuanHoaKhoa(string giaTri, string macDinh)
+        {
+            if (string.IsNullOrWhiteSpace(giaTri))
+            {
+                return macDinh;
+            }
+            return giaTri.Trim().ToLower();
+        }
+
         // Lấy tên chất liệu giày theo mã chọn ở form
         private string LayTenChatLieu(string materialKey)
         {
-            string key = string.IsNullOrWhiteSpace(materialKey) ? "canvas" : materialKey.Trim().ToLower();
+            string key = ChuanHoaKhoa(materialKey, "canvas");
             if (key == "leather") return "Da trơn / Da PU (+10%)";
             if (key == "suede") return "Da lộn / Nubuck (+15%)";
             if (key == "premium-leather") return "Da thật cao cấp (+20%)";
@@ -27,7 +37,7 @@ namespace Website_Giay.Controllers
         // Lấy hệ số giá theo chất liệu giày
         private decimal LayHeSoChatLieu(string materialKey)
         {
-            string key = string.IsNullOrWhiteSpace(materialKey) ? "canvas" : materialKey.Trim().ToLower();
+            string key = ChuanHoaKhoa(materialKey, "canvas");
             if (key == "leather") return 1.10m;
             if (key == "suede") return 1.15m;
             if (key == "premium-leather") return 1.20m;
@@ -37,7 +47,7 @@ namespace Website_Giay.Controllers
         // Lấy tên hình thức nhận giày
         private string LayTenHinhThucNhan(string pickupKey)
         {
-            string key = string.IsNullOrWhiteSpace(pickupKey) ? "pickup-free" : pickupKey.Trim().ToLower();
+            string key = ChuanHoaKhoa(pickupKey, "pickup-free");
             if (key == "pickup-paid") return "Hỏa tốc nội thành (+40.000đ)";
             if (key == "dropoff") return "Khách gửi tại cửa hàng (-30.000đ)";
             return "Shipper tận nhà (Miễn phí)";
@@ -46,7 +56,7 @@ namespace Website_Giay.Controllers
         // Lấy phí hoặc mức giảm của hình thức nhận giày
         private decimal LayPhiHinhThucNhan(string pickupKey)
         {
-            string key = string.IsNullOrWhiteSpace(pickupKey) ? "pickup-free" : pickupKey.Trim().ToLower();
+            string key = ChuanHoaKhoa(pickupKey, "pickup-free");
             if (key == "pickup-paid") return 40000m;
             if (key == "dropoff") return -30000m;
             return 0m;
@@ -61,35 +71,32 @@ namespace Website_Giay.Controllers
                 .ThenBy(s => s.ServiceId)
                 .ToList();
 
-            List<ServiceBooking> dsDatLich = db.ServiceBookings.AsNoTracking().ToList();
-            int tongPhieu = dsDatLich.Count;
-            int dangXuLy = 0;
-            int donHomNay = 0;
-            int soVeSinh = 0;
-            int soPhucHoiDa = 0;
-            int soSuaChua = 0;
-
+            List<ServiceBooking> dsDatLich = db.ServiceBookings.ToList();
             DateTime homNay = DateTime.Today;
-            foreach (ServiceBooking b in dsDatLich)
+            int tongPhieu = dsDatLich.Count;
+            int dangXuLy = dsDatLich.Count(b => b.Status == "Đã tiếp nhận" || b.Status == "Đang xử lý");
+            int donHomNay = dsDatLich.Count(b => b.CreatedDate >= homNay);
+            int soVeSinh = dsDatLich.Count(b => (b.ServiceName ?? "").ToLower().Contains("vệ sinh"));
+            int soPhucHoiDa = dsDatLich.Count(b =>
             {
-                if (b.Status == "Đã tiếp nhận" || b.Status == "Đang xử lý")
-                {
-                    dangXuLy++;
-                }
-                if (b.CreatedDate >= homNay)
-                {
-                    donHomNay++;
-                }
+                string ten = (b.ServiceName ?? "").ToLower();
+                return ten.Contains("phục hồi") || ten.Contains("da");
+            });
+            int soSuaChua = dsDatLich.Count(b =>
+            {
+                string ten = (b.ServiceName ?? "").ToLower();
+                return ten.Contains("sửa") || ten.Contains("vá");
+            });
 
-                string tenDV = (b.ServiceName ?? "").ToLower();
-                if (tenDV.Contains("vệ sinh")) soVeSinh++;
-                if (tenDV.Contains("phục hồi") || tenDV.Contains("da")) soPhucHoiDa++;
-                if (tenDV.Contains("sửa") || tenDV.Contains("vá")) soSuaChua++;
+            int tyLeVeSinh = 92;
+            int tyLePhucHoi = 78;
+            int tyLeSuaChua = 65;
+            if (tongPhieu > 0)
+            {
+                tyLeVeSinh = Math.Max(12, (int)Math.Round(soVeSinh * 100.0 / tongPhieu));
+                tyLePhucHoi = Math.Max(12, (int)Math.Round(soPhucHoiDa * 100.0 / tongPhieu));
+                tyLeSuaChua = Math.Max(12, (int)Math.Round(soSuaChua * 100.0 / tongPhieu));
             }
-
-            int tyLeVeSinh = tongPhieu > 0 ? Math.Max(12, (int)Math.Round(soVeSinh * 100.0 / tongPhieu)) : 92;
-            int tyLePhucHoi = tongPhieu > 0 ? Math.Max(12, (int)Math.Round(soPhucHoiDa * 100.0 / tongPhieu)) : 78;
-            int tyLeSuaChua = tongPhieu > 0 ? Math.Max(12, (int)Math.Round(soSuaChua * 100.0 / tongPhieu)) : 65;
 
             List<Product> dsSanPham = db.Products
                 .Where(p => p.IsActive == true && !string.IsNullOrEmpty(p.ImageUrl))
@@ -98,24 +105,27 @@ namespace Website_Giay.Controllers
                 .Take(3)
                 .ToList();
 
-            List<SpaBeforeAfterItem> gallery = new List<SpaBeforeAfterItem>();
             string[] nhanDichVu = { "Gói Premium", "Spa Phục Hồi Da", "Vệ Sinh Chuyên Sâu" };
             string[] thoiGian = { "48 giờ", "36 giờ", "24 giờ" };
-            for (int i = 0; i < dsSanPham.Count; i++)
-            {
-                SpaBeforeAfterItem item = new SpaBeforeAfterItem();
-                item.Title = dsSanPham[i].ProductName;
-                item.ImageUrl = dsSanPham[i].ImageUrl;
-                item.ServiceLabel = nhanDichVu[i % nhanDichVu.Length];
-                item.Duration = thoiGian[i % thoiGian.Length];
-                gallery.Add(item);
-            }
+            List<SpaBeforeAfterItem> gallery = dsSanPham
+                .Select((p, i) => new SpaBeforeAfterItem
+                {
+                    Title = p.ProductName,
+                    ImageUrl = p.ImageUrl,
+                    ServiceLabel = nhanDichVu[i % nhanDichVu.Length],
+                    Duration = thoiGian[i % thoiGian.Length]
+                })
+                .ToList();
 
             List<double> dsDiem = db.Products
                 .Where(p => p.IsActive == true && (p.Rating ?? 0) > 0)
                 .Select(p => p.Rating ?? 0)
                 .ToList();
-            double diemTrungBinh = dsDiem.Count > 0 ? Math.Round(dsDiem.Average(), 1) : 4.9;
+            double diemTrungBinh = 4.9;
+            if (dsDiem.Count > 0)
+            {
+                diemTrungBinh = Math.Round(dsDiem.Average(), 1);
+            }
 
             SpaIndexViewModel model = new SpaIndexViewModel();
             model.Services = dsDichVu;
@@ -153,8 +163,8 @@ namespace Website_Giay.Controllers
                 model.Quantity = 20;
             }
 
-            model.SelectedMaterial = string.IsNullOrWhiteSpace(model.SelectedMaterial) ? "canvas" : model.SelectedMaterial.Trim().ToLower();
-            model.SelectedPickup = string.IsNullOrWhiteSpace(model.SelectedPickup) ? "pickup-free" : model.SelectedPickup.Trim().ToLower();
+            model.SelectedMaterial = ChuanHoaKhoa(model.SelectedMaterial, "canvas");
+            model.SelectedPickup = ChuanHoaKhoa(model.SelectedPickup, "pickup-free");
 
             decimal phiNhan = LayPhiHinhThucNhan(model.SelectedPickup);
             model.EstimatedPickupFee = phiNhan;
@@ -324,9 +334,21 @@ namespace Website_Giay.Controllers
             // Kiểm tra thông tin khách hàng
             string hoTen = (req.Name ?? "").Trim();
             string soDienThoai = Regex.Replace((req.Phone ?? "").Trim(), @"[\s.\-]+", "");
-            string email = string.IsNullOrWhiteSpace(req.Email) ? null : req.Email.Trim().ToLower();
+            string email = null;
+            if (!string.IsNullOrWhiteSpace(req.Email))
+            {
+                email = req.Email.Trim().ToLower();
+            }
             string maDichVu = (req.ServiceCode ?? "").Trim();
-            int soLuong = req.Quantity < 1 ? 1 : Math.Min(req.Quantity, 20);
+            int soLuong = req.Quantity;
+            if (soLuong < 1)
+            {
+                soLuong = 1;
+            }
+            else if (soLuong > 20)
+            {
+                soLuong = 20;
+            }
 
             if (hoTen.Length < 2 || hoTen.Length > 100)
             {
@@ -418,7 +440,12 @@ namespace Website_Giay.Controllers
             phieuDat.VoucherCode = maVoucher;
             phieuDat.DiscountAmount = tienGiam;
             phieuDat.TotalPrice = tongTien;
-            phieuDat.Note = string.IsNullOrWhiteSpace(req.Note) ? null : req.Note.Trim();
+            string ghiChuKhach = null;
+            if (!string.IsNullOrWhiteSpace(req.Note))
+            {
+                ghiChuKhach = req.Note.Trim();
+            }
+            phieuDat.Note = ghiChuKhach;
             phieuDat.Status = "Chờ liên hệ";
             phieuDat.CreatedDate = DateTime.Now;
 

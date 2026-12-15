@@ -13,25 +13,21 @@ namespace Website_Giay.Models
             List = new List<CartItem>();
         }
 
-        // Đếm số dòng sản phẩm khác nhau trong giỏ
         public int SLDon()
         {
             return List.Count;
         }
 
-        // Tính tổng số lượng đôi giày trong giỏ
         public int TongSoLuong()
         {
             return List.Sum(x => x.SoLuong);
         }
 
-        // Tính tổng tiền hàng (chưa gồm phí ship)
         public decimal TongThanhTien()
         {
             return List.Sum(x => x.ThanhTien);
         }
 
-        // Phí ship: miễn phí cho đơn từ 2.000.000đ, dưới 2.000.000đ tính 30.000đ
         public decimal PhiVanChuyen()
         {
             decimal tienHang = TongThanhTien();
@@ -42,45 +38,40 @@ namespace Website_Giay.Models
             return 0m;
         }
 
-        // Tổng tiền cần thanh toán = Tiền hàng + Phí ship
         public decimal TongThanhToan()
         {
             return TongThanhTien() + PhiVanChuyen();
         }
 
-        // Tìm sản phẩm trong giỏ theo mã, màu sắc và kích thước
         private CartItem TimSanPham(int id, string color = null, string size = null)
         {
-            string mauTim = string.IsNullOrWhiteSpace(color) ? "" : color.Trim().ToLower();
-            string sizeTim = string.IsNullOrWhiteSpace(size) ? "" : size.Trim().ToLower();
-
-            foreach (CartItem item in List)
+            string mauTim = "";
+            if (!string.IsNullOrWhiteSpace(color))
             {
-                if (item.MaSP != id)
-                {
-                    continue;
-                }
-
-                string mauItem = string.IsNullOrWhiteSpace(item.MauSac) ? "" : item.MauSac.Trim().ToLower();
-                string sizeItem = string.IsNullOrWhiteSpace(item.KichThuoc) ? "" : item.KichThuoc.Trim().ToLower();
-
-                bool khopMau = string.IsNullOrEmpty(mauTim) || mauItem == mauTim;
-                bool khopSize = string.IsNullOrEmpty(sizeTim) || sizeItem == sizeTim;
-
-                if (khopMau && khopSize)
-                {
-                    return item;
-                }
+                mauTim = color.Trim().ToLower();
             }
 
-            return null;
+            string sizeTim = "";
+            if (!string.IsNullOrWhiteSpace(size))
+            {
+                sizeTim = size.Trim().ToLower();
+            }
+
+            return List.FirstOrDefault(item =>
+                item.MaSP == id
+                && (string.IsNullOrEmpty(mauTim) || (item.MauSac ?? "").Trim().ToLower() == mauTim)
+                && (string.IsNullOrEmpty(sizeTim) || (item.KichThuoc ?? "").Trim().ToLower() == sizeTim));
         }
 
         // Thêm sản phẩm vào giỏ hàng
         // Trả về: 1 = thành công, 0 = vượt tồn kho, -1 = sản phẩm không hợp lệ / hết hàng
         public int ThemVaoGioHang(int id, string color = null, string size = null, int quantity = 1)
         {
-            int soLuongThem = quantity > 0 ? quantity : 1;
+            int soLuongThem = 1;
+            if (quantity > 0)
+            {
+                soLuongThem = quantity;
+            }
 
             CartItem sp = TimSanPham(id, color, size);
             if (sp == null)
@@ -91,13 +82,19 @@ namespace Website_Giay.Models
                     return -1;
                 }
 
-                // Kiểm tra lại xem màu/size mặc định vừa lấy có trùng sản phẩm đã có trong giỏ chưa
                 CartItem spTrung = TimSanPham(itemMoi.MaSP, itemMoi.MauSac, itemMoi.KichThuoc);
                 if (spTrung != null)
                 {
                     int tongMoi = spTrung.SoLuong + soLuongThem;
                     spTrung.TonKho = itemMoi.TonKho;
-                    spTrung.SoLuong = spTrung.TonKho > 0 ? Math.Min(tongMoi, spTrung.TonKho) : tongMoi;
+                    if (spTrung.TonKho > 0 && tongMoi > spTrung.TonKho)
+                    {
+                        spTrung.SoLuong = spTrung.TonKho;
+                    }
+                    else
+                    {
+                        spTrung.SoLuong = tongMoi;
+                    }
                     return 1;
                 }
 
@@ -120,7 +117,6 @@ namespace Website_Giay.Models
             return 1;
         }
 
-        // Tăng số lượng thêm 1
         public int Tang(int id, string color = null, string size = null)
         {
             CartItem sp = TimSanPham(id, color, size);
@@ -138,7 +134,6 @@ namespace Website_Giay.Models
             return 1;
         }
 
-        // Giảm số lượng đi 1 (về 0 thì xóa khỏi giỏ)
         public int Giam(int id, string color = null, string size = null)
         {
             CartItem sp = TimSanPham(id, color, size);
@@ -155,7 +150,6 @@ namespace Website_Giay.Models
             return 1;
         }
 
-        // Cập nhật số lượng trực tiếp
         public int CapNhatSoLuong(int id, string color, string size, int quantity)
         {
             CartItem sp = TimSanPham(id, color, size);
@@ -181,7 +175,6 @@ namespace Website_Giay.Models
             return 1;
         }
 
-        // Xóa 1 sản phẩm khỏi giỏ
         public int Xoa(int id, string color = null, string size = null)
         {
             CartItem sp = TimSanPham(id, color, size);
@@ -194,7 +187,6 @@ namespace Website_Giay.Models
             return 1;
         }
 
-        // Xóa toàn bộ giỏ hàng
         public void XoaTatCa()
         {
             List.Clear();

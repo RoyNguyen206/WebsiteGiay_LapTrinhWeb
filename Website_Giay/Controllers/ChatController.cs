@@ -58,6 +58,12 @@ namespace Website_Giay.Controllers
                 }
             }
 
+            List<ChatProductCard> dsSanPham = new List<ChatProductCard>();
+            if (ketQua.Products != null)
+            {
+                dsSanPham = ketQua.Products;
+            }
+
             // Lưu lại lượt hỏi và đáp vào Session (giữ tối đa 16 lượt gần nhất)
             if (ketQua.Success)
             {
@@ -69,7 +75,7 @@ namespace Website_Giay.Controllers
                 ChatTurn luotTraLoi = new ChatTurn();
                 luotTraLoi.Role = "model";
                 luotTraLoi.Text = ketQua.Reply;
-                luotTraLoi.Products = ketQua.Products != null ? ketQua.Products : new List<ChatProductCard>();
+                luotTraLoi.Products = dsSanPham;
                 history.Add(luotTraLoi);
 
                 if (history.Count > 16)
@@ -84,7 +90,7 @@ namespace Website_Giay.Controllers
             {
                 success = ketQua.Success,
                 reply = ketQua.Reply,
-                products = ketQua.Products != null ? ketQua.Products : new List<ChatProductCard>()
+                products = dsSanPham
             });
         }
 

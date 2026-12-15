@@ -56,7 +56,7 @@ namespace Website_Giay.Controllers
 
             try
             {
-                string json = HttpUtility.UrlDecode(cookie.Value);
+                string json = HttpUtility.UrlDecode(cookie.Value, Encoding.UTF8);
                 List<CartCookieItem> savedItems =
                     JsonConvert.DeserializeObject<List<CartCookieItem>>(json);
 
@@ -110,7 +110,7 @@ namespace Website_Giay.Controllers
 
             HttpCookie cookie = new HttpCookie(
                 cookieName,
-                HttpUtility.UrlEncode(JsonConvert.SerializeObject(savedItems))
+                HttpUtility.UrlEncode(JsonConvert.SerializeObject(savedItems), Encoding.UTF8)
             )
             {
                 Path = "/",
@@ -401,12 +401,14 @@ namespace Website_Giay.Controllers
             }
 
             Cart cart = LayGioHang();
-            List<object> danhSach = new List<object>();
-
-            foreach (CartItem item in cart.List)
+            var danhSach = cart.List.Select(item =>
             {
-                string anh = string.IsNullOrWhiteSpace(item.AnhBia) ? "~/assets/img/default.png" : item.AnhBia;
-                danhSach.Add(new
+                string anh = "~/assets/img/default.png";
+                if (!string.IsNullOrWhiteSpace(item.AnhBia))
+                {
+                    anh = item.AnhBia;
+                }
+                return new
                 {
                     productId = item.MaSP,
                     productName = item.TenSP,
@@ -417,8 +419,8 @@ namespace Website_Giay.Controllers
                     selectedSize = item.KichThuoc,
                     stock = item.TonKho,
                     total = item.ThanhTien
-                });
-            }
+                };
+            }).ToList();
 
             return Json(new
             {
@@ -510,6 +512,161 @@ namespace Website_Giay.Controllers
             return View("Checkout", model);
         }
 
+        private Dictionary<int, Product> KiemTraTonKho(Cart cart, out string thongBaoLoi)
+        {
+            thongBaoLoi = null;
+            Dictionary<int, Product> dsSanPhamDB = new Dictionary<int, Product>();
+            foreach (CartItem item in cart.List)
+            {
+                if (!dsSanPhamDB.ContainsKey(item.MaSP))
+                {
+                    Product sp = db.Products.FirstOrDefault(p => p.ProductId == item.MaSP);
+                    dsSanPhamDB[item.MaSP] = sp;
+                }
+
+                Product spTrongKho = dsSanPhamDB[item.MaSP];
+                if (spTrongKho == null || spTrongKho.IsActive != true)
+                {
+                    thongBaoLoi = "Sản phẩm \"" + item.TenSP + "\" hiện không còn kinh doanh.";
+                    return null;
+                }
+
+                int tonKho = spTrongKho.Stock ?? 0;
+                if (tonKho < item.SoLuong)
+                {
+                    thongBaoLoi = "Sản phẩm \"" + item.TenSP + "\" chỉ còn " + tonKho + " sản phẩm trong kho.";
+                    return null;
+                }
+            }
+            return dsSanPhamDB;
+        }
+
+        private Order LuuDonHangVaTruKho(CheckoutViewModel model, Cart cart, Dictionary<int, Product> dsSanPhamDB, string phuongThucTT, Voucher voucherApDung, decimal tienGiam, decimal tongThanhToanCuoi)
+        {
+            int? userId = null;
+            if (Session["UserId"] != null)
+            {
+                int uid;
+                if (int.TryParse(Session["UserId"].ToString(), out uid))
+                {
+                    userId = uid;
+                }
+            }
+
+            Order donHang = new Order();
+            donHang.UserId = userId;
+            donHang.CustomerName = model.FullName.Trim();
+            donHang.CustomerPhone = model.PhoneNumber.Trim();
+            if (!string.IsNullOrWhiteSpace(model.Email))
+            {
+                donHang.CustomerEmail = model.Email.Trim();
+            }
+            donHang.ShippingAddress = model.Address.Trim();
+            if (!string.IsNullOrWhiteSpace(model.Note))
+            {
+                donHang.Note = model.Note.Trim();
+            }
+            donHang.PaymentMethod = phuongThucTT;
+            donHang.TotalAmount = tongThanhToanCuoi;
+            donHang.DiscountAmount = tienGiam;
+            donHang.OrderDate = DateTime.Now;
+
+            if (voucherApDung != null)
+            {
+                donHang.VoucherId = voucherApDung.VoucherId;
+                donHang.VoucherCode = voucherApDung.Code;
+                voucherApDung.UsedCount = voucherApDung.UsedCount + 1;
+            }
+
+            if (phuongThucTT == "PayOS")
+            {
+                donHang.OrderStatus = "Chờ thanh toán PayOS";
+            }
+            else
+            {
+                donHang.OrderStatus = "Đang xử lý";
+            }
+
+            db.Orders.Add(donHang);
+            db.SaveChanges();
+
+            // Lưu từng dòng chi tiết và trừ tồn kho
+            foreach (CartItem item in cart.List)
+            {
+                OrderDetail chiTiet = new OrderDetail();
+                chiTiet.OrderId = donHang.OrderId;
+                chiTiet.ProductId = item.MaSP;
+                chiTiet.SelectedColor = item.MauSac;
+                chiTiet.SelectedSize = item.KichThuoc;
+                chiTiet.Quantity = item.SoLuong;
+                chiTiet.UnitPrice = item.Gia;
+                db.OrderDetails.Add(chiTiet);
+
+                Product sp = dsSanPhamDB[item.MaSP];
+                int tonHienTai = sp.Stock ?? 0;
+                int tonConLai = tonHienTai - item.SoLuong;
+                if (tonConLai < 0)
+                {
+                    tonConLai = 0;
+                }
+                sp.Stock = tonConLai;
+            }
+            db.SaveChanges();
+
+            return donHang;
+        }
+
+        private PayOSPaymentRequest TaoYeuCauPayOS(Order donHang, Cart cart, decimal tienGiam, long payOSOrderCode)
+        {
+            string returnUrl = Url.Action("PayOSReturn", "Cart", null, Request.Url.Scheme);
+            string cancelUrl = Url.Action("PayOSCancel", "Cart", null, Request.Url.Scheme);
+
+            List<PayOSItemData> payItems = new List<PayOSItemData>();
+            if (tienGiam > 0m)
+            {
+                // Khi có mã giảm giá thì gửi 1 dòng tổng để khớp đúng số tiền thanh toán
+                payItems.Add(new PayOSItemData
+                {
+                    Name = "Don hang " + donHang.OrderId + " (ma " + donHang.VoucherCode + ")",
+                    Quantity = 1,
+                    Price = (int)Math.Round(donHang.TotalAmount)
+                });
+            }
+            else
+            {
+                payItems = cart.List.Select(item => new PayOSItemData
+                {
+                    Name = item.TenSP,
+                    Quantity = item.SoLuong,
+                    Price = (int)Math.Round(item.Gia)
+                }).ToList();
+
+                decimal phiShip = cart.PhiVanChuyen();
+                if (phiShip > 0m)
+                {
+                    payItems.Add(new PayOSItemData
+                    {
+                        Name = "Phi van chuyen",
+                        Quantity = 1,
+                        Price = (int)Math.Round(phiShip)
+                    });
+                }
+            }
+
+            PayOSPaymentRequest yeuCauPayOS = new PayOSPaymentRequest();
+            yeuCauPayOS.OrderCode = payOSOrderCode;
+            yeuCauPayOS.Amount = (int)Math.Round(donHang.TotalAmount);
+            yeuCauPayOS.Description = "Thanh toan DH " + donHang.OrderId;
+            yeuCauPayOS.BuyerName = donHang.CustomerName;
+            yeuCauPayOS.BuyerEmail = donHang.CustomerEmail;
+            yeuCauPayOS.BuyerPhone = donHang.CustomerPhone;
+            yeuCauPayOS.BuyerAddress = donHang.ShippingAddress;
+            yeuCauPayOS.Items = payItems;
+            yeuCauPayOS.ReturnUrl = returnUrl;
+            yeuCauPayOS.CancelUrl = cancelUrl;
+            return yeuCauPayOS;
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         [ActionName("Checkout")]
@@ -523,7 +680,6 @@ namespace Website_Giay.Controllers
             model.AvailableVouchers = VoucherService.LayDanhSachVoucherHoatDong(db, "Order");
             ViewBag.IsPayOSConfigured = payOS.IsConfigured;
 
-            // Kiểm tra giỏ hàng và dữ liệu form hợp lệ
             if (cart.List.Count == 0)
             {
                 ModelState.AddModelError("", "Giỏ hàng của bạn đang trống!");
@@ -541,15 +697,20 @@ namespace Website_Giay.Controllers
                     return View("Checkout", model);
                 }
 
-                string maNhap = action.StartsWith("chon-voucher:")
-                    ? action.Substring("chon-voucher:".Length).Trim()
-                    : (model.VoucherCode ?? "").Trim();
+                string maNhap = "";
+                if (action.StartsWith("chon-voucher:"))
+                {
+                    maNhap = action.Substring("chon-voucher:".Length).Trim();
+                }
+                else if (model.VoucherCode != null)
+                {
+                    maNhap = model.VoucherCode.Trim();
+                }
                 CapNhatGiamGiaCheckout(model, cart, maNhap, true);
                 return View("Checkout", model);
             }
 
             CapNhatGiamGiaCheckout(model, cart, model.VoucherCode, false);
-
             if (!ModelState.IsValid)
             {
                 return View("Checkout", model);
@@ -567,32 +728,15 @@ namespace Website_Giay.Controllers
                 return View("Checkout", model);
             }
 
-            // Kiểm tra tồn kho trong CSDL cho từng sản phẩm trong giỏ
-            Dictionary<int, Product> dsSanPhamDB = new Dictionary<int, Product>();
-            foreach (CartItem item in cart.List)
+            // Kiểm tra tồn kho và mã giảm giá
+            string thongBaoTonKho;
+            Dictionary<int, Product> dsSanPhamDB = KiemTraTonKho(cart, out thongBaoTonKho);
+            if (dsSanPhamDB == null)
             {
-                if (!dsSanPhamDB.ContainsKey(item.MaSP))
-                {
-                    Product sp = db.Products.FirstOrDefault(p => p.ProductId == item.MaSP);
-                    dsSanPhamDB[item.MaSP] = sp;
-                }
-
-                Product spTrongKho = dsSanPhamDB[item.MaSP];
-                if (spTrongKho == null || spTrongKho.IsActive != true)
-                {
-                    ModelState.AddModelError("", "Sản phẩm \"" + item.TenSP + "\" hiện không còn kinh doanh.");
-                    return View("Checkout", model);
-                }
-
-                int tonKho = spTrongKho.Stock ?? 0;
-                if (tonKho < item.SoLuong)
-                {
-                    ModelState.AddModelError("", "Sản phẩm \"" + item.TenSP + "\" chỉ còn " + tonKho + " sản phẩm trong kho.");
-                    return View("Checkout", model);
-                }
+                ModelState.AddModelError("", thongBaoTonKho);
+                return View("Checkout", model);
             }
 
-            // Kiểm tra mã giảm giá (nếu khách có nhập)
             Voucher voucherApDung = null;
             decimal tienGiam = 0m;
             if (!string.IsNullOrWhiteSpace(model.VoucherCode))
@@ -621,74 +765,15 @@ namespace Website_Giay.Controllers
                 return View("Checkout", model);
             }
 
-            // Mở transaction để lưu Đơn hàng, Chi tiết đơn hàng và trừ tồn kho
+            // Mở transaction để lưu đơn hàng, trừ tồn kho và chuyển hướng thanh toán
             using (var tran = db.Database.BeginTransaction())
             {
                 try
                 {
-                    int? userId = null;
-                    if (Session["UserId"] != null)
-                    {
-                        int uid;
-                        if (int.TryParse(Session["UserId"].ToString(), out uid))
-                        {
-                            userId = uid;
-                        }
-                    }
+                    Order donHang = LuuDonHangVaTruKho(model, cart, dsSanPhamDB, phuongThucTT, voucherApDung, tienGiam, tongThanhToanCuoi);
 
-                    Order donHang = new Order();
-                    donHang.UserId = userId;
-                    donHang.CustomerName = model.FullName.Trim();
-                    donHang.CustomerPhone = model.PhoneNumber.Trim();
-                    donHang.CustomerEmail = string.IsNullOrWhiteSpace(model.Email) ? null : model.Email.Trim();
-                    donHang.ShippingAddress = model.Address.Trim();
-                    donHang.Note = string.IsNullOrWhiteSpace(model.Note) ? null : model.Note.Trim();
-                    donHang.PaymentMethod = phuongThucTT;
-                    donHang.TotalAmount = tongThanhToanCuoi;
-                    donHang.DiscountAmount = tienGiam;
-                    donHang.OrderDate = DateTime.Now;
-
-                    if (voucherApDung != null)
-                    {
-                        donHang.VoucherId = voucherApDung.VoucherId;
-                        donHang.VoucherCode = voucherApDung.Code;
-                        voucherApDung.UsedCount = voucherApDung.UsedCount + 1;
-                    }
-
-                    if (phuongThucTT == "PayOS")
-                    {
-                        donHang.OrderStatus = "Chờ thanh toán PayOS";
-                    }
-                    else
-                    {
-                        donHang.OrderStatus = "Đang xử lý";
-                    }
-
-                    db.Orders.Add(donHang);
-                    db.SaveChanges();
-
-                    // Lưu từng dòng chi tiết và trừ tồn kho
-                    foreach (CartItem item in cart.List)
-                    {
-                        OrderDetail chiTiet = new OrderDetail();
-                        chiTiet.OrderId = donHang.OrderId;
-                        chiTiet.ProductId = item.MaSP;
-                        chiTiet.SelectedColor = item.MauSac;
-                        chiTiet.SelectedSize = item.KichThuoc;
-                        chiTiet.Quantity = item.SoLuong;
-                        chiTiet.UnitPrice = item.Gia;
-                        db.OrderDetails.Add(chiTiet);
-
-                        Product sp = dsSanPhamDB[item.MaSP];
-                        int tonHienTai = sp.Stock ?? 0;
-                        sp.Stock = (tonHienTai - item.SoLuong) > 0 ? (tonHienTai - item.SoLuong) : 0;
-                    }
-                    db.SaveChanges();
-
-                    // Xử lý riêng nếu thanh toán trực tuyến qua PayOS
                     if (phuongThucTT == "PayOS" && tongThanhToanCuoi <= 0m)
                     {
-                        // Đơn giảm 100% (0đ) nên xác nhận luôn không cần qua PayOS
                         donHang.OrderStatus = "Đã thanh toán";
                         db.SaveChanges();
                         tran.Commit();
@@ -699,56 +784,7 @@ namespace Website_Giay.Controllers
                     if (phuongThucTT == "PayOS")
                     {
                         long payOSOrderCode = PayOSService.TaoMaGiaoDich(donHang.OrderId);
-                        string returnUrl = Url.Action("PayOSReturn", "Cart", null, Request.Url.Scheme);
-                        string cancelUrl = Url.Action("PayOSCancel", "Cart", null, Request.Url.Scheme);
-
-                        List<PayOSItemData> payItems = new List<PayOSItemData>();
-                        if (tienGiam > 0m)
-                        {
-                            // Khi có mã giảm giá thì gửi 1 dòng tổng để khớp đúng số tiền thanh toán
-                            payItems.Add(new PayOSItemData
-                            {
-                                Name = "Don hang " + donHang.OrderId + " (ma " + donHang.VoucherCode + ")",
-                                Quantity = 1,
-                                Price = (int)Math.Round(donHang.TotalAmount)
-                            });
-                        }
-                        else
-                        {
-                            foreach (CartItem item in cart.List)
-                            {
-                                payItems.Add(new PayOSItemData
-                                {
-                                    Name = item.TenSP,
-                                    Quantity = item.SoLuong,
-                                    Price = (int)Math.Round(item.Gia)
-                                });
-                            }
-
-                            decimal phiShip = cart.PhiVanChuyen();
-                            if (phiShip > 0m)
-                            {
-                                payItems.Add(new PayOSItemData
-                                {
-                                    Name = "Phi van chuyen",
-                                    Quantity = 1,
-                                    Price = (int)Math.Round(phiShip)
-                                });
-                            }
-                        }
-
-                        PayOSPaymentRequest yeuCauPayOS = new PayOSPaymentRequest();
-                        yeuCauPayOS.OrderCode = payOSOrderCode;
-                        yeuCauPayOS.Amount = (int)Math.Round(donHang.TotalAmount);
-                        yeuCauPayOS.Description = "Thanh toan DH " + donHang.OrderId;
-                        yeuCauPayOS.BuyerName = donHang.CustomerName;
-                        yeuCauPayOS.BuyerEmail = donHang.CustomerEmail;
-                        yeuCauPayOS.BuyerPhone = donHang.CustomerPhone;
-                        yeuCauPayOS.BuyerAddress = donHang.ShippingAddress;
-                        yeuCauPayOS.Items = payItems;
-                        yeuCauPayOS.ReturnUrl = returnUrl;
-                        yeuCauPayOS.CancelUrl = cancelUrl;
-
+                        PayOSPaymentRequest yeuCauPayOS = TaoYeuCauPayOS(donHang, cart, tienGiam, payOSOrderCode);
                         PayOSCreatePaymentResult kqPayOS = await payOS.TaoLinkThanhToanAsync(yeuCauPayOS);
                         if (!kqPayOS.Success || string.IsNullOrWhiteSpace(kqPayOS.CheckoutUrl))
                         {
@@ -763,7 +799,6 @@ namespace Website_Giay.Controllers
                         return Redirect(kqPayOS.CheckoutUrl);
                     }
 
-                    // Hoàn tất đặt hàng COD và xóa giỏ hàng
                     tran.Commit();
                     XoaGioHangSauDatHang();
                     return RedirectToAction("OrderSuccess", new { id = donHang.OrderId });
@@ -915,8 +950,16 @@ namespace Website_Giay.Controllers
 
                 JObject payload = JObject.Parse(rawBody);
                 JObject dataObj = payload["data"] as JObject;
-                string signature = payload["signature"] != null ? payload["signature"].ToString() : null;
-                string code = payload["code"] != null ? payload["code"].ToString() : null;
+                string signature = null;
+                if (payload["signature"] != null)
+                {
+                    signature = payload["signature"].ToString();
+                }
+                string code = null;
+                if (payload["code"] != null)
+                {
+                    code = payload["code"].ToString();
+                }
 
                 if (!payOS.KiemTraChuKyWebhook(dataObj, signature))
                 {
@@ -994,25 +1037,33 @@ namespace Website_Giay.Controllers
                 return HttpNotFound();
             }
 
-            List<CartItem> danhSach = new List<CartItem>();
-            foreach (OrderDetail d in donHang.OrderDetails)
+            List<CartItem> danhSach = donHang.OrderDetails.Select(d =>
             {
-                CartItem item = new CartItem();
-                item.MaSP = d.ProductId;
-                item.TenSP = d.Product != null ? d.Product.ProductName : ("Sản phẩm #" + d.ProductId);
-                item.AnhBia = (d.Product != null && !string.IsNullOrWhiteSpace(d.Product.ImageUrl)) ? d.Product.ImageUrl : "~/assets/img/default.png";
-                item.Gia = d.UnitPrice;
-                item.SoLuong = d.Quantity;
-                item.MauSac = d.SelectedColor;
-                item.KichThuoc = d.SelectedSize;
-                danhSach.Add(item);
-            }
+                string tenSp = "Sản phẩm #" + d.ProductId;
+                if (d.Product != null)
+                {
+                    tenSp = d.Product.ProductName;
+                }
 
-            decimal tienHang = 0m;
-            foreach (CartItem item in danhSach)
-            {
-                tienHang += item.ThanhTien;
-            }
+                string anh = "~/assets/img/default.png";
+                if (d.Product != null && !string.IsNullOrWhiteSpace(d.Product.ImageUrl))
+                {
+                    anh = d.Product.ImageUrl;
+                }
+
+                return new CartItem
+                {
+                    MaSP = d.ProductId,
+                    TenSP = tenSp,
+                    AnhBia = anh,
+                    Gia = d.UnitPrice,
+                    SoLuong = d.Quantity,
+                    MauSac = d.SelectedColor,
+                    KichThuoc = d.SelectedSize
+                };
+            }).ToList();
+
+            decimal tienHang = danhSach.Sum(x => x.ThanhTien);
 
             decimal phiShip = donHang.TotalAmount + donHang.DiscountAmount - tienHang;
             if (phiShip < 0m)

@@ -286,7 +286,7 @@
             const opt = layThongTinChon();
             fetch("@Url.Action("AddToCart", "Cart")", {
                 method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
                 body: `productId=${id}&color=${encodeURIComponent(opt.color)}&size=${encodeURIComponent(opt.size)}&quantity=${opt.quantity}`
             })
             .then(res => res.json())
@@ -329,7 +329,7 @@
             const opt = layThongTinChon();
             fetch("@Url.Action("AddToCart", "Cart")", {
                 method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
                 body: `productId=${id}&color=${encodeURIComponent(opt.color)}&size=${encodeURIComponent(opt.size)}&quantity=${opt.quantity}`
             })
             .then(res => res.json())

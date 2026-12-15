@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
 
@@ -73,28 +72,19 @@ namespace Website_Giay.Models
 
                 // Lấy ảnh theo màu nếu có, không thì dùng ảnh chính của sản phẩm
                 string anh = sp.ImageUrl;
-                if (sp.ProductColors != null)
+                ProductColor mauAnh = sp.ProductColors.FirstOrDefault(c => c.ColorName == mauChon && !string.IsNullOrEmpty(c.ImageUrl));
+                if (mauAnh != null)
                 {
-                    foreach (ProductColor c in sp.ProductColors)
-                    {
-                        if (string.Equals(c.ColorName?.Trim(), mauChon, StringComparison.OrdinalIgnoreCase))
-                        {
-                            if (!string.IsNullOrWhiteSpace(c.ImageUrl))
-                            {
-                                anh = c.ImageUrl;
-                            }
-                            break;
-                        }
-                    }
-                }
-                if (string.IsNullOrWhiteSpace(anh))
-                {
-                    anh = "~/assets/img/default.png";
+                    anh = mauAnh.ImageUrl;
                 }
 
                 // Kiểm tra số lượng không vượt quá tồn kho
                 int tonKho = sp.Stock ?? 0;
-                int soLuongHopLe = quantity > 0 ? quantity : 1;
+                int soLuongHopLe = 1;
+                if (quantity > 0)
+                {
+                    soLuongHopLe = quantity;
+                }
                 if (tonKho > 0 && soLuongHopLe > tonKho)
                 {
                     soLuongHopLe = tonKho;

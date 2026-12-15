@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 
 namespace Website_Giay.Services
 {
+    // Đại diện cho từng dòng sản phẩm (tên, số lượng, đơn giá) gửi sang PayOS để hiển thị trên hóa đơn thanh toán
     public class PayOSItemData
     {
         [JsonProperty("name")]
@@ -25,6 +26,7 @@ namespace Website_Giay.Services
         public int Price { get; set; }
     }
 
+    // Gói toàn bộ dữ liệu đơn hàng cần gửi lên PayOS khi tạo link thanh toán QR (mã giao dịch, tổng tiền, thông tin người mua, danh sách sản phẩm và đường dẫn quay về)
     public class PayOSPaymentRequest
     {
         public long OrderCode { get; set; }
@@ -39,6 +41,7 @@ namespace Website_Giay.Services
         public string CancelUrl { get; set; }
     }
 
+    // Kết quả trả về sau khi gọi API tạo link thanh toán PayOS (thành công hay không, thông báo và đường dẫn trang quét QR CheckoutUrl)
     public class PayOSCreatePaymentResult
     {
         public bool Success { get; set; }
@@ -46,12 +49,14 @@ namespace Website_Giay.Services
         public string CheckoutUrl { get; set; }
     }
 
+    // Kết quả trả về khi hỏi lại PayOS trạng thái thực tế của giao dịch (ví dụ: PAID, PENDING, CANCELLED)
     public class PayOSPaymentInfoResult
     {
         public bool Success { get; set; }
         public string Status { get; set; }
     }
 
+    // Lớp dịch vụ giao tiếp trực tiếp với API PayOS: tạo link thanh toán QR, kiểm tra trạng thái đã thanh toán và xác thực chữ ký Webhook
     public class PayOSService
     {
         private const string BaseApiUrl = "https://api-merchant.payos.vn/v2/payment-requests";
@@ -180,17 +185,31 @@ namespace Website_Giay.Services
 
                     if (response.IsSuccessStatusCode && code == "00" && data != null)
                     {
+                        string thongBaoThanhCong = "Tạo link thanh toán PayOS thành công.";
+                        if (!string.IsNullOrWhiteSpace(desc))
+                        {
+                            thongBaoThanhCong = desc;
+                        }
+
+                        string linkThanhToan = null;
+                        if (data["checkoutUrl"] != null)
+                        {
+                            linkThanhToan = data["checkoutUrl"].ToString();
+                        }
+
                         return new PayOSCreatePaymentResult
                         {
                             Success = true,
-                            Message = string.IsNullOrWhiteSpace(desc) ? "Tạo link thanh toán PayOS thành công." : desc,
-                            CheckoutUrl = data["checkoutUrl"] != null ? data["checkoutUrl"].ToString() : null
+                            Message = thongBaoThanhCong,
+                            CheckoutUrl = linkThanhToan
                         };
                     }
 
-                    string loi = !string.IsNullOrWhiteSpace(desc)
-                        ? ("PayOS lỗi (" + code + "): " + desc)
-                        : ("Không thể tạo link thanh toán PayOS (HTTP " + (int)response.StatusCode + ").");
+                    string loi = "Không thể tạo link thanh toán PayOS (HTTP " + (int)response.StatusCode + ").";
+                    if (!string.IsNullOrWhiteSpace(desc))
+                    {
+                        loi = "PayOS lỗi (" + code + "): " + desc;
+                    }
 
                     return new PayOSCreatePaymentResult
                     {
@@ -232,10 +251,16 @@ namespace Website_Giay.Services
 
                     if (response.IsSuccessStatusCode && code == "00" && data != null)
                     {
+                        string trangThai = null;
+                        if (data["status"] != null)
+                        {
+                            trangThai = data["status"].ToString();
+                        }
+
                         return new PayOSPaymentInfoResult
                         {
                             Success = true,
-                            Status = data["status"] != null ? data["status"].ToString() : null
+                            Status = trangThai
                         };
                     }
 
@@ -304,7 +329,11 @@ namespace Website_Giay.Services
         // Bỏ dấu tiếng Việt và cắt tối đa 25 ký tự cho nội dung chuyển khoản PayOS
         private static string ChuanHoaMoTaKhongDau(string description, long orderCode)
         {
-            string input = string.IsNullOrWhiteSpace(description) ? ("DH " + orderCode) : description;
+            string input = "DH " + orderCode;
+            if (!string.IsNullOrWhiteSpace(description))
+            {
+                input = description;
+            }
             string normalized = input.Normalize(NormalizationForm.FormD);
 
             StringBuilder sb = new StringBuilder();
